@@ -56,7 +56,12 @@ export function agentOutputs(agent,artifacts){
 export function runtimeState(agent){
  const runtime=agent?.runtime;
  if(runtime?.freshness!=='fresh')return 'unknown';
- return ['active','idle','systemError'].includes(runtime.state)?runtime.state:'unknown';
+ return ['active','idle','systemError','ended'].includes(runtime.state)?runtime.state:'unknown';
+}
+export function providerOf(agent){return agent?.provider||'codex';}
+export function providerLabel(agent){
+ const provider=providerOf(agent);
+ return {codex:'Codex',claude:'Claude Code'}[provider]||`Unsupported provider (${provider})`;
 }
 export function snapshotFresh(snapshot,now=Date.now()){
  const when=Date.parse(snapshot?.generated_at);
@@ -95,7 +100,7 @@ export function recordIndex(snapshot){
  ]);
 }
 export function safeThreadUrl(agent){
- return agent.host_id&&agent.thread_id?`thread://${encodeURIComponent(agent.thread_id)}?hostId=${encodeURIComponent(agent.host_id)}`:null;
+ return providerOf(agent)==='codex'&&agent.host_id&&agent.thread_id?`thread://${encodeURIComponent(agent.thread_id)}?hostId=${encodeURIComponent(agent.host_id)}`:null;
 }
 export function artifactURL(id,download=false){return `/api/artifacts/${encodeURIComponent(id)}${download?'/download':''}`;}
 

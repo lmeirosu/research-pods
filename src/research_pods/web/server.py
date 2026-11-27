@@ -195,9 +195,9 @@ class Observer:
             self.saved_observations = saved
 
     def watch(self):
-        from ..observer.codex import CodexRuntimeObserver
+        from ..observer.hosts import RuntimeObserver
 
-        adapter = CodexRuntimeObserver()
+        adapter = RuntimeObserver(self.store.root)
         try:
             while not self.closed.is_set():
                 self.wake.clear()

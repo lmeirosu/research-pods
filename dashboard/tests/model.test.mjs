@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {artifactURL,podState,recordIndex,runtimeState,scopedRecords,validateSnapshot} from '../src/model.js';
+import {artifactURL,podState,providerLabel,recordIndex,runtimeState,safeThreadUrl,scopedRecords,validateSnapshot} from '../src/model.js';
+
+test('only Codex identities get a Codex chat link and providers stay labelled',()=>{
+ const id='11111111-2222-4333-8444-555555555555';
+ assert.equal(safeThreadUrl({host_id:'local',thread_id:id}),`thread://${id}?hostId=local`);
+ assert.equal(safeThreadUrl({provider:'claude',host_id:'local',thread_id:id}),null);
+ assert.equal(safeThreadUrl({provider:'other',host_id:'local',thread_id:id}),null);
+ assert.equal(providerLabel({}),'Codex');
+ assert.equal(providerLabel({provider:'claude'}),'Claude Code');
+ assert.match(providerLabel({provider:'remote-x'}),/Unsupported provider/);
+});
+test('an ended session is shown only while its receipt is fresh',()=>{
+ assert.equal(runtimeState({runtime:{state:'ended',freshness:'fresh'}}),'ended');
+ assert.equal(runtimeState({runtime:{state:'ended',freshness:'stale'}}),'unknown');
+ assert.equal(runtimeState({runtime:{state:'active',freshness:'future'}}),'unknown');
+});
 
 test('stale and unloaded runtime observations never become active or idle',()=>{
  assert.equal(runtimeState({runtime:{state:'active',freshness:'stale'}}),'unknown');

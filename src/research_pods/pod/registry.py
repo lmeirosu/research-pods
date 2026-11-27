@@ -22,10 +22,12 @@ KINDS = {"agent", "run", "activity", "artifact", "link", "event", "communication
 TERMINAL = {"complete", "completed", "failed", "cancelled", "stopped"}
 ACTIVE = {"running", "active", "in_progress", "working"}
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
+PROVIDER = re.compile(r"[a-z][a-z0-9-]{0,31}\Z")
+RUNTIME_STATES = ("active", "idle", "systemError", "ended")
 MAX_FILE = 16 * 1024 * 1024
 PREVIEW_BYTES = 128 * 1024
 FIELDS = {
-    "agent": {"name", "role", "host_id", "thread_id", "reported", "checkpoint"},
+    "agent": {"name", "role", "provider", "host_id", "thread_id", "reported", "checkpoint"},
     "run": {
         "title",
         "goal",
@@ -55,6 +57,16 @@ def identifier(value):
     if not isinstance(value, str) or not IDENTIFIER.fullmatch(value):
         raise ValueError("IDs need 1–128 letters, numbers, dots, underscores or hyphens")
     return value
+
+
+def provider_of(record):
+    """Runtime provider of an agent or observation; legacy records without one are Codex."""
+    return record.get("provider") or "codex"
+
+
+def identity_key(record):
+    """Provider-qualified runtime identity, so equal thread IDs on two hosts never merge."""
+    return provider_of(record), record.get("host_id"), record.get("thread_id")
 
 
 def age_seconds(value):
@@ -166,12 +178,7 @@ def open_confined(root, relative):
         os.close(parent)
 
 
-def read_evidence_records(root, *, directory_fd):
-    """Read existing artifact and run rows, including committed WAL rows.
-
-    Never creates the database, initializes its schema, writes records or checkpoints;
-    SQLite may still create its own WAL sidecar files beside the database.
-    """
+def _registry_rows(root, directory_fd, query, parameters=()):
     pod_fd = db_fd = None
     try:
         pod_fd = os.open(".pod", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory_fd)
@@ -196,28 +203,92 @@ def read_evidence_records(root, *, directory_fd):
         unchanged()
         db = sqlite3.connect("file:" + quote(str(path), safe="/") + "?mode=ro", uri=True, timeout=1)
         try:
-            rows = db.execute(
-                "SELECT kind,id,data FROM entities WHERE kind IN ('artifact','run') LIMIT 10001"
-            ).fetchall()
+            rows = db.execute(query, parameters).fetchall()
         finally:
             db.close()
         unchanged()
-        if len(rows) > 10000:
-            raise ValueError("artifact registry exceeds the bounded inspection size")
-        result = {"artifact": {}, "run": {}}
+        result = []
         for kind, entity_id, raw in rows:
             value = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)
             if not isinstance(value, dict) or value.get("id") != entity_id:
-                raise ValueError("invalid artifact registry record")
-            result[kind][entity_id] = value
+                raise ValueError(f"invalid {kind} registry record")
+            result.append((kind, entity_id, value))
         return result
-    except (OSError, sqlite3.Error, ValueError, RecursionError) as exc:
-        raise ValueError(f"Artifact registry unavailable: {exc}") from None
     finally:
         if db_fd is not None:
             os.close(db_fd)
         if pod_fd is not None:
             os.close(pod_fd)
+
+
+def read_evidence_records(root, *, directory_fd):
+    """Read existing artifact and run rows, including committed WAL rows.
+
+    Never creates the database, initializes its schema, writes records or checkpoints;
+    SQLite may still create its own WAL sidecar files beside the database.
+    """
+    try:
+        rows = _registry_rows(
+            root,
+            directory_fd,
+            "SELECT kind,id,data FROM entities WHERE kind IN ('artifact','run') LIMIT 10001",
+        )
+        if len(rows) > 10000:
+            raise ValueError("artifact registry exceeds the bounded inspection size")
+        result = {"artifact": {}, "run": {}}
+        for kind, entity_id, value in rows:
+            result[kind][entity_id] = value
+        return result
+    except (OSError, sqlite3.Error, ValueError, RecursionError) as exc:
+        raise ValueError(f"Artifact registry unavailable: {exc}") from None
+
+
+def read_registered_agent(root, agent_id):
+    """Return one agent's saved identity, or None, without creating or writing pod state.
+
+    Registered records override a pod.json roster entry, as in the viewer. A pod
+    without a dashboard database still resolves roster identities.
+    """
+    identifier(agent_id)
+    directory_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            with open_confined(root, "pod.json") as (stream, info):
+                if info.st_size > 1024 * 1024:
+                    raise ValueError("pod.json is too large")
+                config = validate_config(
+                    json.loads(
+                        stream.read(),
+                        object_pairs_hook=unique_object,
+                        parse_constant=reject_constant,
+                    )
+                )
+        except (OSError, ValueError, RecursionError) as exc:
+            raise ValueError(f"pod configuration unavailable: {exc}") from None
+        result = next(
+            (
+                dict(agent)
+                for agent in config.get("agents", [])
+                if agent["id"] == agent_id and agent.get("host_id") and agent.get("thread_id")
+            ),
+            None,
+        )
+        try:
+            rows = _registry_rows(
+                root,
+                directory_fd,
+                "SELECT kind,id,data FROM entities WHERE kind='agent' AND id=?",
+                (agent_id,),
+            )
+        except FileNotFoundError:
+            rows = []
+        except (OSError, sqlite3.Error, ValueError, RecursionError) as exc:
+            raise ValueError(f"Agent registry unavailable: {exc}") from None
+        for _, _, value in rows:
+            result = {**(result or {}), **value}
+        return result
+    finally:
+        os.close(directory_fd)
 
 
 class Store:
@@ -330,6 +401,13 @@ class Store:
                 value.setdefault("created_at", value["updated_at"])
                 if kind == "agent":
                     value.setdefault("name", entity_id)
+                    if "provider" in value and (
+                        not isinstance(value["provider"], str)
+                        or not PROVIDER.fullmatch(value["provider"])
+                    ):
+                        raise ValueError(
+                            "provider must be 1–32 lowercase letters, digits or hyphens"
+                        )
                     reported = data.get("reported", {})
                     if not isinstance(reported, dict) or set(reported) - {
                         "state",
@@ -716,19 +794,16 @@ class Store:
     def snapshot(self, observation):
         data, revision = self.entities()
         config = self.config()
-        observed = {
-            (o.get("host_id"), o.get("thread_id")): o for o in observation.get("observations", [])
-        }
+        observed = {identity_key(o): o for o in observation.get("observations", [])}
         agents, issues = [], []
         for agent in self.agents(data):
-            obs = observed.get((agent.get("host_id"), agent.get("thread_id")), {})
+            agent["provider"] = provider_of(agent)
+            obs = observed.get(identity_key(agent), {})
             fresh = freshness(obs.get("observed_at"), config.get("max_age_seconds", 300))
             if observation.get("observer_fresh") is False:
                 fresh = "observer_stale"
             raw = obs.get("thread_status", "unknown")
-            state = (
-                raw if fresh == "fresh" and raw in ("active", "idle", "systemError") else "unknown"
-            )
+            state = raw if fresh == "fresh" and raw in RUNTIME_STATES else "unknown"
             agent["runtime"] = {
                 "state": state,
                 "last_observed_state": raw,
@@ -737,6 +812,7 @@ class Store:
                 "source": obs.get("source") or "unavailable",
                 "evidence_basis": obs.get("evidence_basis", ""),
                 "active_flags": obs.get("active_flags", []),
+                "last_event": obs.get("last_event"),
             }
             agent.setdefault("reported", {})
             agents.append(agent)
@@ -769,7 +845,9 @@ class Store:
                     }
                 )
         active_agents = sum(a["runtime"]["state"] == "active" for a in agents)
-        unknown_agents = sum(a["runtime"]["state"] not in ("active", "idle") for a in agents)
+        unknown_agents = sum(
+            a["runtime"]["state"] not in ("active", "idle", "ended") for a in agents
+        )
         if active_agents or active_runs:
             state, label = "active", "Active"
         elif unknown_agents or unknown_runs:
