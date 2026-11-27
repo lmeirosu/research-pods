@@ -59,9 +59,12 @@ research questions.
 
 The `research-pods` plugin for Claude Code and Codex carries the
 [research-pod skill](../plugins/research-pods/skills/research-pod/SKILL.md) and two
-short references. It installs no Python package, hooks or servers and grants no
-permission. Install the runtime first, then check the exact executable; it must
-print the plugin's version:
+short references. It installs no Python package or servers and grants no
+permission. In Claude Code it also adds lifecycle hooks that exit at once unless
+you launch a registered session with the pod opt-in described in
+[observer](observer.md#observe-a-claude-code-session); Codex loads no hooks from
+it. Install the runtime first, then check the exact executable; it must print the
+plugin's version:
 
 ```sh
 /absolute/workspace/environments/pods/bin/research-pods --version
@@ -92,7 +95,9 @@ codex plugin add research-pods@research-pods
 Start a new session; the skill appears as `research-pods:research-pod`. Claude
 loads a local marketplace's plugin from that directory, while Codex copies it into
 its plugin cache. The skill links nothing outside its own directory, so a copied
-skill directory also works on its own.
+skill directory also works on its own, without the hooks; Claude Code activity
+then stays unknown. The hook wrapper runs through `/bin/sh`, so a restored copy
+needs no executable permission.
 
 To upgrade or relocate, install the matching runtime into a new virtual
 environment and record its executable; a moved environment breaks its absolute

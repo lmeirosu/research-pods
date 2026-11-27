@@ -8,7 +8,7 @@ import './map.css';
 import {History} from './History.jsx';
 import {startPolling} from './polling.js';
 import {HoneycombBackground,PodBoundary,WorkHub,WorkInspector} from './SharedWork.jsx';
-import {POLL_MS,REQUEST_TIMEOUT_MS,HUB,podLayout,podBounds,contactDetour,activityHint,agentOutputs,artifactURL,communicationBasis,communicationHistory,communicationKey,messageInMotion,podState,progressText,recentContacts,recordIndex,runtimeState,safeThreadUrl,snapshotFresh,validateSnapshot} from './model.js';
+import {POLL_MS,REQUEST_TIMEOUT_MS,HUB,podLayout,podBounds,contactDetour,activityHint,agentOutputs,artifactURL,communicationBasis,communicationHistory,communicationKey,messageInMotion,podState,progressText,recentContacts,providerLabel,recordIndex,runtimeState,safeThreadUrl,snapshotFresh,validateSnapshot} from './model.js';
 
 const tones=['honey','teal','lavender','sage','blue','peach'];
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,7 +55,7 @@ function AgentNode({data,selected}){
  const agent=data.value,state=data.available?runtimeState(agent):'unknown',hint=data.hint;
  return <div className={`bee-node ${data.tone}${selected?' selected':''}${state==='active'?' is-live':''}${data.message?' message-'+data.message:''}`} data-agent={agent.id} style={{'--bee-phase':data.phase+'s'}}>
   <Ports/><div className="bee-header"><div className="avatar"><Bee/></div><div><div className="bee-name">{agent.name||agent.id}</div><div className="bee-id">{agent.id}</div></div></div>
-  <div className={`bee-status ${state}`}><i aria-hidden="true"/>{state==='active'?'Runtime active':state==='idle'?'Runtime idle':state==='systemError'?'Runtime error':'Runtime unknown'}</div>
+  <div className={`bee-status ${state}`}><i aria-hidden="true"/>{state==='active'?'Runtime active':state==='idle'?'Runtime idle':state==='systemError'?'Runtime error':state==='ended'?'Session ended':'Runtime unknown'}</div>
   {data.message&&<span className="message-signal">{data.message==='out'?'Message out':'Message in'}</span>}<div className="activity-hint"><div className="hint-meta"><span>{hint.label}</span><time dateTime={hint.at||undefined}>{hint.at?time(hint.at):'Time unknown'}</time></div><div className="bee-task" title={hint.text}>{hint.text}</div>{hint.run_id&&<div className="bee-scope">{hint.run_id}{agent.reported?.state?' · '+label(agent.reported.state):''}</div>}</div>
  </div>;
 }
@@ -159,7 +159,7 @@ function Inspector({snapshot,selected,onClose,onRun,onSelect,observationAvailabl
  if(!record)return null;
  const {kind,value}=record,agent=kind==='agent',files=snapshot.artifacts.filter(file=>kind==='activity'?file.activity_id===value.id:kind==='run'?file.run_id===value.id:agent?agentOutputs(value,[file]).length>0:false);
  let fields=[];
- if(agent)fields=[['Runtime observation',observationAvailable?runtimeState(value):'unknown'],['Last recorded runtime',observationAvailable?undefined:value.runtime?.state],['Runtime observed at',value.runtime?.observed_at],['Runtime source',value.runtime?.source],['Runtime freshness',value.runtime?.freshness],['Reported work',value.reported?.state],['Activity updated at',activityHint(value,snapshot.activities,snapshot.runs).at],['Run',value.reported?.run_id],['Host / thread',value.thread_id?`${value.host_id} / ${value.thread_id}`:'Not registered']];
+ if(agent)fields=[['Runtime observation',observationAvailable?runtimeState(value):'unknown'],['Last recorded runtime',observationAvailable?undefined:value.runtime?.state],['Runtime observed at',value.runtime?.observed_at],['Runtime source',value.runtime?.source],['Runtime freshness',value.runtime?.freshness],['Reported work',value.reported?.state],['Activity updated at',activityHint(value,snapshot.activities,snapshot.runs).at],['Run',value.reported?.run_id],['Runtime provider',providerLabel(value)],['Host / thread',value.thread_id?`${value.host_id} / ${value.thread_id}`:'Not registered']];
  else if(kind==='link')fields=[['From',index.get(value.source)?.value.name||index.get(value.source)?.value.title||value.source],['To',index.get(value.target)?.value.name||index.get(value.target)?.value.title||value.target],['Run',value.run_id],['Recorded at',value.updated_at]];
  else fields=[['State',value.state],['Run',value.run_id||value.id],['Owner',value.owner],['Progress',progressText(value.progress)],['Updated',value.updated_at],['Decision',value.decision]];
  const thread=agent?safeThreadUrl(value):null;

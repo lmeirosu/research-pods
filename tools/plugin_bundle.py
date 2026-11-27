@@ -2,8 +2,9 @@
 
 The archive is one local marketplace for Claude Code and Codex: both catalogs and
 the plugin root, byte-identical to the audited source inventory (MANIFEST.json)
-with the canonical VERSION. It holds guidance only, no Python runtime, hooks or
-servers. ``native`` drives the installed host CLIs in isolated homes and exits 2
+with the canonical VERSION. It holds guidance, one Claude-only hook file named by
+the Claude manifest and its POSIX wrapper; no Python runtime, servers or other
+executables. ``native`` drives the installed host CLIs in isolated homes and exits 2
 (blocked) when either host is unavailable; it is a maintainer check, not CI.
 """
 
@@ -19,6 +20,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import zipfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -32,8 +34,20 @@ SKILL = PLUGIN + "/skills/research-pod"
 CATALOGS = (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json")
 MANIFESTS = (PLUGIN + "/.claude-plugin/plugin.json", PLUGIN + "/.codex-plugin/plugin.json")
 SHARED = ("name", "version", "description", "author", "homepage", "repository", "license")
+FIELDS = (
+    {*SHARED, "displayName", "keywords", "hooks"},
+    {*SHARED, "keywords", "skills", "interface"},
+)
+HOOK_FILE, WRAPPER = "hooks/claude-hooks.json", "hooks/claude-observe.sh"
+REVIEWED = (
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    "LICENSE",
+    HOOK_FILE,
+    WRAPPER,
+)
 UNWARRANTED = (
-    "hooks",
+    "hooks/hooks.json",
     "bin",
     "agents",
     "commands",
@@ -41,7 +55,23 @@ UNWARRANTED = (
     ".mcp.json",
     "mcp.json",
     ".app.json",
+    ".lsp.json",
 )
+HOOK_HANDLER = {
+    "type": "command",
+    "command": "/bin/sh",
+    "args": ["${CLAUDE_PLUGIN_ROOT}/" + WRAPPER],
+}
+HOOK_TIMEOUTS = {
+    "SessionStart": 5,
+    "UserPromptSubmit": 5,
+    "PostToolUse": 5,
+    "PostToolUseFailure": 5,
+    "Stop": 5,
+    "StopFailure": 5,
+    "SessionEnd": 1,
+}
+BACKGROUND = ("PostToolUse", "PostToolUseFailure")
 PLUGIN_ID = "research-pods@research-pods"
 STAMP = (1980, 1, 1, 0, 0, 0)
 OVERRIDES = (
@@ -103,21 +133,74 @@ def skill_problems(skill):
     return found
 
 
+def hook_problems(root, claude, codex):
+    """Ways the manifests or native hooks could block, run something else, widen or reach Codex."""
+    found, where = [], f"{PLUGIN}/{HOOK_FILE}"
+    for name, manifest, fields in zip(MANIFESTS, (claude, codex), FIELDS, strict=True):
+        for key in sorted(set(manifest) - fields):
+            found.append(f"{name}: {key} is not a reviewed manifest field")
+    if claude.get("hooks") != "./" + HOOK_FILE:
+        found.append(f"Claude manifest must name only ./{HOOK_FILE} as hooks")
+    try:
+        config = json.loads((root / where).read_text())
+        events = config["hooks"]
+        groups = {event: list(value) for event, value in events.items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return [*found, f"{where}: unreadable hook configuration"]
+    if set(config) - {"description", "hooks"}:
+        found.append(f"{where}: only description and hooks are reviewed")
+    for event in sorted(set(groups) ^ set(HOOK_TIMEOUTS)):
+        found.append(f"{where}: {event} is {'missing' if event in HOOK_TIMEOUTS else 'unreviewed'}")
+    for event in sorted(set(groups) & set(HOOK_TIMEOUTS)):
+        entries = groups[event]
+        if len(entries) != 1 or not isinstance(entries[0], dict) or set(entries[0]) != {"hooks"}:
+            found.append(f"{where}: {event} needs one handler group without a matcher")
+            continue
+        handlers = entries[0]["hooks"]
+        if (
+            not isinstance(handlers, list)
+            or len(handlers) != 1
+            or not isinstance(handlers[0], dict)
+        ):
+            found.append(f"{where}: {event} needs exactly one handler")
+            continue
+        handler, limit = handlers[0], HOOK_TIMEOUTS[event]
+        for key in sorted(set(handler) - {*HOOK_HANDLER, "timeout", "async"}):
+            found.append(f"{where}: {event} sets unreviewed field {key}")
+        if any(handler.get(key) != value for key, value in HOOK_HANDLER.items()):
+            found.append(f"{where}: {event} must run only the bundled wrapper through /bin/sh")
+        if handler.get("async", False) is not (event in BACKGROUND):
+            found.append(f"{where}: {event} must {'' if event in BACKGROUND else 'not '}be async")
+        timeout = handler.get("timeout")
+        if type(timeout) not in (int, float) or not 0 < timeout <= limit:
+            found.append(f"{where}: {event} timeout must be within {limit} s")
+    return found
+
+
 def problems(root, version):
     """Portability faults in a marketplace tree; an empty list means none were found."""
     found = [f"{SKILL}/{fault}" for fault in skill_problems(root / SKILL)]
     for path in sorted((root / PLUGIN).rglob("*")):
+        name = path.relative_to(root / PLUGIN).as_posix()
+        guidance = path.is_relative_to(root / SKILL) and path.suffix == ".md"
+        named = any(name == item or name.startswith(item + "/") for item in UNWARRANTED)
         if path.is_symlink() and not path.is_relative_to(root / SKILL):
             found.append(f"{path.relative_to(root)}: symbolic links are not portable")
+        elif path.is_file() and name not in REVIEWED and not guidance and not named:
+            found.append(f"{PLUGIN}/{name}: not a reviewed plugin file")
     for name in UNWARRANTED:
         if (root / PLUGIN / name).exists():
             found.append(f"{PLUGIN}/{name}: not a warranted surface for this plugin")
+    for name in REVIEWED[2:]:
+        if not (root / PLUGIN / name).is_file():
+            found.append(f"{PLUGIN}/{name}: reviewed plugin file is missing")
     try:
         claude, codex, claude_catalog, codex_catalog = (
             json.loads((root / name).read_text()) for name in (*MANIFESTS, *CATALOGS)
         )
     except (OSError, ValueError) as exc:
         return [*found, f"unreadable manifest or catalog: {exc}"]
+    found += hook_problems(root, claude, codex)
     if any(claude.get(key) != codex.get(key) for key in SHARED) or claude.get("name") != (
         "research-pods"
     ):
@@ -265,6 +348,45 @@ def verify(archive, root=ROOT):
     return result
 
 
+def codex_hooks(codex, cwd, environment):
+    """Hooks an isolated Codex app-server lists for ``cwd``: JSON-RPC on stdio, no model call."""
+    process = subprocess.Popen(
+        [codex, "app-server"],
+        cwd=cwd,
+        env=environment,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+    timer = threading.Timer(60, process.kill)
+    timer.start()
+    client = {"name": "research_pods_plugin_check", "title": "Research Pods", "version": "1"}
+    pending = [
+        [{"id": 1, "method": "initialize", "params": {"clientInfo": client}}],
+        [
+            {"method": "initialized", "params": {}},
+            {"id": 2, "method": "hooks/list", "params": {"cwds": [str(cwd)]}},
+        ],
+    ]
+    try:
+        for messages in pending:
+            process.stdin.write("".join(json.dumps(item) + "\n" for item in messages))
+            process.stdin.flush()
+            wanted = messages[-1]["id"]
+            reply = next(
+                (item for item in map(json.loads, process.stdout) if item.get("id") == wanted),
+                None,
+            )
+            if reply is None or "result" not in reply:
+                raise ValueError(f"Codex app-server gave no result for request {wanted}")
+        return [hook for item in reply["result"]["data"] for hook in item["hooks"]]
+    finally:
+        timer.cancel()
+        process.kill()
+        process.wait()
+
+
 def native(archive, output, claude, codex):
     """Validate and install the audited archive through each host CLI in isolated homes."""
     version, _, data = authenticate(archive)
@@ -314,10 +436,15 @@ def native(archive, output, claude, codex):
             else "installed plugin version or source folder differs"
         ),
     )
+    hooks = f"Hooks ({len(HOOK_TIMEOUTS)})  {', '.join(HOOK_TIMEOUTS)}  "
     step(
         "claude-details",
         [claude, "plugin", "details", PLUGIN_ID],
-        lambda out: None if "Skills (1)  research-pod" in out else "skill not in inventory",
+        lambda out: (
+            None
+            if "Skills (1)  research-pod" in out and hooks in out
+            else "skill or reviewed hooks not in inventory"
+        ),
     )
     step("codex-marketplace-add", [codex, "plugin", "marketplace", "add", str(restored)])
     step(
@@ -342,6 +469,12 @@ def native(archive, output, claude, codex):
         )
         else "failed"
     }
+    try:
+        listed = [item for item in codex_hooks(codex, work, environment) if PLUGIN_ID in str(item)]
+        reason = f"Codex loads {len(listed)} plugin hook(s)" if listed else None
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        reason = f"hooks/list unavailable: {exc}"
+    steps["codex-hooks-none"] = {"status": "failed" if reason else "passed", "reason": reason}
     skill_line = f"research-pods/{version}/skills/research-pod/SKILL.md"
     prompt = step(
         "codex-skill-discovery",
@@ -387,8 +520,9 @@ def native(archive, output, claude, codex):
         "archive_sha256": hashlib.sha256(data).hexdigest(),
         "hosts": hosts,
         "steps": steps,
-        "scope": "Native validation, isolated install, discovery listing and removal. "
-        "No model call, live session or real user profile is exercised.",
+        "scope": "Native validation, isolated install, skill and hook inventories (Claude lists "
+        "the reviewed hooks, Codex none), discovery listing and removal. No model call, hook "
+        "execution, live session or real user profile is exercised.",
     }
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     return report

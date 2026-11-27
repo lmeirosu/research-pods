@@ -113,7 +113,11 @@ def observation_map(value: dict) -> dict:
     for entry in entries(value.get("observations"), "observations"):
         if not isinstance(entry, dict):
             raise ValueError("observation must be an object")
-        key = (text(entry.get("host_id"), "host_id"), text(entry.get("thread_id"), "thread_id"))
+        key = (
+            entry.get("provider") or "codex",
+            text(entry.get("host_id"), "host_id"),
+            text(entry.get("thread_id"), "thread_id"),
+        )
         if key in result:
             raise ValueError("duplicate thread observation")
         text(entry.get("thread_status"), "thread_status")
@@ -146,7 +150,7 @@ def capture(source: Path, output: Path, observed_at: str) -> None:
         if not isinstance(poll, dict) or not isinstance(poll.get("thread"), dict):
             raise ValueError("snapshot needs a thread object")
         thread = poll["thread"]
-        key = (text(thread.get("hostId"), "hostId"), text(thread.get("id"), "thread id"))
+        key = ("codex", text(thread.get("hostId"), "hostId"), text(thread.get("id"), "thread id"))
         if key in incoming:
             raise ValueError("duplicate snapshot for host/thread")
         incoming.add(key)
@@ -160,8 +164,8 @@ def capture(source: Path, output: Path, observed_at: str) -> None:
         if not isinstance(turn, dict):
             raise ValueError("latestTurn must be an object or null")
         observations[key] = {
-            "host_id": key[0],
-            "thread_id": key[1],
+            "host_id": key[1],
+            "thread_id": key[2],
             "observed_at": when.isoformat(),
             "thread_status": state,
             "turn_status": turn.get("status"),
@@ -278,8 +282,9 @@ def inspect(manifest: Path, now: datetime) -> dict:
         if agent.get("kind") not in ("project_chat", "subagent"):
             raise ValueError("agent kind must be project_chat or subagent")
         host, thread = agent.get("host_id"), agent.get("thread_id")
+        provider = agent.get("provider") or "codex"
         linked = all(isinstance(x, str) and x.strip() for x in (host, thread))
-        key = (host, thread) if linked else None
+        key = (provider, host, thread) if linked else None
         if linked and key in identities:
             raise ValueError("same thread assigned to multiple roster entries")
         identities.add(key)
@@ -288,7 +293,7 @@ def inspect(manifest: Path, now: datetime) -> dict:
         raw = obs.get("thread_status", "unknown")
         state = (
             raw
-            if age["freshness"] == "fresh" and raw in ("active", "idle", "systemError")
+            if age["freshness"] == "fresh" and raw in ("active", "idle", "systemError", "ended")
             else "unknown"
         )
         result["agents"].append(
@@ -301,8 +306,9 @@ def inspect(manifest: Path, now: datetime) -> dict:
                 "turn_status": obs.get("turn_status"),
                 "runtime_source": obs.get("source"),
                 "evidence_basis": obs.get("evidence_basis"),
+                "provider": provider,
                 "thread_url": f"thread://{quote(thread, safe='')}?hostId={quote(host, safe='')}"
-                if linked
+                if linked and provider == "codex"
                 else None,
                 "checkpoint": checkpoint(root, agent["checkpoint"], limit, now),
             }

@@ -27,7 +27,7 @@ def validate(value):
         if agent["id"] in seen:
             raise ValueError("pod.json agent IDs must be unique")
         seen.add(agent["id"])
-        for field in ("host_id", "thread_id", "responsibility", "checkpoint"):
+        for field in ("provider", "host_id", "thread_id", "responsibility", "checkpoint"):
             if agent.get(field) is not None and not isinstance(agent[field], str):
                 raise ValueError(f"pod.json agent {field} must be text or null")
     age = value.get("max_age_seconds", 300)

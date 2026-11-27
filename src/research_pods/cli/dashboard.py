@@ -17,6 +17,7 @@ from research_pods.pod.registry import (
     atomic_json_at,
     identifier,
     managed_directory,
+    provider_of,
 )
 
 from ..pod.runner import run_process
@@ -66,12 +67,33 @@ def report(store, args):
     return {"recorded": True, "output_ids": outputs}
 
 
+SESSION_VARIABLES = {"codex": "CODEX_THREAD_ID", "claude": "CLAUDE_CODE_SESSION_ID"}
+HOST_NAMES = {"codex": "Codex agent", "claude": "Claude Code session"}
+
+
 def register(store, args):
-    thread_id = args.thread_id or os.environ.get("CODEX_THREAD_ID")
+    """Register an actual identity; an inherited variable from another host is not one."""
+    thread_id = args.thread_id
+    if not thread_id:
+        present = sorted(name for name in SESSION_VARIABLES.values() if os.environ.get(name))
+        if len(present) > 1:
+            raise ValueError(
+                f"{' and '.join(present)} are both set, so one may be inherited from a parent "
+                "host; pass --thread-id with this session's actual identity"
+            )
+        thread_id = os.environ.get(SESSION_VARIABLES[args.provider])
     if not thread_id:
         raise ValueError(
-            "provide --thread-id or run inside the actual Codex agent; role names are not thread IDs"
+            f"provide --thread-id or run inside the actual {HOST_NAMES[args.provider]}; "
+            "role names are not thread IDs"
         )
+    if args.provider == "claude":
+        from ..observer.claude import session_uuid
+
+        try:
+            session_uuid(thread_id)
+        except ValueError:
+            raise ValueError("a Claude Code session ID is a canonical lowercase UUID") from None
     checkpoint = f"checkpoints/{identifier(args.id)}.json"
     record = {
         "kind": "agent",
@@ -79,6 +101,7 @@ def register(store, args):
         "data": {
             "name": args.name or args.id,
             "role": args.role,
+            "provider": args.provider,
             "host_id": args.host_id,
             "thread_id": thread_id,
             "checkpoint": checkpoint,
@@ -99,11 +122,51 @@ def register(store, args):
             )
             atomic_json_at(directory_fd, args.id + ".json", template)
     store.record(record)
-    return {"id": args.id, "host_id": args.host_id, "thread_id": thread_id}
+    return {
+        "id": args.id,
+        "provider": args.provider,
+        "host_id": args.host_id,
+        "thread_id": thread_id,
+    }
+
+
+def offline_observation(store):
+    """Read saved Claude Code receipts only; Codex threads are polled by a running dashboard."""
+    agents = store.agents()
+    claude = [agent for agent in agents if provider_of(agent) == "claude"]
+    if not claude:
+        return {"observations": [], "diagnostics": []}
+    from ..observer.claude import ClaudeHookObserver
+
+    value = ClaudeHookObserver(store.root).observe(claude)
+    if len(claude) != len(agents):
+        value["diagnostics"].append(
+            {
+                "code": "observer_not_running",
+                "message": "Without a running dashboard only saved Claude Code hook receipts are read; other providers stay unknown.",
+            }
+        )
+    return value
+
+
+def hook(argv):
+    """Run the bounded hook collector; never write stdout or return 2 (blocking)."""
+    if argv != ["claude"]:
+        print("Research Pods hook rejected: unsupported_provider", file=sys.stderr)
+        return 1
+    from ..observer.claude import collect
+
+    status, code = collect(os.environ)
+    if code not in ("recorded", "not_opted_in"):
+        outcome = "ignored" if status == 0 else "rejected"
+        print(f"Research Pods hook {outcome}: {code}", file=sys.stderr)
+    return status
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["hook"] and not {"-h", "--help"} & set(argv):
+        return hook(argv[1:])
     command = []
     if "--" in argv:
         boundary = argv.index("--")
@@ -126,13 +189,21 @@ def main(argv=None):
         item.add_argument("--id", required=True)
         if name == "seal-work":
             item.add_argument("--file", type=Path, required=True)
-    reg = sub.add_parser("register-agent", help="Register the actual current Codex thread")
+    reg = sub.add_parser(
+        "register-agent", help="Register the actual current Codex thread or Claude Code session"
+    )
     reg.add_argument("pod", type=Path)
     reg.add_argument("--id", required=True)
     reg.add_argument("--name")
     reg.add_argument("--role", default="")
+    reg.add_argument("--provider", choices=sorted(SESSION_VARIABLES), default="codex")
     reg.add_argument("--host-id", default="local")
     reg.add_argument("--thread-id")
+    hook_parser = sub.add_parser(
+        "hook",
+        help="Collect one opted-in Claude Code hook event from stdin (see docs/observer.md)",
+    )
+    hook_parser.add_argument("provider", choices=["claude"])
     rep = sub.add_parser(
         "report", help="Save one work update and reference existing outputs in one batch"
     )
@@ -179,9 +250,10 @@ def main(argv=None):
                 print(info["url"])
             else:
                 info = server.existing(store)
-                observations = {"observations": [], "diagnostics": []}
                 result = (
-                    server.request(info, "/api/snapshot") if info else store.snapshot(observations)
+                    server.request(info, "/api/snapshot")
+                    if info
+                    else store.snapshot(offline_observation(store))
                 )
                 print(json.dumps(result, indent=2))
         elif args.action == "record":

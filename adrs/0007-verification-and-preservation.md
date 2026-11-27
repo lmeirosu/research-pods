@@ -39,3 +39,5 @@ Basis: `tools/verify_features.py`, `verification/{formal.mjs,storage_contracts.p
 `verification/tla/`, `verification/repository.zig`, `tools/verify_repository.py`,
 `tests/{test_examples,test_live_pod,test_workflow}.py`, `.github/workflows/verify.yml`,
 `dashboard/build.mjs`, `docs/development.md`.
+
+Next: [ADR 008](0008-host-integration.md).

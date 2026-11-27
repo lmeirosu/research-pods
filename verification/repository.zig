@@ -36,7 +36,7 @@ const decisions = [_][]const u8{
     "adrs/0001-product-boundary.md",              "adrs/0002-state-and-authority.md",
     "adrs/0003-scientific-revisions.md",          "adrs/0004-persistence-and-publication.md",
     "adrs/0005-files-and-processes.md",           "adrs/0006-scientific-contracts.md",
-    "adrs/0007-verification-and-preservation.md",
+    "adrs/0007-verification-and-preservation.md", "adrs/0008-host-integration.md",
 };
 const required_files = [_][]const u8{
     "README.md",                                          "LICENSE",
@@ -59,6 +59,8 @@ const agent_surfaces = [_][]const u8{
     "plugins/research-pods/.claude-plugin/plugin.json",
     "plugins/research-pods/.codex-plugin/plugin.json",
     "plugins/research-pods/LICENSE",
+    "plugins/research-pods/hooks/claude-hooks.json",
+    "plugins/research-pods/hooks/claude-observe.sh",
     "plugins/research-pods/skills/research-pod/SKILL.md",
     "plugins/research-pods/skills/research-pod/references/harness.md",
     "plugins/research-pods/skills/research-pod/references/runtime.md",
@@ -131,7 +133,7 @@ fn unexpected_surface(path: []const u8) bool {
     return false;
 }
 
-/// Host plugin, catalog, settings and skill paths beyond the reviewed set, such as hooks or MCP.
+/// Host plugin, catalog, settings and skill paths beyond the reviewed set, such as other hooks or MCP.
 fn unexpected_agent_surface(path: []const u8) bool {
     for (agent_prefixes) |prefix| if (starts(path, prefix)) return !member(&agent_surfaces, path);
     return false;
@@ -246,8 +248,11 @@ test "private evidence, caches and retired surfaces stay outside the product" {
     try std.testing.expect(!unexpected_surface("README.md"));
 }
 
-test "agent plugins expose only the reviewed catalogs, manifests and portable skill" {
+test "agent plugins expose only the reviewed catalogs, manifests, Claude hooks and portable skill" {
     try std.testing.expect(!unexpected_agent_surface("plugins/research-pods/.codex-plugin/plugin.json"));
+    try std.testing.expect(!unexpected_agent_surface("plugins/research-pods/hooks/claude-hooks.json"));
+    try std.testing.expect(!unexpected_agent_surface("plugins/research-pods/hooks/claude-observe.sh"));
+    try std.testing.expect(unexpected_agent_surface("plugins/research-pods/hooks/other.sh"));
     try std.testing.expect(!unexpected_agent_surface("plugins/research-pods/skills/research-pod/references/runtime.md"));
     try std.testing.expect(!unexpected_agent_surface(".agents/skills/research-pod"));
     try std.testing.expect(!unexpected_agent_surface("tools/plugin_bundle.py"));

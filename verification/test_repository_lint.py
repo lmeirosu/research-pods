@@ -41,6 +41,7 @@ DECISIONS = [
     "adrs/0005-files-and-processes.md",
     "adrs/0006-scientific-contracts.md",
     "adrs/0007-verification-and-preservation.md",
+    "adrs/0008-host-integration.md",
 ]
 REQUIRED = [
     "README.md",
@@ -70,6 +71,8 @@ REQUIRED = [
 PLUGIN_SURFACES = [
     ".agents/skills/research-pod",
     "plugins/research-pods/LICENSE",
+    "plugins/research-pods/hooks/claude-hooks.json",
+    "plugins/research-pods/hooks/claude-observe.sh",
     "plugins/research-pods/skills/research-pod/references/harness.md",
     "plugins/research-pods/skills/research-pod/references/runtime.md",
 ]

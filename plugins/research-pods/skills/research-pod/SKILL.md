@@ -49,11 +49,14 @@ pivot is not the success condition. Record decisions and dissent once.
 
 ## Observe and recover honestly
 
-Register actual host/thread identities and run authorized commands through
-`research-pods dashboard run` so receipts are real. Use `dashboard report` for a
-consequential focus change, referencing existing outputs. Do not send heartbeats,
-invent messages or add records only for the display. Runtime observation, reported
-assignment and scientific acceptance are separate; stale evidence is not idle.
+Register only actual participating sessions, with the provider and explicit ID of
+the host you run in; Claude Code observation also needs the launch opt-in in
+[runtime](references/runtime.md#register-and-observe-a-session). Run authorized
+commands through `research-pods dashboard run` so receipts are real. Use
+`dashboard report` for a consequential focus change, referencing existing outputs.
+Do not send heartbeats, invent messages or add records only for the display.
+Runtime observation, reported assignment and scientific acceptance are separate;
+stale evidence and an ended session are not idle.
 After compaction or resumption, verify current revisions and job state before
 acting; never restart acquisition from a stale summary. Optional ledgers and
 copied work snapshots are listed in [runtime](references/runtime.md).

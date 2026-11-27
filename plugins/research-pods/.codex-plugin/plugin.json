@@ -1,6 +1,6 @@
 {
   "name": "research-pods",
-  "version": "0.2.0-rc.1",
+  "version": "0.2.0",
   "description": "Research-pod skill for measurement-first inquiry with the separately installed research-pods runtime",
   "author": {
     "name": "Laurentiu Meirosu",
@@ -14,7 +14,7 @@
   "interface": {
     "displayName": "Research Pods",
     "shortDescription": "Measurement-first research coordination",
-    "longDescription": "Guides consequential research work: state the quantity and strongest rival, define checks before the next run, use pinned task harnesses and keep failures, peer responses and limits. Commands run through the separately installed research-pods runtime; the plugin installs no runtime, hooks or servers.",
+    "longDescription": "Guides consequential research work: state the quantity and strongest rival, define checks before the next run, use pinned task harnesses and keep failures, peer responses and limits. Commands run through the separately installed research-pods runtime; the plugin installs no runtime or servers, and Codex loads no hooks from it.",
     "developerName": "Laurentiu Meirosu",
     "category": "Research",
     "capabilities": ["Interactive", "Read", "Write"],
