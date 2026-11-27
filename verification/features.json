@@ -336,6 +336,11 @@
         {
           "check": "python",
           "path": "tests/test_dashboard_http.py",
+          "symbol": "test_numeric_loopback_start_never_resolves_names"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_http.py",
           "symbol": "test_failed_start_reports_safe_fields_and_keeps_raw_output_private"
         },
         {

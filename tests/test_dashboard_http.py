@@ -267,9 +267,14 @@ class DashboardProcessTests(unittest.TestCase):
         popen.assert_not_called()
         self.assertEqual(outside.read_text(), "preserve this")
 
-    def fixture_command(self):
-        """A real dashboard child with a fixture bundle and a simulated runtime observer."""
-        fixture_root = Path(self.temp.name) / "fixture-repo"
+    def fixture_command(self, resolver_sentinel=False):
+        """A real dashboard child with a fixture bundle and a simulated runtime observer.
+
+        With resolver_sentinel, name-resolution calls raise inside that child only.
+        """
+        fixture_root = Path(self.temp.name) / (
+            "resolver-fixture" if resolver_sentinel else "fixture-repo"
+        )
         (fixture_root / "tools").mkdir(parents=True)
         dist = fixture_root / "dist"
         dist.mkdir()
@@ -289,6 +294,7 @@ class DashboardProcessTests(unittest.TestCase):
                 "    def snapshot(self):",
                 '        return self.store.snapshot({"observations": []})',
                 "server.Observer = SimulatedObserver",
+                *(RESOLVER_SENTINEL if resolver_sentinel else []),
                 "server.serve(sys.argv[2], int(sys.argv[4]))",
             ]
         )
@@ -311,6 +317,36 @@ class DashboardProcessTests(unittest.TestCase):
             self.assertNotEqual(second["instance"], first["instance"])
             self.assertNotEqual(second["token"], first["token"])
             self.assertTrue(server.stop(self.root)["stopped"])
+
+    def test_numeric_loopback_start_never_resolves_names(self):
+        command = self.fixture_command(resolver_sentinel=True)
+        self.addCleanup(server.stop, self.root)
+        with patch.object(server, "SERVER_COMMAND", command):
+            first = server.launch(self.root)
+            self.assertEqual(
+                first["url"], f"http://127.0.0.1:{first['port']}/#token={first['token']}"
+            )
+            self.assertEqual(server.launch(self.root)["instance"], first["instance"])
+            self.assertEqual(server.request(first)["instance"], first["instance"])
+            self.assertTrue(server.stop(self.root)["stopped"])
+            self.assertIsNone(server.existing(self.store))
+            second = server.launch(self.root)
+            self.assertNotEqual(second["instance"], first["instance"])
+            self.assertNotEqual(second["token"], first["token"])
+            self.assertEqual(server.request(second)["instance"], second["instance"])
+            self.assertTrue(server.stop(self.root)["stopped"])
+        self.assertNotIn("name resolution", (self.store.directory / "dashboard.log").read_text())
+
+    def test_loopback_server_binds_numeric_ephemeral_address(self):
+        with patch.object(socket, "getfqdn", side_effect=AssertionError("name resolution")):
+            httpd = server.LoopbackHTTPServer(("127.0.0.1", 0), server.Handler)
+        try:
+            host, port = httpd.socket.getsockname()[:2]
+            self.assertEqual((host, httpd.server_address), ("127.0.0.1", ("127.0.0.1", port)))
+            self.assertEqual((httpd.server_name, httpd.server_port), ("127.0.0.1", port))
+            self.assertGreater(port, 0)
+        finally:
+            httpd.server_close()
 
     def test_configured_proxies_never_receive_loopback_dashboard_requests(self):
         proxy = RecordingProxy()
@@ -436,6 +472,14 @@ class DashboardProcessTests(unittest.TestCase):
 
     def test_real_start_deadline_is_eight_seconds(self):
         self.assertEqual(server.START_SECONDS, 8)
+
+
+RESOLVER_SENTINEL = [
+    "import socket",
+    "def resolver_called(*args, **kwargs):",
+    "    raise RuntimeError('name resolution was attempted for a numeric loopback server')",
+    "socket.getfqdn = socket.gethostbyaddr = socket.getnameinfo = resolver_called",
+]
 
 
 class RecordingProxy:

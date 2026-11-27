@@ -287,8 +287,8 @@
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 25045,
-      "sha256": "8e180cf78091517039ad288a7cbb87330b07292340ab49d819bc9f164754eb2f"
+      "bytes": 25141,
+      "sha256": "23e7dc3cb4af81cc96991b2a5d2e8075b63b75867a1a1f930227b5be10d9cdab"
     },
     {
       "path": "docs/getting-started.md",
@@ -1031,8 +1031,8 @@
     {
       "path": "src/research_pods/web/server.py",
       "kind": "file",
-      "bytes": 16278,
-      "sha256": "d24c30a30c925ed57c2c983988ae319320048496ee16bef6b8eb267de2ae4d1b"
+      "bytes": 16586,
+      "sha256": "d1af94c598d13970f39be5786103c686996422923c47b73522429fad203e1d18"
     },
     {
       "path": "templates/CHECKPOINT.json",
@@ -1145,8 +1145,8 @@
     {
       "path": "tests/test_dashboard_http.py",
       "kind": "file",
-      "bytes": 26713,
-      "sha256": "9053aaab7efc5555934a8a6210a1c1f255da8e7527091906edae7574820e1211"
+      "bytes": 28959,
+      "sha256": "2ac6276acfb6ac77bc10b51a26085f24f02265f7bfdabced3a9734a1c0594056"
     },
     {
       "path": "tests/test_dashboard_overhead.py",
@@ -1403,8 +1403,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 32914,
-      "sha256": "72d6335d598361fcdb02601a6ae9fe9237d6bbce935b9fcb941849c00e24afd9"
+      "bytes": 33085,
+      "sha256": "8a7885436af99d338005375661781e5b16cb57d9afa45ec12654d48992d20ae8"
     },
     {
       "path": "verification/formal.mjs",

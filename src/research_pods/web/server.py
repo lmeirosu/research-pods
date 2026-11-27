@@ -9,6 +9,7 @@ import json
 import mimetypes
 import os
 import secrets
+import socketserver
 import sqlite3
 import stat
 import subprocess
@@ -247,6 +248,14 @@ class Observer:
             return result
 
 
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    """Threaded HTTP server for a numeric loopback address, without a reverse-name lookup."""
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "ResearchPods/1"
 
@@ -372,7 +381,7 @@ def serve(pod, port=0):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise ValueError("a dashboard already owns this pod") from None
-        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        server = LoopbackHTTPServer(("127.0.0.1", port), Handler)
         server.daemon_threads = True
         server.store = store
         server.token = secrets.token_urlsafe(32)
