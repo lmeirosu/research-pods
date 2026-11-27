@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately (if the form is available)
+    url: https://github.com/lmeirosu/research-pods/security/advisories/new
+    about: See SECURITY.md. If the form is unavailable, contact the maintainer privately; never post credentials or exploit details in issues.

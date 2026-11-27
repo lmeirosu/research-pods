@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "repository": "lmeirosu/research-pods",
+  "private": true,
+  "visibility_change_authorized": false,
+  "scope": "A declarative settings record, not proof of enforcement. 'observed' lists settings the maintainer verified on the remote on 2026-11-27; 'desired' lists intended settings that are not applied; 'after_owner_authorizes_public' applies only after an explicit visibility decision.",
+  "observed": {
+    "observed_on": "2026-11-27",
+    "actions_permissions": {
+      "enabled": true,
+      "allowed_actions": "selected",
+      "sha_pinning_required": true
+    },
+    "selected_actions": {
+      "github_owned_allowed": true,
+      "verified_allowed": false,
+      "patterns_allowed": []
+    },
+    "workflow_permissions": {
+      "default_workflow_permissions": "read",
+      "can_approve_pull_request_reviews": false
+    },
+    "dependabot_alerts": true,
+    "automated_security_fixes": true,
+    "merges": {
+      "squash_only": true,
+      "delete_branch_on_merge": true
+    },
+    "main_protection": {
+      "applied": false,
+      "reason": "Unavailable for this private repository on the owner's current GitHub plan (HTTP 403); not enforced"
+    },
+    "release_tag_ruleset": {
+      "applied": false,
+      "reason": "Not verified on the new remote"
+    }
+  },
+  "desired": {
+    "main_protection": {
+      "required_status_checks": {
+        "strict": true,
+        "contexts": [
+          "release-checks"
+        ]
+      },
+      "enforce_admins": true,
+      "required_pull_request_reviews": {
+        "dismiss_stale_reviews": true,
+        "require_code_owner_reviews": false,
+        "required_approving_review_count": 0
+      },
+      "restrictions": null,
+      "required_linear_history": true,
+      "allow_force_pushes": false,
+      "allow_deletions": false,
+      "required_conversation_resolution": true
+    },
+    "release_tag_ruleset": {
+      "name": "Preserve published version tags",
+      "target": "tag",
+      "enforcement": "active",
+      "bypass_actors": [],
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "refs/tags/v*"
+          ],
+          "exclude": []
+        }
+      },
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "update"
+        }
+      ]
+    }
+  },
+  "after_owner_authorizes_public": {
+    "fork_pr_contributor_approval": {
+      "approval_policy": "all_external_contributors"
+    },
+    "security_and_analysis": {
+      "secret_scanning": {
+        "status": "enabled"
+      },
+      "secret_scanning_push_protection": {
+        "status": "enabled"
+      }
+    },
+    "private_vulnerability_reporting": "enabled",
+    "codeql_default_setup": {
+      "state": "configured",
+      "query_suite": "default",
+      "languages": [
+        "javascript-typescript",
+        "python"
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "aim":"Determine whether a candidate meets the declared requirement in both authored contexts.",
+  "question":"Does the candidate reduce mean absolute error by at least two units in each fixed context?",
+  "trigger":"Authored first-use example; criterion and inputs are exposed before execution.",
+  "author":"Authored demonstration",
+  "options":[
+    {"id":"retain","kind":"continue","proposal":"Retain the candidate within the two-context criterion.","rival":"A strong reference-context benefit hides a target-context failure.","observation":"Separate context-specific MAEs and benefits on all supplied units.","favorable":"Both benefits meet two units.","adverse":"At least one context misses the requirement.","ambiguous":"Missing or invalid input prevents the complete comparison.","scope":"These fixed authored rows only; no population or practical-adequacy claim."},
+    {"id":"narrow","kind":"alternative","proposal":"Preserve the failed requirement and ask a narrower target-context question.","rival":"Changing the threshold after seeing the result would manufacture success.","observation":"The unchanged criterion fails in the target context.","favorable":"The result identifies which declared requirement remains unmet.","adverse":"The next proposal repeats the same comparison without addressing that requirement.","ambiguous":"The rows do not explain the error mechanism.","scope":"Prospective follow-up choice, not a causal inference or execution authorization."}
+  ]
+}

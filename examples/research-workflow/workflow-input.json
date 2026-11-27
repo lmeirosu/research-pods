@@ -1,0 +1,6 @@
+[
+  {"unit":"reference-1","context":"reference","truth":0,"baseline":4,"candidate":1},
+  {"unit":"reference-2","context":"reference","truth":0,"baseline":-4,"candidate":-1},
+  {"unit":"target-1","context":"target","truth":0,"baseline":4,"candidate":3},
+  {"unit":"target-2","context":"target","truth":0,"baseline":-4,"candidate":-4}
+]

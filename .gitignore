@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+.venv/
+node_modules/
+releases/*
+!releases/README.md
+.pod/
+.verification/
+.research.lock
+
+.venv-science/
+*.egg-info/
+build/

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "arithmetic",
+  "title": "Arithmetic fixture: estimate the mean of three known values",
+  "science": {
+    "question": "Can the local adapter preserve a three-row input and reproduce its arithmetic mean?",
+    "unit": "One synthetic scalar; these are software fixtures, not sampled subjects.",
+    "estimand": "Arithmetic mean of the three supplied values, in fixture units.",
+    "outcomes": "The saved result.json mean must equal 4 for this fixture.",
+    "exclusions": "No exclusions; reject an empty or nonfinite input.",
+    "splits": "Not applicable: this is a deterministic arithmetic fixture.",
+    "intervention": "Not applicable: no intervention or assignment is performed.",
+    "evaluation": "Known-answer checks use independent expected values, including a sign reversal and a null mean."
+  },
+  "files": [
+    {"id": "task", "path": "mean_task.py", "kind": "code"},
+    {"id": "check", "path": "mean_check.py", "kind": "code"},
+    {"id": "sample", "path": "sample.json", "kind": "data"}
+  ],
+  "command": {"script": "task", "args": ["{file:sample}", "{output}"]},
+  "checks": [
+    {"id": "arithmetic", "script": "check", "args": ["{file:sample}", "{output}"],
+     "required": true, "scope": "Arithmetic known answers, invalid input rejection and current input finiteness"}
+  ],
+  "environment": "Current Python 3.10+ with the standard library; no scientific dependency profile is needed.",
+  "authority": "Local synthetic smoke test only. Use within the project's existing execution authorization; this text grants none.",
+  "limitations": ["Synthetic deterministic fixture; no research outcome, uncertainty calibration or agent improvement is established."]
+}

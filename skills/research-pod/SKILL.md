@@ -1,0 +1,65 @@
+---
+name: research-pod
+description: Coordinate sessions around a consequential research question, measurement, evidence interpretation or change of direction. Routine edits need no pod ceremony.
+---
+
+# Research pod
+
+Read the project's current `POD.md` and only the sources the next decision needs.
+Scientific state, data, budgets and authority stay in the owning project. Create a
+pod with `research-pods pod init POD --name NAME` (add `--no-dashboard` when
+headless) and share its local launch link as a credential. Small synchronous work
+can use the [compact note](../../templates/POD.md) alone.
+
+## Before the next consequential stage
+
+Keep the aim, live uncertainty, intended population or finite target, unit,
+quantity, strongest rival and a separating observation in the existing note. State
+what a favorable, adverse or ambiguous outcome would change. Define the formula,
+units, missing/invalid cases and an independently derived known answer or
+counterexample before implementing that stage; later stages can stay provisional.
+Ask what shows the instrument can detect the intended contrast: a delivered
+intervention or passing fixture does not establish sensitivity. A citation or an
+agreeing model is not a check basis. See [scientific practice](../../docs/practice.md).
+
+For executable work build a [task harness](../../docs/harness.md) with only the
+inputs and checks this question needs. Pin files and environment; revise tooling
+without silently changing outcomes, units, exclusions or evaluation exposure.
+Choose libraries from [optional scientific tools](../../docs/science.md); a new
+task tool needs its own expected and negative checks before dependent claims.
+The manifest records authority, it does not grant it.
+
+## Work as peers
+
+When interpretation is consequential or ambiguous, ask a peer to derive the
+quantity and a rival from the sources before reading the proposal; keep that
+first contribution, then reconcile. Disclose prior exposure: separate chats do not
+establish independent errors. Share urgent validity facts immediately. Simple
+adequate work needs no compulsory reviewer or role hierarchy.
+
+Send a consequential finding directly to the dependent contributor with its
+implication, exact source/revision and requested response. Delivery is not
+readback; an absent response stays pending. A changed computation, reasoned
+retention, narrower claim or explicit hold can each resolve the dependency; a
+pivot is not the success condition. Record decisions and dissent once.
+
+## Observe and recover honestly
+
+Register actual host/thread identities and run authorized commands through
+`research-pods dashboard run` so receipts are real. Use `dashboard report` for a
+consequential focus change, referencing existing outputs. Do not send heartbeats,
+invent messages or add records only for the display. Runtime observation, reported
+assignment and scientific acceptance are separate; stale evidence is not idle.
+After compaction or resumption, verify current revisions and job state before
+acting; never restart acquisition from a stale summary. See
+[observer and recovery](../../docs/observer.md) and [records](../../docs/records.md)
+for optional ledgers and copied work snapshots.
+
+## Close
+
+Reading must change a premise, measurement or decision, justify no change, or
+leave a stated gap. At a material surprise compare continuing, an alternative and
+stopping; a justified stop is valid. Close with what was learned, surviving rivals,
+failure evidence, scope of checks, next question, observed costs (unknown when
+unobserved) and links, using the [review record](../../templates/REVIEW.md) when a
+handoff matters. A pass, seal or complete process is not scientific acceptance.

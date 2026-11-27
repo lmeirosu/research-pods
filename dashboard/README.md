@@ -1,0 +1,116 @@
+# Local dashboard frontend
+
+This is the read-only browser client for the Research Pods local observer. It uses
+React Flow for a pod map with agents around a shared-work hub. It contains no simulated agents, runs, results,
+or fallback example data.
+
+The Python server serves the committed `dist/` directory. End users do not need
+Node.js, npm, or a network connection to use the dashboard. JavaScript build
+dependencies are pinned in `package.json` and `package-lock.json`.
+
+To change the frontend, from this directory:
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm run build
+```
+
+Commit source and rebuilt `dist/` together. The build includes third-party license
+notices and does not load fonts, scripts or styles from CDNs.
+
+The client reads the launch token from the URL fragment, removes it from the URL,
+stores it in origin-scoped session storage, and sends it only in an Authorization
+header to the local API. Artifact previews are plain text. Downloads use the
+registered artifact endpoint, never arbitrary filesystem paths.
+
+The [API contract](../docs/observer.md#record-work-and-read-the-local-interface) defines the data consumed here. Runtime
+observations, reported work, runner state, and scientific interpretation remain
+separate. Missing/stale observations and connection failures display as unknown,
+not idle. Green/red pod status follows the backend aggregate across all runs;
+selecting a completed run does not declare the whole pod idle.
+
+An optional research panel reads `/api/research`. It shows the current question,
+selected next step, rationale, dissent, author and scope before the activity map.
+Native disclosures compare alternatives. It is absent in pods without research
+records; read failures display an error and mark retained content as stale.
+Sessions write through `tools/pod_research.py`, never through the browser.
+See [research workflow](../docs/records.md) for the portable record.
+
+Browser QA uses the pinned development Playwright package and Chromium. Run
+`npm ci` here, then `node node_modules/playwright/cli.js install chromium`.
+The [release verifier](../docs/development.md) runs all checks together. It uses a
+local fixture server to check agent rings, history panels, stable positions, global
+communication alongside run-specific outputs, source-timestamp expiry, brief
+new-event pulses, safe previews, downloads and mobile sizing. These
+fixtures are UI tests, not research evidence.
+
+```sh
+node tests/browser-check.mjs
+```
+
+For read-only integration with an already-running real pod:
+
+```sh
+PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs \
+LIVE_POD_PATH=/absolute/path/to/pod node tests/live-browser-check.mjs
+```
+
+Set `CHROME_PATH` to use an existing Chrome instead of Playwright's Chromium.
+Set `DASHBOARD_QA_DIR` to save screenshots outside the default ignored `qa/`
+folder. The live check reads the pod's private launch state without printing its
+token, starting work, or changing research records.
+
+The canvas is a continuous honeycomb. A connected cluster of highlighted cells
+forms the pod; five cells in its center hold Goal / Decisions / Build / Results / Outputs.
+Square agent cards float above this workspace. Background, pod and shared-work
+cells use one coordinate grid and stay aligned when panning or zooming. The
+perimeter follows exposed cell edges, rather than drawing one large hexagon.
+The team ring grows when the roster changes; ordinary polls preserve positions,
+including manual drags and measured dimensions, so updates do not hide cards.
+Larger teams can pan and zoom. Cells beneath card corners remain part of the pod. Build includes all
+recorded activities, not a claim that every pod follows a software pipeline.
+A bee's runtime status comes from the
+observer; its activity hint comes from a reported assignment or recorded activity
+and carries its own timestamp. Selecting a run changes the central shared-work views and results below the map,
+not the team or the pod's global status.
+
+Communication lines require attributed event metadata. Solid lines represent a
+message recorded in local runtime history; dashed lines represent an explicitly
+reported handoff. Neither establishes readback, understanding or agreement. One
+arrow per pair shows the latest direction, with previous directions and sources
+available in the inspector. Lines fade and disappear 90 seconds after the source
+timestamp, independent of subsequent polls. A genuinely new event may receive a
+brief pulse; opening the page or polling old events does not replay it. Future
+timestamps, unknown endpoints and unsupported evidence never create a live edge.
+Stale or disconnected snapshots stop these edges. No message content is displayed.
+
+Recent communication may have no run attribution. It is never silently assigned
+to the selected run. Click a card for its History tab, or use the overall Event
+history below the graph. Saved events load from the complete local journal in
+cursor-based pages; incoming updates retain already-loaded older pages. Agent
+assignment summaries and attribution are captured at write time. Legacy agent
+updates can be attributed by entity ID, but their missing old assignments cannot
+be recovered. The history explicitly distinguishes this saved journal from
+bounded recent native message receipts; it is not a complete conversation log.
+
+Event history and Results & outputs are collapsed disclosures on initial load.
+Opening a file through the center expands Results & outputs to its preview.
+The Goal cell uses the selected run's explicit goal, never an inferred pod-wide
+goal. Decisions counts separate agreement records with named participants and
+evidence references; a legacy single run conclusion is not silently converted
+into an agreement. Shared cells use light tinted fills and clear accent rims in
+both themes, without icons, distinct from the muted pod cells.
+
+Fresh observed active state adds a gentle bee wiggle and card glow; new message
+metadata briefly highlights both endpoints. An idle recipient stays idle. Initial
+load and repeated polls do not replay contact highlights. Stale/disconnected
+observations suppress live feedback. Reduced-motion users retain static state
+and contact emphasis without motion.
+
+The live browser check also makes an explicitly labelled, isolated clock replay
+of the captured snapshot. It advances generation time to keep the snapshot fresh
+while preserving every communication timestamp, then verifies that old contacts
+disappear. This browser-only replay does not write pod records or represent new
+live evidence. With `DASHBOARD_QA_DIR`, the script saves `live-browser-results.json`
+and separately named live and replay screenshots.
