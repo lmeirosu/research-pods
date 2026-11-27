@@ -1,5 +1,8 @@
 # Optional scientific tools
 
+*Reference. For choosing task-local tools and environments, see the
+[user guide](user-guide.md#7-customise-a-pod).*
+
 These three adapters compute narrow quantities with established libraries. The
 task owns the scientific design, assumptions and interpretation. Core coordination
 runs without the scientific dependencies, on Python 3.10+. A successful tool call

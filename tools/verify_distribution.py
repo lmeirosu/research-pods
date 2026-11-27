@@ -1,9 +1,11 @@
 """Verify installed workflows from a wheel, optionally rebuilding from an sdist.
 
 Every artifact is inspected before installation: the wheel may contain only the
-packaged runtime and its metadata, the sdist only tracked product files plus
-generated build metadata. Both must carry the canonical VERSION. Exit 2 means the
-``build`` frontend is unavailable, so the check is reported as blocked.
+packaged runtime and its metadata, without the brand artwork; the sdist only
+tracked product files plus generated build metadata, including every brand asset
+with the bytes listed in its ``MANIFEST.json``. Both must carry the canonical
+VERSION. Exit 2 means the ``build`` frontend is unavailable, so the check is
+reported as blocked.
 """
 
 from __future__ import annotations
@@ -49,6 +51,16 @@ PRIVATE_PREFIXES = (
     "dist/",
 )
 SDIST_GENERATED = {"PKG-INFO", "setup.cfg"}
+DOCUMENTATION_MEDIA = tuple(
+    f"docs/assets/research-pods-{name}"
+    for name in (
+        "collaboration.gif",
+        "collaboration.mp4",
+        "poster.png",
+        "question-to-plan.png",
+        "evidence-to-decision.png",
+    )
+)
 PRERELEASE = {"alpha": "a", "beta": "b", "rc": "rc"}
 
 
@@ -117,6 +129,10 @@ def inspect_wheel(wheel, version, tracked):
         raise ValueError(
             f"Wheel contains material outside the runtime contract: {outside or names}"
         )
+    branding = {Path(n).name for n in DOCUMENTATION_MEDIA}
+    media = [n for n in names if Path(n).name in branding]
+    if media:
+        raise ValueError(f"Wheel contains documentation artwork: {media}")
     untracked = [
         n
         for n in names
@@ -143,6 +159,30 @@ def inspect_wheel(wheel, version, tracked):
     return {"files": len(names), "version": expected}
 
 
+def documentation_assets(read):
+    """Each brand file must ship with the exact bytes the sdist's source inventory lists."""
+    listed = {
+        item["path"]: item for item in json.loads(read("MANIFEST.json") or b"{}").get("files", [])
+    }
+    for name in DOCUMENTATION_MEDIA:
+        data, item = read(name), listed.get(name)
+        if item is None:
+            raise ValueError(f"MANIFEST.json does not list documentation asset {name}")
+        if data is None:
+            raise ValueError(f"Sdist lacks documentation asset {name}")
+        if len(data) != item["bytes"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+            raise ValueError(f"Documentation asset {name} differs from MANIFEST.json")
+    return {"documentation_assets": len(DOCUMENTATION_MEDIA)}
+
+
+def sdist_member(archive, name):
+    try:
+        member = archive.getmember(name)
+    except KeyError:
+        return None
+    return archive.extractfile(member).read() if member.isfile() else None
+
+
 def inspect_sdist(source, version, tracked):
     with tarfile.open(source) as archive:
         members = archive.getmembers()
@@ -167,7 +207,9 @@ def inspect_sdist(source, version, tracked):
         )
     if root != f"research_pods-{python_version(version)}":
         raise ValueError(f"Sdist root {root} does not match VERSION {version}")
-    return {"files": len(names)}
+    with tarfile.open(source) as archive:
+        assets = documentation_assets(lambda name: sdist_member(archive, f"{root}/{name}"))
+    return {"files": len(names), **assets}
 
 
 def exercise(wheel, output, label, version, tracked):

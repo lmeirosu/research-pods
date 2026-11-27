@@ -30,7 +30,16 @@ const runtime_prefix = "src/research_pods/";
 const guides = [_][]const u8{
     "docs/architecture.md", "docs/development.md", "docs/getting-started.md", "docs/harness.md",
     "docs/observer.md",     "docs/practice.md",    "docs/records.md",         "docs/science.md",
-    "docs/feature-map.md",
+    "docs/feature-map.md",  "docs/index.md",       "docs/user-guide.md",      "docs/troubleshooting.md",
+};
+/// The reviewed brand artwork and its provenance record; any other asset is unreviewed.
+const brand_assets = [_][]const u8{
+    "docs/assets/README.md",
+    "docs/assets/research-pods-collaboration.gif",
+    "docs/assets/research-pods-collaboration.mp4",
+    "docs/assets/research-pods-poster.png",
+    "docs/assets/research-pods-question-to-plan.png",
+    "docs/assets/research-pods-evidence-to-decision.png",
 };
 const decisions = [_][]const u8{
     "adrs/0001-product-boundary.md",              "adrs/0002-state-and-authority.md",
@@ -128,7 +137,7 @@ fn retired(path: []const u8) bool {
 }
 
 fn unexpected_surface(path: []const u8) bool {
-    if (starts(path, "docs/")) return !member(&guides, path);
+    if (starts(path, "docs/")) return !member(&guides, path) and !member(&brand_assets, path);
     if (starts(path, "adrs/")) return !member(&decisions, path);
     return false;
 }
@@ -163,11 +172,12 @@ fn assess(facts: Facts, writer: *std.Io.Writer) !usize {
     if (facts.schema_version != 1 or facts.files.len == 0) try report.fail("facts: expected a nonempty schema 1 inventory", .{});
     for (facts.files) |path| {
         if (retired(path)) try report.fail("product boundary: {s}", .{path});
-        if (unexpected_surface(path)) try report.fail("documentation surface: {s} is not a maintained guide or ADR", .{path});
+        if (unexpected_surface(path)) try report.fail("documentation surface: {s} is not a maintained guide, reviewed brand asset or ADR", .{path});
         if (unexpected_agent_surface(path)) try report.fail("agent surface: {s} is not a reviewed plugin, catalog or skill file", .{path});
     }
     for (required_files) |path| if (!member(facts.files, path)) try report.fail("required product file: {s}", .{path});
     for (guides) |path| if (!member(facts.files, path)) try report.fail("required guide: {s}", .{path});
+    for (brand_assets) |path| if (!member(facts.files, path)) try report.fail("required brand asset: {s}", .{path});
     for (decisions) |path| if (!member(facts.files, path)) try report.fail("required decision record: {s}", .{path});
     for (facts.imports) |edge| {
         if (!allowed(edge.source, edge.target)) try report.fail("dependency direction: {s}:{d} {s} -> {s}", .{ edge.path, edge.line, edge.source, edge.target });
@@ -246,6 +256,26 @@ test "private evidence, caches and retired surfaces stay outside the product" {
     try std.testing.expect(unexpected_surface("docs/drawings/old.svg"));
     try std.testing.expect(!unexpected_surface("docs/feature-map.md"));
     try std.testing.expect(!unexpected_surface("README.md"));
+}
+
+test "documentation admits exactly the maintained guides and reviewed brand assets" {
+    try std.testing.expect(!unexpected_surface("docs/index.md"));
+    try std.testing.expect(!unexpected_surface("docs/user-guide.md"));
+    try std.testing.expect(!unexpected_surface("docs/troubleshooting.md"));
+    try std.testing.expect(!unexpected_surface("docs/assets/README.md"));
+    try std.testing.expect(!unexpected_surface("docs/assets/research-pods-collaboration.gif"));
+    try std.testing.expect(!unexpected_surface("docs/assets/research-pods-evidence-to-decision.png"));
+    try std.testing.expect(unexpected_surface("docs/assets/research-pods-team.png"));
+    try std.testing.expect(unexpected_surface("docs/assets/research-pods-poster.svg"));
+    try std.testing.expect(unexpected_surface("docs/assets/render_hive.swift"));
+    try std.testing.expect(unexpected_surface("docs/assets/hooks/hooks.json"));
+    try std.testing.expect(unexpected_surface("docs/assets/"));
+    try std.testing.expect(unexpected_surface("docs/assets/README.md/x.png"));
+    try std.testing.expect(unexpected_surface("docs/user-guide/HANDOFF.md"));
+    try std.testing.expect(unexpected_surface("docs/research-pods-poster.png"));
+    try std.testing.expect(unexpected_surface("docs/drawings/research-pods-poster.png"));
+    try std.testing.expect(unexpected_surface("docs/guide.md"));
+    try std.testing.expect(unexpected_surface("docs/handover.md"));
 }
 
 test "agent plugins expose only the reviewed catalogs, manifests, Claude hooks and portable skill" {

@@ -557,12 +557,15 @@
     {
       "id": "guide",
       "name": "Product documentation",
-      "reach": "Follow README, eight focused guides and the architecture decisions.",
+      "reach": "Start with the README and user guide; use the documentation map, troubleshooting and focused references for the task at hand.",
       "sources": [
         "README.md",
         "CONTRIBUTING.md",
         "SECURITY.md",
         "AGENTS.md",
+        "docs/index.md",
+        "docs/user-guide.md",
+        "docs/troubleshooting.md",
         "docs/getting-started.md",
         "docs/practice.md",
         "docs/harness.md",
@@ -571,6 +574,7 @@
         "docs/science.md",
         "docs/architecture.md",
         "docs/development.md",
+        "docs/assets/README.md",
         "adrs/0001-product-boundary.md",
         "adrs/0007-verification-and-preservation.md"
       ],
@@ -585,7 +589,7 @@
           "symbol": "test_each_independent_violation_is_named"
         }
       ],
-      "limit": "Checks local links, the maintained guide/ADR set and retired surfaces; it does not establish usability or research efficacy."
+      "limit": "Checks local links, the maintained guides and ADRs, reviewed brand assets and retired surfaces; these checks do not establish usability or research efficacy."
     },
     {
       "id": "distribution",
@@ -594,6 +598,7 @@
       "sources": [
         "pyproject.toml",
         "MANIFEST.in",
+        "docs/assets/README.md",
         "tools/verify_distribution.py",
         "verification/installed_probe.py",
         "dashboard/build.mjs",
@@ -606,6 +611,11 @@
           "check": "distribution",
           "path": "tools/verify_distribution.py",
           "symbol": "inspect_sdist"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_distribution_assets.py",
+          "symbol": "test_missing_or_altered_shipped_asset_is_rejected"
         },
         {
           "check": "distribution",

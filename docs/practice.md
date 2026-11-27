@@ -1,5 +1,8 @@
 # Make the next observation informative
 
+*For a fill-in starter brief and a worked scenario, see the
+[user guide](user-guide.md#4-start-a-real-inquiry).*
+
 Start with the aim, current uncertainty, intended population or finite target,
 unit, quantity and strongest rival. Describe what a favorable, adverse or ambiguous
 observation would change. Use the existing pod/measurement note; this is not a

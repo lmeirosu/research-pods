@@ -31,7 +31,23 @@ GUIDES = [
         "records",
         "science",
         "feature-map",
+        "index",
+        "user-guide",
+        "troubleshooting",
     )
+]
+BRAND_ASSETS = [
+    "docs/assets/README.md",
+    *(
+        f"docs/assets/research-pods-{name}"
+        for name in (
+            "collaboration.gif",
+            "collaboration.mp4",
+            "poster.png",
+            "question-to-plan.png",
+            "evidence-to-decision.png",
+        )
+    ),
 ]
 DECISIONS = [
     "adrs/0001-product-boundary.md",
@@ -66,6 +82,7 @@ REQUIRED = [
     "plugins/research-pods/.codex-plugin/plugin.json",
     "plugins/research-pods/skills/research-pod/SKILL.md",
     *GUIDES,
+    *BRAND_ASSETS,
     *DECISIONS,
 ]
 PLUGIN_SURFACES = [
@@ -155,6 +172,36 @@ class CompiledLinter(unittest.TestCase):
             },
             "documentation surface: adrs/0008-draft.md": {
                 "files": [*REQUIRED, "adrs/0008-draft.md"]
+            },
+            "required guide: docs/user-guide.md": {
+                "files": [f for f in REQUIRED if f != "docs/user-guide.md"]
+            },
+            "required brand asset: docs/assets/research-pods-collaboration.gif": {
+                "files": [f for f in REQUIRED if not f.endswith("collaboration.gif")]
+            },
+            "required brand asset: docs/assets/README.md": {
+                "files": [f for f in REQUIRED if f != "docs/assets/README.md"]
+            },
+            "documentation surface: docs/assets/research-pods-team.png": {
+                "files": [*REQUIRED, "docs/assets/research-pods-team.png"]
+            },
+            "documentation surface: docs/assets/render_hive.swift": {
+                "files": [*REQUIRED, "docs/assets/render_hive.swift"]
+            },
+            "documentation surface: docs/assets/hooks/hooks.json": {
+                "files": [*REQUIRED, "docs/assets/hooks/hooks.json"]
+            },
+            "documentation surface: docs/drawings/research-pods-poster.png": {
+                "files": [*REQUIRED, "docs/drawings/research-pods-poster.png"]
+            },
+            "documentation surface: docs/research-pods-poster.png": {
+                "files": [*REQUIRED, "docs/research-pods-poster.png"]
+            },
+            "documentation surface: docs/user-guide/notes.md": {
+                "files": [*REQUIRED, "docs/user-guide/notes.md"]
+            },
+            "product boundary: docs/assets/HANDOFF.md": {
+                "files": [*REQUIRED, "docs/assets/HANDOFF.md"]
             },
             "agent surface: plugins/research-pods/hooks/hooks.json": {
                 "files": [*REQUIRED, "plugins/research-pods/hooks/hooks.json"]

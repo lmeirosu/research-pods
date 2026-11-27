@@ -5,6 +5,9 @@ recursive-include tests *.py
 recursive-include verification *.py *.mjs *.json *.zig *.tla *.cfg *.md
 recursive-include tools *.py
 recursive-include docs *.md
+include docs/assets/research-pods-collaboration.gif docs/assets/research-pods-collaboration.mp4
+include docs/assets/research-pods-poster.png docs/assets/research-pods-question-to-plan.png
+include docs/assets/research-pods-evidence-to-decision.png
 recursive-include adrs *.md
 include .claude-plugin/marketplace.json .agents/plugins/marketplace.json
 recursive-include plugins/research-pods *.md *.json *.sh LICENSE
