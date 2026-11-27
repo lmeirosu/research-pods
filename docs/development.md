@@ -1,0 +1,135 @@
+# Develop and verify
+
+Work from the product Git root. Keep research attempts, private handovers and local
+environments outside the checkout. Read the small agent instructions and only the
+contracts affected by the change. Runtime modules must be import-safe: no argument
+parsing, storage creation, observer launch or import-path mutation on import.
+
+## Local checks
+
+```sh
+python3 -m venv /absolute/workspace/environments/pods-dev
+. /absolute/workspace/environments/pods-dev/bin/activate
+python -m pip install -e . -r environments/quality/requirements.txt
+python tools/verify_features.py
+```
+
+The default profile is a bounded core check. `--list` shows features,
+`--feature ID` selects a feature's evidence and `--check NAME` runs one named
+check (repeatable). Each run writes a new `.verification/` directory, or the
+`--output` you give, with logs, a source fingerprint taken before and after, and
+`report.json`. A missing tool is `blocked`, an unselected check `not_run`; neither
+counts as passed. Install dashboard dependencies with `npm --prefix dashboard ci`
+and Chromium with `node dashboard/node_modules/playwright/cli.js install chromium`
+for browser checks. The optional science environment is described in
+[science.md](science.md).
+
+For changed behavior update `verification/features.json`, then regenerate the
+[feature map](feature-map.md) and source inventory:
+
+```sh
+python tools/verify_features.py --write-map
+python tools/source_manifest.py --write
+```
+
+`python tools/verify_features.py --profile release` runs every defined check; CI
+runs the same checks split across jobs. Only an unrestricted release profile sets
+`release_ready`. Keep outputs in a new `.verification/` descendant or an external
+evidence directory.
+
+## Changes and compatibility
+
+Keep scientific meaning separate from packaging or formatting. Preserve persisted
+schema meaning, original pins/receipts, invalid-state handling and current public
+harness/science interfaces. Add a deterministic reproduction for a concrete defect
+before repairing it. A package move must not conceal the failure or silently
+broaden a claim. Legacy `tools/pod_*.py` wrappers only delegate to the package.
+
+Use concise Python with useful boundary types and named phases. Keep docstrings that
+state public behavior and limitations. At most seven ordinary code comments exist
+across maintained Python, at most two in the runtime; shebangs, encodings, tool
+directives and legal notices do not count. Do not hide comments in strings or edit
+frozen research code to satisfy the count.
+
+## Verification layers
+
+| Layer | Command or check | Establishes within scope |
+| --- | --- | --- |
+| Core behavior and adverse tests | `python`, `storage-contracts`, `runtime`, `research-runtime`, workflow replays | Schema/ID contracts, rejection/rollback, runner identity, lifecycle, confinement, failure paths |
+| Optional science | `science`, `inquiry-workflow` | Unit/split/missingness contracts, independent controls, warnings; core runs without these libraries |
+| Browser and bundle | `frontend`, `bundle`, `formal`, `browser`, `integration-browser`, `research-browser` | Viewer interactions, freshness/cancellation, bundle parity and third-party notices |
+| Installed artifacts | `distribution` | Wheel and sdist-rebuilt wheel contents, version and real workflows outside the checkout |
+| Finite protocol models | `tla-verifier`, `tla` | Two TLC models with mutation controls; see [verification/tla](../verification/tla/README.md) |
+| Repository contracts | `ruff`, `ruff-format`, `repository`, `workflow-security`, `links`, `manifest` | Python lint/format; Zig-enforced boundaries; workflow audit; links and inventory |
+| Secrets and dependencies (CI `security` job) | Gitleaks 8.30.1, pip-audit 2.10.1, `npm audit` | No detected secret in the full Git history; no known advisory for the pinned recipes or the dashboard lockfile at scan time |
+
+Use real subprocesses and inspect their saved outputs where that is the contract;
+do not replace a working pipeline test with a canned success record. Keep
+known-invalid controls as well as positive examples. Passing a smaller chosen
+profile is not a full release result.
+
+### Repository linter
+
+`python tools/verify_repository.py` needs Zig 0.17.1 (`ZIG` or `--zig`). It
+checks formatting and unit tests of `verification/repository.zig`, compiles it,
+proves every adverse fixture in `verification/test_repository_lint.py` is
+rejected, then lints the real tree. `tools/repository_facts.py` only extracts facts:
+the Git file inventory, Python `tokenize` comments, `ast` imports and import-time
+`sys.path` use, host-specific absolute paths and version strings. The Zig program
+owns the rules: no retired or private surfaces in the product, exactly the
+maintained guides and ADRs, runtime dependency direction (`research`, `harness`
+and `observer` depend only on `pod`; `pod` and `science` on nothing else; scientific
+libraries only in `science`), version agreement and the comment budget. Ruff is the
+Python parser and style checker; neither tool assesses scientific validity.
+
+### Protocol models
+
+`verification/tla/verify.py` runs two finite TLC models with the pinned
+`tla2tools.jar` (set `TLA2TOOLS_JAR` and `TLC_JAVA`); `--check tla` reports unset
+tool locations as blocked. A wrong jar hash, incomplete search or missing expected
+counterexample fails. The models do not
+prove Python, filesystem or liveness behavior; their README maps each obligation
+to implementation tests.
+
+## Versions, build and release
+
+`VERSION` is the single version source. Packaging reads it, and the repository
+linter requires the same string in `src/research_pods/resources/VERSION`,
+`dashboard/package.json` and `dashboard/package-lock.json`; the distribution check
+requires the normalized Python version (for example `0.2.0-rc.1` as `0.2.0rc1`) in
+wheel metadata. Change all copies together.
+
+Versions follow semantic versioning. While the major version is 0, an
+incompatible change to a supported command, record schema or API increments the
+minor version and a compatible fix increments the patch; a later stable major
+version signals incompatible changes. A prerelease such as `0.2.0-rc.1` is a
+validation candidate, not a stable release. Tag only a reviewed commit whose
+checks passed, keep the hashes of the artifacts actually tested, and never move or
+replace an existing tag or artifact. Nothing publishes automatically; publication
+needs an explicit owner decision.
+
+The wheel contains only `research_pods` code and resources; the sdist adds tests,
+docs, examples and verification sources listed in `MANIFEST.in`. Run
+`python tools/verify_distribution.py --sdist --output NEWDIR` (add
+`--no-isolation` offline when setuptools is installed). It rejects untracked,
+cached or private files in either artifact, installs into a fresh environment,
+runs `verification/installed_probe.py` from an unrelated directory, then repeats
+with a wheel rebuilt from the sdist and records each artifact's hash.
+
+CI in `.github/workflows/verify.yml` is read-only and uses SHA-pinned GitHub actions
+and checksum-verified Zig, TLC and Gitleaks. The `release-checks` aggregate fails on
+any failed, cancelled, skipped or missing job. It is the intended required status
+check, but branch protection is unavailable for this private repository on its
+current GitHub plan, so GitHub does not enforce it; reviewers must confirm it
+passed. [repository-settings.json](../verification/repository-settings.json)
+separates observed settings from desired ones.
+
+The `security` job scans every commit with Gitleaks (redacted report, no
+allowlist), audits `environments/science` and `environments/quality` with
+`pip-audit --no-deps` (direct pins only for the quality tools) and runs
+`npm audit` on `dashboard/package-lock.json`. Reports are kept as artifacts. A
+finding must be reviewed and fixed or explicitly decided, never silently ignored.
+There is no publishing workflow: preparing an artifact does not authorize package
+publication or a visibility change. Historical evidence keeps its own restoration obligations
+outside product CI. Engineering checks do not establish better science, complete
+security or valid interpretations.

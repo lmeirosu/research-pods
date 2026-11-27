@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "pod_id": "replace-with-pod-name",
+  "framework_version": "set-by-init",
+  "framework_commit": null,
+  "pod_note": "POD.md",
+  "scientific_review": "REVIEW.md",
+  "agent_observations": "observations/codex.json",
+  "max_age_seconds": 300,
+  "agents": [
+    {
+      "id": "convener",
+      "kind": "project_chat",
+      "host_id": null,
+      "thread_id": null,
+      "responsibility": "Keep the question, dependencies and integration visible",
+      "checkpoint": "checkpoints/convener.json"
+    }
+  ],
+  "jobs": []
+}

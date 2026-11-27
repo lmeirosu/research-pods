@@ -1,0 +1,65 @@
+{
+  "retrieved_date": "2026-11-27",
+  "repository": "allisonhorst/palmerpenguins",
+  "commit": "8957207b78d6ccd1b4654a9dd9c9041b657478ab",
+  "package_version": "0.1.1",
+  "license": "CC0-1.0",
+  "rights_verified_before_table_acquisition": true,
+  "rights_basis": [
+    "Official package website License section",
+    "Commit-pinned DESCRIPTION License: CC0",
+    "Commit-pinned LICENSE.md full text"
+  ],
+  "transport": "GitHub connector fetch, exact UTF-8 content; local byte length and Git blob SHA-1 match official pinned directory metadata",
+  "table_acquisition_requests": 1,
+  "table_git_blob_sha1": "25b46d384bf81f8399188500ea54917bb49d8890",
+  "files": {
+    "penguins.csv": {
+      "repository_path": "inst/extdata/penguins.csv",
+      "url": "https://raw.githubusercontent.com/allisonhorst/palmerpenguins/8957207b78d6ccd1b4654a9dd9c9041b657478ab/inst/extdata/penguins.csv",
+      "sha256": "f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93",
+      "bytes": 15241
+    },
+    "LICENSE-palmerpenguins.md": {
+      "repository_path": "LICENSE.md",
+      "url": "https://raw.githubusercontent.com/allisonhorst/palmerpenguins/8957207b78d6ccd1b4654a9dd9c9041b657478ab/LICENSE.md",
+      "sha256": "8e2c443dd9aea6fcd6c293dbf66935bd5ef502fc0ca9b466c773cf9316d5e04c",
+      "bytes": 6966
+    },
+    "package-DESCRIPTION.txt": {
+      "repository_path": "DESCRIPTION",
+      "url": "https://raw.githubusercontent.com/allisonhorst/palmerpenguins/8957207b78d6ccd1b4654a9dd9c9041b657478ab/DESCRIPTION",
+      "sha256": "71ffb68cb47285e2ea534da56b2e9af4532148542a063868c38646bd8c990a31",
+      "bytes": 1454
+    },
+    "penguins-reference.R.txt": {
+      "repository_path": "R/penguins.R",
+      "url": "https://raw.githubusercontent.com/allisonhorst/palmerpenguins/8957207b78d6ccd1b4654a9dd9c9041b657478ab/R/penguins.R",
+      "sha256": "af04178f773228c4aab6089133b551d156515a5ddb091e50da4fa2a80506bd6f",
+      "bytes": 2351
+    }
+  },
+  "structural_inspection_only": {
+    "data_rows": 344,
+    "columns": [
+      "species",
+      "island",
+      "bill_length_mm",
+      "bill_depth_mm",
+      "flipper_length_mm",
+      "body_mass_g",
+      "sex",
+      "year"
+    ],
+    "all_rows_have_eight_fields": true
+  },
+  "outcome_analysis": "not performed",
+  "raw_table_acquired": false,
+  "additional_model_api_calls": 0,
+  "source_browsing_wall_time": "not measured",
+  "session_tokens": "unknown",
+  "earlier_lookup_failure": {
+    "path": "LICENSE",
+    "result": "404; corrected to observed LICENSE.md before data acquisition"
+  }
+}

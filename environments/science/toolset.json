@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "environment": "environments/science/requirements.txt",
+  "supported_interpreter": "Python 3.12 for the full pinned validation environment",
+  "tools": [
+    {
+      "id": "table-audit",
+      "status": "admitted_default",
+      "scope": "Bounded tabular structure, missingness and declared group/split checks",
+      "entrypoint": "research-pods science audit",
+      "implementation": "src/research_pods/science/tabular.py",
+      "research_sources": [
+        "https://pandas.pydata.org/docs/user_guide/missing_data.html"
+      ],
+      "design": "docs/science.md",
+      "tests": [
+        "tests/science/test_core.py",
+        "tests/science/test_science_adversarial.py",
+        "tests/science/test_cli.py"
+      ],
+      "validation": "tools/verify_science.py",
+      "admission_record": "adrs/0006-scientific-contracts.md",
+      "limits": "Task-specific scientific validity remains separately assessed; defaults do not authorize execution or expand scope"
+    },
+    {
+      "id": "paired-effect",
+      "status": "admitted_default",
+      "scope": "Mean difference across complete, finite, independent paired units",
+      "entrypoint": "research-pods science paired",
+      "implementation": "src/research_pods/science/paired.py",
+      "research_sources": [
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_rel.html"
+      ],
+      "design": "docs/science.md",
+      "tests": [
+        "tests/science/test_core.py",
+        "tests/science/test_science_adversarial.py",
+        "tests/science/test_cli.py"
+      ],
+      "validation": "tools/verify_science.py",
+      "admission_record": "adrs/0006-scientific-contracts.md",
+      "limits": "Task-specific scientific validity remains separately assessed; defaults do not authorize execution or expand scope"
+    },
+    {
+      "id": "predictive-baseline",
+      "status": "admitted_default",
+      "scope": "Prespecified numeric Ridge pipeline with caller-supplied distinct evaluation units",
+      "entrypoint": "research-pods science predict",
+      "implementation": "src/research_pods/science/prediction.py",
+      "research_sources": [
+        "https://scikit-learn.org/stable/common_pitfalls.html",
+        "https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html"
+      ],
+      "design": "docs/science.md",
+      "tests": [
+        "tests/science/test_core.py",
+        "tests/science/test_science_adversarial.py",
+        "tests/science/test_cli.py"
+      ],
+      "validation": "tools/verify_science.py",
+      "admission_record": "adrs/0006-scientific-contracts.md",
+      "limits": "Task-specific scientific validity remains separately assessed; defaults do not authorize execution or expand scope"
+    }
+  ],
+  "additional_tools": "docs/science.md#ad-hoc-extension-catalogue"
+}

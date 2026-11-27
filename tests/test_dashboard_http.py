@@ -1,0 +1,430 @@
+"""Local HTTP boundary and lifecycle tests, with simulated runtime observations.
+
+The HTTP server and detached process lifecycle are real. Runtime observations
+are deliberately empty/fake: live Codex visibility is a separate validation.
+"""
+
+import http.client
+import io
+import json
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from contextlib import redirect_stderr
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+from research_pods.pod.registry import Store
+from research_pods.web import server as server
+
+
+class DashboardHTTPTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "pod"
+        self.root.mkdir()
+        (self.root / "pod.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "pod_id": "http-test",
+                    "agents": [],
+                }
+            )
+        )
+        self.store = Store(self.root)
+        self.dist = Path(self.temp.name) / "dist"
+        self.dist.mkdir()
+        (self.dist / "index.html").write_text("<!doctype html><title>Fixture</title>")
+        self.dist_patch = patch.object(server, "DIST", self.dist)
+        self.dist_patch.start()
+        self.addCleanup(self.dist_patch.stop)
+        self.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.httpd.daemon_threads = True
+        self.httpd.store = self.store
+        self.httpd.token = "test-only-secret-token"
+        self.httpd.instance = "test-instance"
+        self.httpd.observer = Mock(
+            snapshot=lambda: self.store.snapshot(
+                {
+                    "observations": [],
+                    "diagnostics": [{"message": "Simulated protocol fixture"}],
+                }
+            )
+        )
+        self.thread = threading.Thread(
+            target=self.httpd.serve_forever, kwargs={"poll_interval": 0.01}
+        )
+        self.thread.start()
+        self.addCleanup(self.close_server)
+
+    def close_server(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.thread.join(timeout=2)
+
+    def request(self, path="/api/health", method="GET", auth=True, **headers):
+        if auth:
+            headers.setdefault("Authorization", "Bearer " + self.httpd.token)
+        connection = http.client.HTTPConnection("127.0.0.1", self.httpd.server_port, timeout=3)
+        try:
+            connection.request(method, path, headers=headers)
+            response = connection.getresponse()
+            return response.status, dict(response.getheaders()), response.read()
+        finally:
+            connection.close()
+
+    def output(self, name="result.txt", content=b"<script>must stay text</script>"):
+        (self.root / name).write_bytes(content)
+        self.store.record(
+            [
+                {"kind": "run", "id": "r1", "data": {}},
+                {"kind": "artifact", "id": "out", "data": {"run_id": "r1", "path": name}},
+            ]
+        )
+
+    def test_database_unavailability_is_a_readable_service_error(self):
+        import sqlite3
+
+        with patch.object(
+            self.store, "snapshot", side_effect=sqlite3.OperationalError("database is locked")
+        ):
+            status, headers, raw = self.request("/api/snapshot")
+        self.assertEqual(status, 503)
+        self.assertIn("registry is unavailable", json.loads(raw)["error"])
+
+    def test_api_requires_bearer_token_even_on_loopback(self):
+        self.assertEqual(self.request(auth=False)[0], 401)
+        self.assertEqual(self.request(Authorization="Bearer wrong")[0], 401)
+        code, _, body = self.request()
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["instance"], "test-instance")
+
+    def test_nonascii_authorization_is_denied_without_handler_failure(self):
+        with patch.object(self.httpd, "handle_error") as errors:
+            for authorization in ("Bearer \u00e9", "Bearer \u00ff", "B\u00e9arer fixture"):
+                for method, expected in (("GET", 401), ("POST", 403)):
+                    with self.subTest(authorization=authorization, method=method):
+                        with patch.object(server.hmac, "compare_digest") as compare:
+                            status, _, body = self.request(
+                                method=method, Authorization=authorization
+                            )
+                            compare.assert_not_called()
+                        self.assertEqual(status, expected)
+                        self.assertIn("error", json.loads(body))
+                        self.assertEqual(self.request()[0], 200)
+            errors.assert_not_called()
+
+    def test_history_is_authenticated_read_only_and_validates_cursor(self):
+        self.store.record(
+            {"kind": "agent", "id": "checker", "data": {"reported": {"assignment": "Check source"}}}
+        )
+        self.assertEqual(self.request("/api/events", auth=False)[0], 401)
+        code, _, body = self.request("/api/events?agent_id=checker&limit=1")
+        self.assertEqual(code, 200)
+        page = json.loads(body)
+        self.assertEqual(page["total"], 1)
+        self.assertEqual(page["events"][0]["agent_id"], "checker")
+        self.assertEqual(self.request("/api/events?before=bad")[0], 400)
+        self.assertEqual(self.request("/api/events?limit=500")[0], 400)
+        self.assertEqual(self.request("/api/events?limit=1&limit=2")[0], 400)
+        self.assertEqual(self.request("/api/events?path=secrets")[0], 400)
+        self.assertEqual(self.request("/api/events", method="POST")[0], 404)
+
+    def test_host_and_origin_are_both_checked(self):
+        port = self.httpd.server_port
+        for headers in (
+            {"Host": "attacker.invalid"},
+            {"Origin": "https://attacker.invalid"},
+            {"Origin": "null"},
+            {"Origin": f"http://localhost:{port + 1}"},
+            {"Host": f"localhost:{port}", "Origin": "http://localhost"},
+        ):
+            with self.subTest(headers=headers):
+                self.assertEqual(self.request(**headers)[0], 403)
+        self.assertEqual(
+            self.request(Host=f"localhost:{port}", Origin=f"http://localhost:{port}")[0], 200
+        )
+
+    def test_browser_has_no_research_write_endpoint(self):
+        self.assertEqual(self.request("/api/record", method="POST")[0], 404)
+        self.assertEqual(self.request("/api/agents/start", method="POST")[0], 404)
+        self.assertEqual(self.store.entities()[1], 0)
+
+    def test_artifact_only_exposed_by_registered_id_as_plain_text(self):
+        self.output()
+        code, headers, body = self.request("/api/artifacts/out")
+        self.assertEqual(code, 200)
+        self.assertTrue(headers["Content-Type"].startswith("application/json"))
+        self.assertEqual(json.loads(body)["text"], "<script>must stay text</script>")
+        (self.root / "unregistered.txt").write_text("private working file")
+        self.assertEqual(self.request("/api/artifacts/unregistered.txt")[0], 404)
+        self.assertEqual(self.request("/api/artifacts/..%2Funregistered.txt")[0], 404)
+
+    def test_download_is_attachment_with_encoded_filename_and_size(self):
+        self.output('résult".txt', b"checked output")
+        code, headers, body = self.request("/api/artifacts/out/download")
+        self.assertEqual(code, 200)
+        self.assertEqual(body, b"checked output")
+        self.assertEqual(int(headers["Content-Length"]), len(body))
+        self.assertEqual(headers["Content-Type"], "application/octet-stream")
+        self.assertIn("attachment;", headers["Content-Disposition"])
+        self.assertIn("%22", headers["Content-Disposition"])
+
+    def test_oversize_download_fails_explicitly(self):
+        self.output(content=b"x" * 65)
+        with patch("research_pods.pod.registry.MAX_FILE", 64):
+            code, _, body = self.request("/api/artifacts/out/download")
+        self.assertEqual(code, 400)
+        self.assertIn("limit", json.loads(body)["error"])
+
+    def test_static_traversal_and_symlink_do_not_expose_files(self):
+        outside = self.dist.parent / "private.txt"
+        outside.write_text("private bytes")
+        (self.dist / "escaped.txt").symlink_to(outside)
+        for route in ("/../private.txt", "/%2e%2e/private.txt", "/escaped.txt"):
+            with self.subTest(route=route):
+                code, _, body = self.request(route, auth=False)
+                self.assertEqual(code, 404)
+                self.assertNotIn(b"private bytes", body)
+
+    def test_responses_have_non_execution_and_no_cache_headers(self):
+        code, headers, _ = self.request("/api/snapshot")
+        self.assertEqual(code, 200)
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(headers["Referrer-Policy"], "no-referrer")
+        self.assertIn("object-src 'none'", headers["Content-Security-Policy"])
+
+    def test_tokens_are_not_written_to_access_logs(self):
+        capture = io.StringIO()
+        with redirect_stderr(capture):
+            self.request("/api/unknown?token=" + self.httpd.token)
+            self.request("/?token=" + self.httpd.token, auth=False)
+        self.assertNotIn(self.httpd.token, capture.getvalue())
+
+    def test_shutdown_requires_auth_and_stops_only_http_loop(self):
+        self.assertEqual(self.request("/api/shutdown", method="POST", auth=False)[0], 403)
+        self.assertTrue(self.thread.is_alive())
+        self.assertEqual(self.request("/api/shutdown", method="POST")[0], 200)
+        self.thread.join(timeout=2)
+        self.assertFalse(self.thread.is_alive())
+        self.assertEqual(self.store.entities()[1], 0)
+
+
+class DashboardProcessTests(unittest.TestCase):
+    """Real process ownership/restart, without reading any real Codex sessions."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "pod"
+        self.root.mkdir()
+        (self.root / "pod.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "pod_id": "process-test",
+                    "agents": [],
+                }
+            )
+        )
+        self.store = Store(self.root)
+
+    def test_stop_must_not_claim_success_while_server_still_responds(self):
+        with (
+            patch.object(server, "existing", return_value={"instance": "still-up"}),
+            patch.object(server, "request", return_value={"stopping": True}),
+            patch.object(server.time, "monotonic", side_effect=[0, 6]),
+        ):
+            result = server.stop(self.root)
+        self.assertFalse(result["stopped"])
+
+    def test_launch_rejects_symlink_log_before_starting_process(self):
+        outside = Path(self.temp.name) / "unrelated-file.txt"
+        outside.write_text("preserve this")
+        (self.store.directory / "dashboard.log").symlink_to(outside)
+        process = Mock()
+        process.poll.return_value = 1
+        with (
+            patch.object(server, "existing", return_value=None),
+            patch.object(server.subprocess, "Popen", return_value=process) as popen,
+            self.assertRaises((OSError, ValueError)),
+        ):
+            server.launch(self.root)
+        popen.assert_not_called()
+        self.assertEqual(outside.read_text(), "preserve this")
+
+    def test_launch_reuses_owned_instance_then_restart_rotates_credential(self):
+        fixture_root = Path(self.temp.name) / "fixture-repo"
+        (fixture_root / "tools").mkdir(parents=True)
+        dist = fixture_root / "dist"
+        dist.mkdir()
+        (dist / "index.html").write_text("<title>Protocol fixture</title>")
+        launcher = "\n".join(
+            [
+                "import sys, threading",
+                f"sys.path.insert(0, {str(ROOT / 'src')!r})",
+                "from pathlib import Path",
+                "from research_pods.web import server",
+                f"server.DIST = Path({str(dist)!r})",
+                "class SimulatedObserver:",
+                "    def __init__(self, store):",
+                "        self.store = store",
+                "        self.closed = threading.Event()",
+                "        self.thread = threading.Thread(target=self.closed.wait, daemon=True)",
+                "    def snapshot(self):",
+                '        return self.store.snapshot({"observations": []})',
+                "server.Observer = SimulatedObserver",
+                "server.serve(sys.argv[2], int(sys.argv[4]))",
+            ]
+        )
+        (fixture_root / "tools/pod_dashboard.py").write_text(launcher)
+        self.addCleanup(server.stop, self.root)
+        with patch.object(
+            server, "SERVER_COMMAND", [sys.executable, str(fixture_root / "tools/pod_dashboard.py")]
+        ):
+            first = server.launch(self.root)
+            self.assertEqual(server.launch(self.root)["instance"], first["instance"])
+            self.assertEqual(server.request(first)["instance"], first["instance"])
+            private_mode = stat.S_IMODE((self.store.directory / "dashboard.json").stat().st_mode)
+            self.assertEqual(private_mode, 0o600)
+            self.assertNotIn(first["token"], (self.store.directory / "dashboard.log").read_text())
+            self.assertTrue(server.stop(self.root)["stopped"])
+            self.assertIsNone(server.existing(self.store))
+            second = server.launch(self.root)
+            self.assertNotEqual(second["instance"], first["instance"])
+            self.assertNotEqual(second["token"], first["token"])
+            self.assertTrue(server.stop(self.root)["stopped"])
+
+
+class DashboardRunnerTests(unittest.TestCase):
+    """Real child commands validate receipts; no model or Codex is simulated here."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "pod"
+        self.root.mkdir()
+        (self.root / "pod.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "pod_id": "runner-test",
+                    "agents": [],
+                }
+            )
+        )
+        self.store = Store(self.root)
+
+    def command(self, *command, run_id="run1"):
+        return [
+            sys.executable,
+            str(ROOT / "tools/pod_dashboard.py"),
+            "run",
+            str(self.root),
+            "--id",
+            run_id,
+            "--",
+            *command,
+        ]
+
+    def test_runner_records_explicit_goal_without_changing_result_scope(self):
+        command = self.command(sys.executable, "-c", 'print("local verification")')
+        command[command.index("--") : command.index("--")] = [
+            "--goal",
+            "Verify the explicit run goal",
+        ]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run = self.store.snapshot({})["runs"][0]
+        self.assertEqual(run["goal"], "Verify the explicit run goal")
+        self.assertEqual(run["state"], "complete")
+
+    def test_interrupted_runner_preserves_cancelled_receipt(self):
+        process = subprocess.Popen(
+            self.command(sys.executable, "-c", "import time; time.sleep(60)"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        try:
+            path = self.root / "runs/run1/runner-status.json"
+            deadline = time.monotonic() + 5
+            while not path.exists() and process.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(path.exists(), "runner never recorded its actual process")
+            process.send_signal(signal.SIGTERM)
+            stdout, stderr = process.communicate(timeout=10)
+            self.assertEqual(process.returncode, 130, (stdout, stderr))
+            receipt = json.loads((self.root / "runs/run1/runner-receipt.json").read_text())
+            self.assertEqual(receipt["state"], "cancelled")
+            self.assertNotEqual(receipt["returncode"], 0)
+            entities, _ = self.store.entities()
+            self.assertEqual(entities["run"][0]["state"], "cancelled")
+            self.assertEqual(
+                {a["id"] for a in entities["artifact"]}, {"run1-log", "run1-status", "run1-receipt"}
+            )
+            self.assertTrue(all(not a.get("mutable") for a in entities["artifact"]))
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.communicate(timeout=10)
+
+    def test_command_failure_has_nonzero_receipt_and_preserves_output(self):
+        result = subprocess.run(
+            self.command(sys.executable, "-c", 'print("real failure"); raise SystemExit(7)'),
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual(result.returncode, 7)
+        self.assertIn("real failure", self.store.artifact("run1-log")["text"])
+        receipt = json.loads(self.store.artifact("run1-receipt")["text"])
+        self.assertEqual((receipt["state"], receipt["returncode"]), ("failed", 7))
+        second = subprocess.run(
+            self.command(sys.executable, "-c", "pass"), capture_output=True, timeout=10
+        )
+        self.assertEqual(second.returncode, 2)
+        self.assertEqual(json.loads(self.store.artifact("run1-receipt")["text"]), receipt)
+
+    def test_launch_failure_receipt_is_visible_as_registered_evidence(self):
+        result = subprocess.run(
+            self.command("/nonexistent/research-pods-test-command"), capture_output=True, timeout=10
+        )
+        self.assertNotEqual(result.returncode, 0)
+        receipt = json.loads(self.store.artifact("run1-receipt")["text"])
+        self.assertEqual(receipt["state"], "failed")
+        self.assertIsNone(receipt["returncode"])
+
+    def test_run_directory_symlink_cannot_write_outside_pod(self):
+        outside = Path(self.temp.name) / "unrelated"
+        outside.mkdir()
+        (self.root / "runs").mkdir()
+        (self.root / "runs/run1").symlink_to(outside, target_is_directory=True)
+        result = subprocess.run(
+            self.command(sys.executable, "-c", "pass"), capture_output=True, timeout=10
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_credential_argument_does_not_appear_in_published_receipt(self):
+        secret = "synthetic-test-token-not-a-real-credential"
+        result = subprocess.run(
+            self.command(sys.executable, "-c", "pass", "--token", secret),
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertNotIn(secret, self.store.artifact("run1-receipt")["text"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,911 @@
+{
+  "schema_version": 1,
+  "features": [
+    {
+      "id": "research-practice",
+      "name": "Research team and method",
+      "reach": "Start with the README, docs/practice.md and the scientific-framing examples: state the intended quantity, scrutinize its basis, then change, retain or narrow the claim.",
+      "sources": [
+        "README.md",
+        "skills/research-pod/SKILL.md",
+        "templates/POD.md",
+        "templates/REVIEW.md",
+        "docs/getting-started.md",
+        "examples/scientific-framing/README.md",
+        "docs/practice.md"
+      ],
+      "evidence": [
+        {
+          "check": "links",
+          "path": "tools/check_links.py"
+        },
+        {
+          "check": "examples",
+          "path": "examples/replay.py"
+        }
+      ],
+      "limit": "Guidance and authored teaching contrasts; software checks and maintainer rehearsals do not establish better research or independent judgment."
+    },
+    {
+      "id": "setup",
+      "name": "Pod setup and viewer launch",
+      "reach": "Run `research-pods pod init POD --name NAME` (legacy `tools/pod_status.py init`); open the returned local URL.",
+      "sources": [
+        "tools/pod_status.py",
+        "src/research_pods/web/server.py"
+      ],
+      "evidence": [
+        {
+          "check": "runtime",
+          "path": "tools/verify_runtime.py"
+        },
+        {
+          "check": "integration-browser",
+          "path": "verification/runtime-browser.mjs"
+        }
+      ],
+      "limit": "Real isolated process and browser checks use an explicit fixture identity, not live Codex availability."
+    },
+    {
+      "id": "identity",
+      "name": "Agent identity and runtime observation",
+      "reach": "Register actual host/thread identities with `pod_dashboard.py register-agent`; inspect each card.",
+      "sources": [
+        "src/research_pods/observer/codex.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_codex_runtime.py",
+          "symbol": "test_proxy_identity_mismatch_fails_closed"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_codex_runtime.py",
+          "symbol": "test_inherited_events_with_rewritten_envelope_cannot_establish_state"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_codex_runtime.py",
+          "symbol": "test_rejected_rewrite_cannot_reuse_cached_state_on_same_inode"
+        }
+      ],
+      "limit": "Protocol fixtures cover attribution failures. Live Codex formats may change; a separate live check is available."
+    },
+    {
+      "id": "freshness",
+      "name": "Honest active, idle and unknown states",
+      "reach": "Read the pod indicator and agent runtime labels.",
+      "sources": [
+        "src/research_pods/pod/registry.py",
+        "dashboard/src/model.js"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_store.py",
+          "symbol": "test_uncertain_observations_never_become_idle"
+        },
+        {
+          "check": "formal",
+          "path": "verification/formal.mjs"
+        },
+        {
+          "check": "browser",
+          "path": "dashboard/tests/browser-check.mjs"
+        }
+      ],
+      "limit": "Formal checks cover declared finite inputs and bounded traces; activity is not scientific acceptance."
+    },
+    {
+      "id": "recovery",
+      "name": "Status capture and recovery",
+      "reach": "Use `research-pods pod capture` and `research-pods pod show`; follow checkpoint and source references.",
+      "sources": [
+        "tools/pod_status.py",
+        "docs/observer.md"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_pod_status.py",
+          "symbol": "test_missing_changed_unpinned_sources"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_pod_status.py",
+          "symbol": "test_partial_response_does_not_refresh_absent_peer"
+        }
+      ],
+      "limit": "Saved observations do not restart jobs or grant acquisition authority."
+    },
+    {
+      "id": "runs",
+      "name": "Tracked experiment commands",
+      "reach": "Use `pod_dashboard.py run POD --id RUN --goal QUESTION -- COMMAND`; select a run in the dashboard.",
+      "sources": [
+        "tools/pod_dashboard.py"
+      ],
+      "evidence": [
+        {
+          "check": "runtime",
+          "path": "tools/verify_runtime.py"
+        },
+        {
+          "check": "storage-contracts",
+          "path": "verification/storage_contracts.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_http.py",
+          "symbol": "test_interrupted_runner_preserves_cancelled_receipt"
+        }
+      ],
+      "limit": "Success, failure and interruption retain receipts. Terminal-state checking covers the listed state representatives."
+    },
+    {
+      "id": "reports",
+      "name": "Concise work reports",
+      "reach": "Use `pod_dashboard.py report` with agent, run, summary and existing output paths.",
+      "sources": [
+        "tools/pod_dashboard.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_overhead.py",
+          "symbol": "test_short_report_reuses_output_and_preserves_sealed_evidence"
+        },
+        {
+          "check": "runtime",
+          "path": "tools/verify_runtime.py"
+        }
+      ],
+      "limit": "Reported work remains separate from observed runtime."
+    },
+    {
+      "id": "decisions",
+      "name": "Goals and agreed decisions",
+      "reach": "Set a run goal; save decision records through `record`; select Goal or Decisions in the shared cells.",
+      "sources": [
+        "src/research_pods/pod/registry.py",
+        "dashboard/src/SharedWork.jsx"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_store.py",
+          "symbol": "test_agreements_require_named_registered_participants_and_same_run_evidence"
+        },
+        {
+          "check": "browser",
+          "path": "dashboard/tests/browser-check.mjs"
+        }
+      ],
+      "limit": "Named agreement and evidence references do not establish correctness or scientific consensus."
+    },
+    {
+      "id": "outputs",
+      "name": "Per-run results and outputs",
+      "reach": "Select Results or Outputs; inspect or download a registered file.",
+      "sources": [
+        "src/research_pods/pod/registry.py",
+        "dashboard/src/main.jsx"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_store.py",
+          "symbol": "test_changed_immutable_output_cannot_reset_baseline_by_relabeling"
+        },
+        {
+          "check": "integration-browser",
+          "path": "verification/runtime-browser.mjs"
+        },
+        {
+          "check": "runtime",
+          "path": "tools/verify_runtime.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_store.py",
+          "symbol": "test_growing_draft_registers_without_sealing_until_writer_finishes"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_store.py",
+          "symbol": "test_sealing_growing_draft_is_rejected_atomically"
+        }
+      ],
+      "limit": "Hashes establish file identity and change, not validity of a finding."
+    },
+    {
+      "id": "history",
+      "name": "Agent and pod event history",
+      "reach": "Click an agent for its history, or expand Event history and load earlier records.",
+      "sources": [
+        "dashboard/src/History.jsx",
+        "src/research_pods/pod/registry.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_store.py",
+          "symbol": "test_history_pages_preserve_attribution_and_old_assignments"
+        },
+        {
+          "check": "browser",
+          "path": "dashboard/tests/browser-check.mjs"
+        },
+        {
+          "check": "integration-browser",
+          "path": "verification/runtime-browser.mjs"
+        }
+      ],
+      "limit": "The journal and bounded native receipts are not a full conversation transcript."
+    },
+    {
+      "id": "communication",
+      "name": "Directional recent communication",
+      "reach": "Inspect the links and moving dots between registered agents; click a line for attribution.",
+      "sources": [
+        "dashboard/src/model.js",
+        "dashboard/src/main.jsx"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_codex_runtime.py",
+          "symbol": "test_native_recipient_message_is_exact_stable_private_and_not_run_inferred"
+        },
+        {
+          "check": "formal",
+          "path": "verification/formal.mjs"
+        },
+        {
+          "check": "browser",
+          "path": "dashboard/tests/browser-check.mjs"
+        }
+      ],
+      "limit": "Receipts and reported handoffs are distinct; neither proves understanding or readback."
+    },
+    {
+      "id": "canvas",
+      "name": "Honeycomb activity map",
+      "reach": "View agent cards around shared work; drag, center, zoom or scroll the page.",
+      "sources": [
+        "dashboard/src/SharedWork.jsx",
+        "dashboard/src/main.jsx"
+      ],
+      "evidence": [
+        {
+          "check": "frontend",
+          "path": "dashboard/tests/model.test.mjs"
+        },
+        {
+          "check": "browser",
+          "path": "dashboard/tests/browser-check.mjs"
+        }
+      ],
+      "limit": "Browser checks cover specified roster sizes, scrolling, themes and reduced motion, not every device."
+    },
+    {
+      "id": "overhead",
+      "name": "Low-overhead observation",
+      "reach": "Automatic caching and hidden-tab suspension; report consequential work once.",
+      "sources": [
+        "dashboard/src/polling.js",
+        "src/research_pods/web/server.py"
+      ],
+      "evidence": [
+        {
+          "check": "formal",
+          "path": "verification/formal.mjs"
+        },
+        {
+          "check": "frontend",
+          "path": "dashboard/tests/polling.test.mjs"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_overhead.py",
+          "symbol": "test_viewers_share_snapshot_but_records_and_observations_invalidate"
+        }
+      ],
+      "limit": "Behavioral safeguards are checked. Model-token savings and universal performance gains are not measured."
+    },
+    {
+      "id": "local-boundary",
+      "name": "Local read-only viewer and confined files",
+      "reach": "Use the loopback launch URL; only registered artifact IDs are served.",
+      "sources": [
+        "src/research_pods/web/server.py",
+        "src/research_pods/pod/registry.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_http.py",
+          "symbol": "test_host_and_origin_are_both_checked"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_dashboard_store.py",
+          "symbol": "test_file_and_directory_symlinks_cannot_escape_pod"
+        },
+        {
+          "check": "runtime",
+          "path": "tools/verify_runtime.py"
+        }
+      ],
+      "limit": "Adversarial tests cover known boundaries; this is not a complete security proof."
+    },
+    {
+      "id": "examples",
+      "name": "Current authored examples",
+      "reach": "Run `python3 examples/replay.py all`; each example states its authored inputs, measurement and limits.",
+      "sources": [
+        "examples/README.md",
+        "examples/replay.py"
+      ],
+      "evidence": [
+        {
+          "check": "examples",
+          "path": "examples/replay.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_examples.py",
+          "symbol": "test_both_contexts_must_pass_and_direction_is_preserved"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_examples.py",
+          "symbol": "test_authored_source_manifest_matches"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_authored_handoff.py",
+          "symbol": "test_seeded_quantity_and_n_minus_one_fail_the_executed_known_answer_check"
+        }
+      ],
+      "limit": "Authored teaching fixtures with independent arithmetic checks; no new research acquisition, live peer exchange or welfare evidence."
+    },
+    {
+      "id": "guide",
+      "name": "Product documentation",
+      "reach": "Follow README, eight focused guides and the architecture decisions.",
+      "sources": [
+        "README.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "AGENTS.md",
+        "docs/getting-started.md",
+        "docs/practice.md",
+        "docs/harness.md",
+        "docs/records.md",
+        "docs/observer.md",
+        "docs/science.md",
+        "docs/architecture.md",
+        "docs/development.md",
+        "adrs/0001-product-boundary.md",
+        "adrs/0007-verification-and-preservation.md"
+      ],
+      "evidence": [
+        {
+          "check": "links",
+          "path": "tools/check_links.py"
+        },
+        {
+          "check": "repository",
+          "path": "verification/test_repository_lint.py",
+          "symbol": "test_each_independent_violation_is_named"
+        }
+      ],
+      "limit": "Checks local links, the maintained guide/ADR set and retired surfaces; it does not establish usability or research efficacy."
+    },
+    {
+      "id": "distribution",
+      "name": "Installed distribution, bundled viewer and source inventory",
+      "reach": "Install the built wheel; `python3 tools/verify_distribution.py --sdist --output NEWDIR` builds, inspects and exercises the wheel and an sdist-rebuilt wheel outside the checkout.",
+      "sources": [
+        "pyproject.toml",
+        "MANIFEST.in",
+        "tools/verify_distribution.py",
+        "verification/installed_probe.py",
+        "dashboard/build.mjs",
+        "tools/source_manifest.py",
+        "LICENSE",
+        "verification/repository-settings.json"
+      ],
+      "evidence": [
+        {
+          "check": "distribution",
+          "path": "tools/verify_distribution.py",
+          "symbol": "inspect_sdist"
+        },
+        {
+          "check": "distribution",
+          "path": "verification/installed_probe.py",
+          "symbol": "main"
+        },
+        {
+          "check": "bundle",
+          "path": "dashboard/build.mjs"
+        },
+        {
+          "check": "manifest",
+          "path": "tools/source_manifest.py"
+        },
+        {
+          "check": "runtime",
+          "path": "tools/verify_runtime.py"
+        }
+      ],
+      "limit": "Content, version and workflow checks apply to the artifacts built in that run, on its platform. Building an artifact does not authorize publication or a visibility change."
+    },
+    {
+      "id": "verification",
+      "name": "Repeatable feature and release verification",
+      "reach": "Run `python3 tools/verify_features.py`; select `--feature ID`, `--check NAME` or `--profile release`.",
+      "sources": [
+        "tools/verify_features.py",
+        ".github/workflows/verify.yml",
+        "docs/development.md"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_verification.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_workflow.py",
+          "symbol": "test_aggregate_requires_every_job"
+        }
+      ],
+      "limit": "Reports bind results to a source hash and keep blocked, failed and not-run checks distinct. A passing profile is not an authorization to publish."
+    },
+    {
+      "id": "research-direction",
+      "name": "Research direction and alternatives",
+      "reach": "Record direction and choose with pod_research.py; inspect the research question above the activity map.",
+      "sources": [
+        "tools/pod_research.py",
+        "src/research_pods/research/ledger.py",
+        "dashboard/src/Research.jsx",
+        "docs/records.md",
+        "src/research_pods/research/validation.py",
+        "src/research_pods/_json.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_research.py",
+          "symbol": "test_stale_and_missing_choices_do_not_change_evidence"
+        },
+        {
+          "check": "research-runtime",
+          "path": "tools/verify_research.py"
+        },
+        {
+          "check": "research-browser",
+          "path": "verification/research-browser.mjs"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_research_dependencies.py",
+          "symbol": "test_research_features_never_import_the_ledger"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_research_dependencies.py",
+          "symbol": "test_research_and_registry_identifier_policies_remain_distinct"
+        }
+      ],
+      "limit": "Structure, concurrency and retrospective workflow are checked; no automatic selection, acquisition, spending release or proof of scientific quality."
+    },
+    {
+      "id": "question-lineage",
+      "name": "Question and evidence lineage",
+      "reach": "Optional research CLI and read-only question history: immutable question snapshots, exact measurement/run/source links, and scoped interpretations.",
+      "sources": [
+        "src/research_pods/research/lineage.py",
+        "dashboard/src/Lineage.jsx",
+        "docs/records.md",
+        "tools/research_scenarios.py",
+        "tools/pod_research.py",
+        "src/research_pods/pod/registry.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_research_lineage.py"
+        },
+        {
+          "check": "research-runtime",
+          "path": "tools/verify_research.py"
+        },
+        {
+          "check": "research-browser",
+          "path": "verification/research-browser.mjs"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_lineage_adversarial.py",
+          "symbol": "test_replacement_receipt_cannot_reclassify_a_retrospective_link"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_research_compact.py",
+          "symbol": "test_revision_read_omits_history_and_does_not_scan_sources"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_registry_read.py",
+          "symbol": "test_registry_symlinks_nonregular_files_and_mismatched_roots_reject_before_sqlite"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_registry_read.py",
+          "symbol": "test_live_writer_committed_wal_rows_stay_visible"
+        }
+      ],
+      "limit": "Links preserve what was associated with a question. Timing is not preregistration; hashes, successful processes and recorded interpretations do not establish a scientific claim."
+    },
+    {
+      "id": "evidence-audit",
+      "name": "Bounded evidence audits",
+      "reach": "Optional request, native-session brief and attributed result against one immutable finding; coverage remains separate from conclusion.",
+      "sources": [
+        "src/research_pods/research/audits.py",
+        "dashboard/src/Audits.jsx",
+        "tools/pod_research.py",
+        "docs/records.md",
+        "src/research_pods/research/ledger.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_research_audit.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_audit_adversarial.py"
+        },
+        {
+          "check": "research-runtime",
+          "path": "tools/verify_research.py"
+        },
+        {
+          "check": "research-browser",
+          "path": "verification/research-browser.mjs"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_research_dependencies.py",
+          "symbol": "test_reads_keep_the_directory_opened_before_loading"
+        }
+      ],
+      "limit": "Software checks preserve scope and reported inspection. They cannot certify understanding, scientific validity, independence or improved research quality."
+    },
+    {
+      "id": "research-memory",
+      "name": "Scoped research memory",
+      "reach": "Optional scientific and operational entries with evidence, context, revision conditions and bounded whole-record retrieval.",
+      "sources": [
+        "src/research_pods/research/memory.py",
+        "dashboard/src/Memory.jsx",
+        "tools/pod_research.py",
+        "docs/records.md",
+        "src/research_pods/research/ledger.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_research_memory.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_memory_adversarial.py"
+        },
+        {
+          "check": "research-runtime",
+          "path": "tools/verify_research.py"
+        },
+        {
+          "check": "research-browser",
+          "path": "verification/research-browser.mjs"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_research_dependencies.py",
+          "symbol": "test_both_read_entries_work_from_a_fresh_interpreter_without_writing"
+        }
+      ],
+      "limit": "Historical memory is attributed and contextual; retrieval and matching source pins do not certify truth, independence, current capability or authority."
+    },
+    {
+      "id": "consequential-reading",
+      "name": "Reading with a research consequence",
+      "reach": "Optional source/version/access records linked to the premise and an adopted change, justified retention or unresolved gap.",
+      "sources": [
+        "src/research_pods/research/reading.py",
+        "dashboard/src/Reading.jsx",
+        "docs/records.md",
+        "tools/research_scenarios.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_research_reading.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_reading_adversarial.py"
+        },
+        {
+          "check": "research-runtime",
+          "path": "tools/verify_research.py"
+        },
+        {
+          "check": "research-browser",
+          "path": "verification/research-browser.mjs"
+        }
+      ],
+      "limit": "Links and attributed access depth do not prove comprehension, literature quality, causal decision influence or scientific validity. Unavailable material supplies no negative evidence."
+    },
+    {
+      "id": "dynamic-harness",
+      "name": "Task-built dynamic research harnesses",
+      "reach": "Construct and run task harnesses; explicitly assess the scientific effect of an exact revision transition before reusing its evidence.",
+      "sources": [
+        "src/research_pods/harness/core.py",
+        "src/research_pods/harness/execution.py",
+        "src/research_pods/harness/storage.py",
+        "src/research_pods/harness/worker.py",
+        "tools/pod_harness.py",
+        "docs/harness.md",
+        "src/research_pods/harness/impact.py"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_harness.py",
+          "symbol": "test_real_run_preserves_pins_check_outputs_and_receipts"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_harness_adversarial.py",
+          "symbol": "test_current_run_never_inherits_a_previous_green_check"
+        },
+        {
+          "check": "links",
+          "path": "tools/check_links.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_harness_impact.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_harness_impact_adversarial.py"
+        },
+        {
+          "check": "impact-workflow",
+          "path": "examples/harness-impact/run.py"
+        }
+      ],
+      "limit": "Local snapshots and attributed impact assessments preserve dependencies and reported exposure; no arbitrary-code semantic inference, sandbox, automatic comparability or scientific certification."
+    },
+    {
+      "id": "scientific-toolkit",
+      "name": "Validated optional scientific core and task-built analyses",
+      "reach": "Use `research-pods science` and examples/science/run.py in the optional pinned environment; choose further task tools with docs/science.md.",
+      "sources": [
+        "src/research_pods/science/tabular.py",
+        "src/research_pods/science/paired.py",
+        "src/research_pods/science/prediction.py",
+        "tools/pod_science.py",
+        "docs/science.md"
+      ],
+      "evidence": [
+        {
+          "check": "science",
+          "path": "tests/science/test_science_adversarial.py"
+        },
+        {
+          "check": "science",
+          "path": "verification/science_tasks.py"
+        },
+        {
+          "check": "science",
+          "path": "examples/science/verify_saved.py"
+        },
+        {
+          "check": "links",
+          "path": "tools/check_links.py"
+        }
+      ],
+      "limit": "Three narrow numerical adapters, two prescribed harness adaptations, one public retrospective dataset and a controlled DGP. No autonomous-science comparison, clinical/causal generalization, protected evaluation or universal tool validation."
+    },
+    {
+      "id": "work-snapshots",
+      "name": "Consequential handoffs and copied work snapshots",
+      "reach": "Use templates/REVIEW.md for the substantive response, then `research-pods dashboard seal-work` / `work-snapshot` for exact copied evidence and explicit pending contributions.",
+      "sources": [
+        "src/research_pods/pod/closure.py",
+        "src/research_pods/pod/registry.py",
+        "tools/pod_dashboard.py",
+        "templates/REVIEW.md",
+        "docs/records.md"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_closure.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_closure_adversarial.py"
+        },
+        {
+          "check": "links",
+          "path": "tools/check_links.py"
+        },
+        {
+          "check": "handoff-workflow",
+          "path": "examples/consequential-handoff/replay.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_authored_handoff.py",
+          "symbol": "test_peer_response_stays_pending_in_both_sealed_snapshots"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_authored_handoff.py",
+          "symbol": "test_amendment_follows_capture_and_preserves_predecessor_bytes"
+        }
+      ],
+      "limit": "Verifies selected registered bytes and declared contribution completion. It cannot infer scientific coherence, missing contributors, consensus or writer inactivity; exposed teaching cases do not establish a collaboration benefit."
+    },
+    {
+      "id": "live-inquiries",
+      "name": "Controlled and public-data inquiry examples",
+      "reach": "Run two prescribed numerical examples in the optional science environment; supply actual peer contributions separately.",
+      "sources": [
+        "examples/live-inquiries/README.md",
+        "examples/live-inquiries/MEASUREMENT.md",
+        "examples/live-inquiries/SOURCES.md",
+        "examples/live-inquiries/run.py",
+        "examples/live-inquiries/controlled.py",
+        "examples/live-inquiries/public.py"
+      ],
+      "evidence": [
+        {
+          "check": "inquiry-workflow",
+          "path": "examples/live-inquiries/replay.py"
+        },
+        {
+          "check": "science",
+          "path": "tests/science/test_live_inquiries.py"
+        },
+        {
+          "check": "links",
+          "path": "tools/check_links.py"
+        },
+        {
+          "check": "science",
+          "path": "tests/science/test_authored_inquiries.py",
+          "symbol": "test_public_eligibility_and_projections_rebuilt_from_every_raw_row"
+        },
+        {
+          "check": "science",
+          "path": "tests/science/test_authored_inquiries.py",
+          "symbol": "test_snapshots_stay_incomplete_without_a_supplied_peer_response"
+        },
+        {
+          "check": "science",
+          "path": "tests/science/test_authored_inquiries.py",
+          "symbol": "test_readback_needs_an_author_and_is_attributed_not_verified"
+        }
+      ],
+      "limit": "Exposed teaching tasks and independent numerical controls. Missing peer responses remain unresolved; rerunning arithmetic does not establish collaboration benefit."
+    },
+    {
+      "id": "repository-contracts",
+      "name": "Repository and domain contracts",
+      "reach": "Run `python3 tools/verify_repository.py` with Zig 0.17.1 and `ruff check .` with the pinned Ruff.",
+      "sources": [
+        "verification/repository.zig",
+        "tools/repository_facts.py",
+        "tools/verify_repository.py",
+        "pyproject.toml",
+        "environments/quality/requirements.txt"
+      ],
+      "evidence": [
+        {
+          "check": "repository",
+          "path": "verification/test_repository_lint.py",
+          "symbol": "test_each_independent_violation_is_named"
+        },
+        {
+          "check": "repository",
+          "path": "verification/test_repository_lint.py",
+          "symbol": "test_tokens_relative_imports_and_import_time_paths"
+        },
+        {
+          "check": "ruff",
+          "path": "pyproject.toml"
+        },
+        {
+          "check": "ruff-format",
+          "path": "pyproject.toml"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_research_dependencies.py",
+          "symbol": "test_pod_package_never_imports_research_or_command_adapters"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_research_dependencies.py",
+          "symbol": "test_core_contexts_import_only_the_standard_library_and_declared_internals"
+        }
+      ],
+      "limit": "Named boundary, dependency-direction, version-agreement, host-path and comment-budget rules over Git inventory and Python token/AST facts. Not a semantic, security or scientific review."
+    },
+    {
+      "id": "protocol-models",
+      "name": "Finite protocol models",
+      "reach": "Run `python3 verification/tla/verify.py --jar JAR --java JAVA --output NEWDIR` with the pinned TLC.",
+      "sources": [
+        "verification/tla/RunAdmission.tla",
+        "verification/tla/SnapshotPublication.tla",
+        "verification/tla/verify.py",
+        "verification/tla/README.md"
+      ],
+      "evidence": [
+        {
+          "check": "tla",
+          "path": "verification/tla/verify.py",
+          "symbol": "verify"
+        },
+        {
+          "check": "tla-verifier",
+          "path": "verification/tla/test_verifier.py"
+        }
+      ],
+      "limit": "Two finite TLC instances with mutation and reachability controls. No proof of Python, filesystem, liveness, unbounded concurrency or scientific validity."
+    },
+    {
+      "id": "workflow-security",
+      "name": "Read-only CI, secret-history and dependency scans",
+      "reach": "GitHub Actions runs .github/workflows/verify.yml, including the `security` job (Gitleaks history scan, pip-audit, npm audit); `zizmor --offline .github` audits the workflow locally.",
+      "sources": [
+        ".github/workflows/verify.yml",
+        ".github/dependabot.yml",
+        "environments/quality/requirements.txt",
+        "SECURITY.md"
+      ],
+      "evidence": [
+        {
+          "check": "workflow-security",
+          "path": ".github/workflows/verify.yml"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_workflow.py",
+          "symbol": "test_actions_are_pinned_and_permissions_read_only"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_workflow.py",
+          "symbol": "test_security_scans_cover_history_and_locked_dependencies"
+        }
+      ],
+      "limit": "Static workflow checks and scans for known secret patterns and published advisories at scan time. Hosted runners and downloads are trusted only through pinned SHAs and checksums; no substitute for manual privacy review."
+    }
+  ]
+}
