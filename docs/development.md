@@ -59,6 +59,7 @@ frozen research code to satisfy the count.
 | Optional science | `science`, `inquiry-workflow` | Unit/split/missingness contracts, independent controls, warnings; core runs without these libraries |
 | Browser and bundle | `frontend`, `bundle`, `formal`, `browser`, `integration-browser`, `research-browser` | Viewer interactions, freshness/cancellation, bundle parity and third-party notices |
 | Installed artifacts | `distribution` | Wheel and sdist-rebuilt wheel contents, version and real workflows outside the checkout |
+| Agent plugins | `python` (`tests/test_agent_plugins.py`); maintainer `tools/plugin_bundle.py native` | Skill link containment, manifest/catalog/version agreement, archive identity and restoration; isolated native validation and install |
 | Finite protocol models | `tla-verifier`, `tla` | Two TLC models with mutation controls; see [verification/tla](../verification/tla/README.md) |
 | Repository contracts | `ruff`, `ruff-format`, `repository`, `workflow-security`, `links`, `manifest` | Python lint/format; Zig-enforced boundaries; workflow audit; links and inventory |
 | Secrets and dependencies (CI `security` job) | Gitleaks 8.30.1, pip-audit 2.10.1, `npm audit` | No detected secret in the full Git history; no known advisory for the pinned recipes or the dashboard lockfile at scan time |
@@ -86,10 +87,26 @@ rejected, then lints the real tree. `tools/repository_facts.py` only extracts fa
 the Git file inventory, Python `tokenize` comments, `ast` imports and import-time
 `sys.path` use, host-specific absolute paths and version strings. The Zig program
 owns the rules: no retired or private surfaces in the product, exactly the
-maintained guides and ADRs, runtime dependency direction (`research`, `harness`
+maintained guides and ADRs, only the reviewed plugin catalogs, manifests and skill
+files (no plugin hooks, MCP servers or project host settings without a reviewed rule
+change), runtime dependency direction (`research`, `harness`
 and `observer` depend only on `pod`; `pod` and `science` on nothing else; scientific
 libraries only in `science`), version agreement and the comment budget. Ruff is the
 Python parser and style checker; neither tool assesses scientific validity.
+
+### Agent plugins
+
+`plugins/research-pods` is the one plugin root for Claude Code and Codex; the
+repository root holds both host catalogs, and `.agents/skills/research-pod` links
+the same skill for Codex sessions in this checkout. Every skill link must stay
+inside the skill directory. `python tools/plugin_bundle.py build --output NEWDIR`
+writes a deterministic archive of the catalogs and plugin root, byte-identical to
+`MANIFEST.json`, with its hashes. `verify ARCHIVE` refuses any other bytes before
+extracting them, then restores and checks the copy. `native ARCHIVE --output NEWDIR`
+applies the same identity check before running either host: strict
+`claude plugin validate` on the checkout and restored copy, then install, listing,
+Codex skill discovery and removal in isolated Claude and Codex homes. It exits 2
+when either CLI is missing, makes no model call and is not part of CI.
 
 ### Protocol models
 
@@ -104,9 +121,10 @@ to implementation tests.
 
 `VERSION` is the single version source. Packaging reads it, and the repository
 linter requires the same string in `src/research_pods/resources/VERSION`,
-`dashboard/package.json` and `dashboard/package-lock.json`; the distribution check
-requires the normalized Python version (for example `0.2.0-rc.1` as `0.2.0rc1`) in
-wheel metadata. Change all copies together.
+`dashboard/package.json`, `dashboard/package-lock.json`, both plugin manifests and
+the skill's runtime reference; the distribution check requires the normalized
+Python version (for example `0.2.0-rc.1` as `0.2.0rc1`) in wheel metadata and from
+the installed `research-pods --version`. Change all copies together.
 
 Versions follow semantic versioning. While the major version is 0, an
 incompatible change to a supported command, record schema or API increments the

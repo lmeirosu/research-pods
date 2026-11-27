@@ -54,3 +54,62 @@ Read [scientific practice](practice.md), [records](records.md) and
 [observer recovery](observer.md) when those dependencies arise. New inquiries own
 their task code and measurements; a worked example driver does not accept arbitrary
 research questions.
+
+## Use the agent plugins
+
+The `research-pods` plugin for Claude Code and Codex carries the
+[research-pod skill](../plugins/research-pods/skills/research-pod/SKILL.md) and two
+short references. It installs no Python package, hooks or servers and grants no
+permission. Install the runtime first, then check the exact executable; it must
+print the plugin's version:
+
+```sh
+/absolute/workspace/environments/pods/bin/research-pods --version
+```
+
+Add the repository as a marketplace (needs access to the private repository):
+
+```sh
+claude plugin marketplace add lmeirosu/research-pods
+claude plugin install research-pods@research-pods
+codex plugin marketplace add lmeirosu/research-pods
+codex plugin add research-pods@research-pods
+```
+
+Or restore a reviewed plugin archive into a new directory you keep, after
+comparing its SHA-256 with the one recorded for that release. A matching checkout
+can rebuild and compare it with `python tools/plugin_bundle.py verify ARCHIVE`.
+
+```sh
+mkdir /absolute/workspace/agent-plugins
+unzip -q /absolute/downloads/research-pods-agent-plugins-VERSION.zip -d /absolute/workspace/agent-plugins
+claude plugin marketplace add /absolute/workspace/agent-plugins/research-pods-agent-plugins-VERSION
+claude plugin install research-pods@research-pods
+codex plugin marketplace add /absolute/workspace/agent-plugins/research-pods-agent-plugins-VERSION
+codex plugin add research-pods@research-pods
+```
+
+Start a new session; the skill appears as `research-pods:research-pod`. Claude
+loads a local marketplace's plugin from that directory, while Codex copies it into
+its plugin cache. The skill links nothing outside its own directory, so a copied
+skill directory also works on its own.
+
+To upgrade or relocate, install the matching runtime into a new virtual
+environment and record its executable; a moved environment breaks its absolute
+paths. Existing pods keep their creation `framework_version` as provenance, so
+note the runtime change in the pod note rather than editing `pod.json`. Then
+uninstall the old plugin and marketplace as below and add the new source or new
+directory again; a marketplace name cannot point at two sources at once.
+
+```sh
+claude plugin uninstall research-pods@research-pods
+claude plugin marketplace remove research-pods
+codex plugin remove research-pods@research-pods
+codex plugin marketplace remove research-pods
+```
+
+Remove the plugin before its marketplace. If the Codex marketplace went first,
+`codex plugin remove research-pods@research-pods` still clears the leftover
+enabled entry and cached copy. These commands change only the Research Pods
+entries; pods, outputs and the runtime environment stay untouched. Delete the
+runtime environment separately once no pod still needs it.

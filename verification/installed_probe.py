@@ -41,6 +41,10 @@ def main():
     cli("pod", "init", pod, "--name", "installed-contract", "--no-dashboard")
     for name in ("POD.md", "REVIEW.md", "pod.json"):
         assert (pod / name).is_file(), f"Packaged template missing after init: {name}"
+    recorded = json.loads((pod / "pod.json").read_text())["framework_version"]
+    version = subprocess.run([str(script), "--version"], capture_output=True, text=True, timeout=30)
+    assert version.returncode == 0, version.stderr
+    assert version.stdout == f"research-pods {recorded}\n", (version.stdout, recorded)
     cli(
         "dashboard",
         "run",
@@ -146,8 +150,10 @@ def main():
         json.dumps(
             {
                 "installed_workflows": "passed",
+                "runtime_version": recorded,
                 "checks": [
                     "entry-point",
+                    "version",
                     "templates",
                     "init",
                     "success",

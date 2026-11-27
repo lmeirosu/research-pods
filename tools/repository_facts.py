@@ -21,11 +21,15 @@ from pathlib import Path
 SCHEMA_VERSION = 1
 RUNTIME_PREFIX = "src/research_pods/"
 HOST_PATH = re.compile(r"/(?:Users|home)/[A-Za-z][\w.-]*/|/private/(?:tmp|var)/")
+RUNTIME_VERSION = re.compile(r"^Runtime version: `([^`\n]+)`$", re.MULTILINE)
 VERSION_COPIES = (
     ("src/research_pods/resources/VERSION", None),
     ("dashboard/package.json", ("version",)),
     ("dashboard/package-lock.json", ("version",)),
     ("dashboard/package-lock.json#packages", ("packages", "", "version")),
+    ("plugins/research-pods/.claude-plugin/plugin.json", ("version",)),
+    ("plugins/research-pods/.codex-plugin/plugin.json", ("version",)),
+    ("plugins/research-pods/skills/research-pod/references/runtime.md", RUNTIME_VERSION),
 )
 
 
@@ -110,13 +114,17 @@ def read_text(path: Path) -> str | None:
         return None
 
 
-def version_value(root: Path, name: str, keys: tuple[str, ...] | None) -> str:
+def version_value(root: Path, name: str, keys: tuple[str, ...] | re.Pattern | None) -> str:
+    """A whole file, a JSON key path or a Markdown pattern's first group; empty when absent."""
     file = root / name.split("#", 1)[0]
     if not file.is_file():
         return ""
     text = file.read_text(encoding="utf-8")
     if keys is None:
         return text.strip()
+    if isinstance(keys, re.Pattern):
+        found = keys.findall(text)
+        return found[0] if len(found) == 1 else ""
     value = json.loads(text)
     for key in keys:
         value = value.get(key, {}) if isinstance(value, dict) else {}

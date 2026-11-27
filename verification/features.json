@@ -7,7 +7,7 @@
       "reach": "Start with the README, docs/practice.md and the scientific-framing examples: state the intended quantity, scrutinize its basis, then change, retain or narrow the claim.",
       "sources": [
         "README.md",
-        "skills/research-pod/SKILL.md",
+        "plugins/research-pods/skills/research-pod/SKILL.md",
         "templates/POD.md",
         "templates/REVIEW.md",
         "docs/getting-started.md",
@@ -25,6 +25,69 @@
         }
       ],
       "limit": "Guidance and authored teaching contrasts; software checks and maintainer rehearsals do not establish better research or independent judgment."
+    },
+    {
+      "id": "agent-plugins",
+      "name": "Portable skill and native agent plugins",
+      "reach": "Add the repository or a restored plugin archive as a Claude Code or Codex marketplace and install `research-pods@research-pods`; the `research-pod` skill then selects and checks the separately installed `research-pods` command (`--version`).",
+      "sources": [
+        ".claude-plugin/marketplace.json",
+        ".agents/plugins/marketplace.json",
+        "plugins/research-pods/.claude-plugin/plugin.json",
+        "plugins/research-pods/.codex-plugin/plugin.json",
+        "plugins/research-pods/skills/research-pod/SKILL.md",
+        "plugins/research-pods/skills/research-pod/references/runtime.md",
+        "plugins/research-pods/skills/research-pod/references/harness.md",
+        "tools/plugin_bundle.py",
+        "docs/getting-started.md"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_agent_plugins.py",
+          "symbol": "test_restored_archive_is_byte_identical_and_portable"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_agent_plugins.py",
+          "symbol": "test_mismatched_archive_is_refused_before_extraction"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_agent_plugins.py",
+          "symbol": "test_references_outside_the_skill_or_missing_are_rejected"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_agent_plugins.py",
+          "symbol": "test_runtime_reference_matches_the_real_command"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_agent_plugins.py",
+          "symbol": "test_harness_reference_runs_against_the_real_runtime"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_plugin_independent.py",
+          "symbol": "test_native_rejects_unverified_archive_before_any_host_command"
+        },
+        {
+          "check": "repository",
+          "path": "verification/test_repository_lint.py",
+          "symbol": "test_each_independent_violation_is_named"
+        },
+        {
+          "check": "distribution",
+          "path": "verification/installed_probe.py",
+          "symbol": "main"
+        },
+        {
+          "check": "links",
+          "path": "tools/check_links.py"
+        }
+      ],
+      "limit": "Packaging, reference, archive-identity and restoration checks; `tools/plugin_bundle.py native` is a separate maintainer step on installed Claude Code and Codex (tested 2.1.332 and 0.163.0) in isolated homes, not CI. It does not show skill use in a live session, other host versions, hooks or better research."
     },
     {
       "id": "setup",

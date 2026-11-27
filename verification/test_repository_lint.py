@@ -59,8 +59,19 @@ REQUIRED = [
     "src/research_pods/web/assets/THIRD-PARTY-LICENSES.txt",
     "verification/repository.zig",
     "tools/repository_facts.py",
+    ".claude-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+    "plugins/research-pods/.claude-plugin/plugin.json",
+    "plugins/research-pods/.codex-plugin/plugin.json",
+    "plugins/research-pods/skills/research-pod/SKILL.md",
     *GUIDES,
     *DECISIONS,
+]
+PLUGIN_SURFACES = [
+    ".agents/skills/research-pod",
+    "plugins/research-pods/LICENSE",
+    "plugins/research-pods/skills/research-pod/references/harness.md",
+    "plugins/research-pods/skills/research-pod/references/runtime.md",
 ]
 VERSIONS = [
     {"path": "VERSION", "value": "0.2.0-rc.1"},
@@ -86,7 +97,7 @@ def comment(path, text, line=3):
 
 CLEAN = {
     "schema_version": 1,
-    "files": REQUIRED,
+    "files": [*REQUIRED, *PLUGIN_SURFACES],
     "imports": [
         edge("research_pods.research.ledger", "research_pods.pod.registry"),
         edge("research_pods.science.paired", "numpy"),
@@ -141,6 +152,28 @@ class CompiledLinter(unittest.TestCase):
             },
             "documentation surface: adrs/0008-draft.md": {
                 "files": [*REQUIRED, "adrs/0008-draft.md"]
+            },
+            "agent surface: plugins/research-pods/hooks/hooks.json": {
+                "files": [*REQUIRED, "plugins/research-pods/hooks/hooks.json"]
+            },
+            "agent surface: plugins/research-pods/.mcp.json": {
+                "files": [*REQUIRED, "plugins/research-pods/.mcp.json"]
+            },
+            "agent surface: skills/research-pod/SKILL.md": {
+                "files": [*REQUIRED, "skills/research-pod/SKILL.md"]
+            },
+            "agent surface: .claude/settings.json": {"files": [*REQUIRED, ".claude/settings.json"]},
+            "required product file: plugins/research-pods/.codex-plugin/plugin.json": {
+                "files": [f for f in REQUIRED if not f.endswith(".codex-plugin/plugin.json")]
+            },
+            "required product file: .agents/plugins/marketplace.json": {
+                "files": [f for f in REQUIRED if f != ".agents/plugins/marketplace.json"]
+            },
+            "version disagreement: plugins/research-pods/.codex-plugin/plugin.json": {
+                "versions": [
+                    *VERSIONS,
+                    {"path": "plugins/research-pods/.codex-plugin/plugin.json", "value": "0.1.0"},
+                ]
             },
             "dependency direction": {
                 "imports": [edge("research_pods.pod.runner", "research_pods.cli.pod")]
@@ -242,6 +275,25 @@ class FactsCollector(unittest.TestCase):
         self.assertEqual(value["host_paths"], [{"path": "docs/notes.md", "line": 2}])
         self.assertEqual(value["versions"][0], {"path": "VERSION", "value": "0.2.0-rc.1"})
         self.assertEqual({item["value"] for item in value["versions"][1:]}, {""})
+
+    def test_markdown_version_copy_needs_exactly_one_marker(self):
+        name = "plugins/research-pods/skills/research-pod/references/runtime.md"
+        marker = "Runtime version: `0.2.0-rc.1`\n"
+        cases = {
+            "one": (marker, "0.2.0-rc.1"),
+            "absent": ("Version 0.2.0-rc.1 without the marker\n", ""),
+            "repeated": (marker + "\n" + marker.replace("rc.1", "rc.2"), ""),
+            "inline": ("See Runtime version: `0.2.0-rc.1` in prose\n", ""),
+        }
+        for label, (text, expected) in cases.items():
+            with self.subTest(label), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                (root / name).parent.mkdir(parents=True)
+                (root / name).write_text(text)
+                (root / "VERSION").write_text("0.2.0-rc.1\n")
+                (root / "MANIFEST.json").write_text(json.dumps({"files": [{"path": name}]}))
+                found = {item["path"]: item["value"] for item in FACTS.facts(root)["versions"]}
+                self.assertEqual(found[name], expected)
 
     def test_package_init_resolves_relative_imports_from_itself(self):
         self.assertEqual(

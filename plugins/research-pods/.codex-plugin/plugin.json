@@ -1,0 +1,27 @@
+{
+  "name": "research-pods",
+  "version": "0.2.0-rc.1",
+  "description": "Research-pod skill for measurement-first inquiry with the separately installed research-pods runtime",
+  "author": {
+    "name": "Laurentiu Meirosu",
+    "url": "https://github.com/lmeirosu"
+  },
+  "homepage": "https://github.com/lmeirosu/research-pods",
+  "repository": "https://github.com/lmeirosu/research-pods",
+  "license": "MIT",
+  "keywords": ["research", "measurement", "evidence", "task-harness"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Research Pods",
+    "shortDescription": "Measurement-first research coordination",
+    "longDescription": "Guides consequential research work: state the quantity and strongest rival, define checks before the next run, use pinned task harnesses and keep failures, peer responses and limits. Commands run through the separately installed research-pods runtime; the plugin installs no runtime, hooks or servers.",
+    "developerName": "Laurentiu Meirosu",
+    "category": "Research",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://github.com/lmeirosu/research-pods",
+    "defaultPrompt": [
+      "Set up a research pod for my question and check the installed runtime",
+      "Define the measurement and a known-answer check before the next analysis run"
+    ]
+  }
+}

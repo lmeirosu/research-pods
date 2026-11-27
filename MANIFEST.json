@@ -2,11 +2,23 @@
   "version": "0.2.0-rc.1",
   "files": [
     {
+      "path": ".agents/plugins/marketplace.json",
+      "kind": "file",
+      "bytes": 378,
+      "sha256": "e5d9e41faf374716392b63e6b089b760bc362934bd5a2a4e04c22067e0e36499"
+    },
+    {
       "path": ".agents/skills/research-pod",
       "kind": "symlink",
-      "bytes": 25,
-      "sha256": "d511f39f5593f47a24da6d1741e5b3fd308f64f97617ef8f04b79bf789439327",
-      "target": "../../skills/research-pod"
+      "bytes": 47,
+      "sha256": "2f3bfedbfb886114856ec4ebc8f0a57edd70211900f997dba2498fd181565d15",
+      "target": "../../plugins/research-pods/skills/research-pod"
+    },
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "kind": "file",
+      "bytes": 437,
+      "sha256": "60a1472b47dc29914bd05e03ca8aa7a1299e3ddcfbebbb6b7f37a9d474a614ce"
     },
     {
       "path": ".github/CODEOWNERS",
@@ -77,14 +89,14 @@
     {
       "path": "MANIFEST.in",
       "kind": "file",
-      "bytes": 957,
-      "sha256": "275bae879ca4f1fb4967881f577a9074f3ae61eaa7f239f5c70a9d2f57a28bad"
+      "bytes": 1060,
+      "sha256": "96498154033b766290559332574a59ac8a35d195e6c74848835a1ece23f270b9"
     },
     {
       "path": "README.md",
       "kind": "file",
-      "bytes": 2337,
-      "sha256": "43b2b090a32833548f3e6972761c617c2e6426815df42af45d47fbb643287b86"
+      "bytes": 2543,
+      "sha256": "00f6c7818669a182387ae45921e67c358b355d18c766651a3cb611554f737806"
     },
     {
       "path": "SECURITY.md",
@@ -275,26 +287,26 @@
     {
       "path": "docs/architecture.md",
       "kind": "file",
-      "bytes": 5177,
-      "sha256": "4bba4701cb9bbc5904a55e4ab0ffca431072c09d1394f52a7aa4b5ee14371add"
+      "bytes": 5307,
+      "sha256": "dfd8d8f4a7604d02337a6cf0810f38e7c46f5299ce4278e05806a106544baa21"
     },
     {
       "path": "docs/development.md",
       "kind": "file",
-      "bytes": 8751,
-      "sha256": "e5c77e3e53dfa18817e39f2d80e84e69c6d6134fdeda9b7c48c5f53c0b4dd0f0"
+      "bytes": 10135,
+      "sha256": "a4b86fa7f68169e7ce1f9048428a922e0669ea019d4d862132827501d15f2209"
     },
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 25141,
-      "sha256": "23e7dc3cb4af81cc96991b2a5d2e8075b63b75867a1a1f930227b5be10d9cdab"
+      "bytes": 27187,
+      "sha256": "7abe413be1423090e00facf71f4acdf520cca2eb340b27fb416f617954ecc8c4"
     },
     {
       "path": "docs/getting-started.md",
       "kind": "file",
-      "bytes": 2619,
-      "sha256": "2714b409c38b58ff3fc28ec8a206b4a4d6dd5af42f205be7e10b8af72867b1f5"
+      "bytes": 5355,
+      "sha256": "6f2ac824d27e77768bc2a4a427c339f2f62c84e01f3dc4aa5d5c4f4bbb0593f2"
     },
     {
       "path": "docs/harness.md",
@@ -729,16 +741,46 @@
       "sha256": "9301f7b2c2599c5ceace0d5c1578d3f3f76cc57648cecb4d4b0e60302769086a"
     },
     {
+      "path": "plugins/research-pods/.claude-plugin/plugin.json",
+      "kind": "file",
+      "bytes": 516,
+      "sha256": "d6c790ce40005bfcc0fd113675afc729123917e57c960db09034443b4376b884"
+    },
+    {
+      "path": "plugins/research-pods/.codex-plugin/plugin.json",
+      "kind": "file",
+      "bytes": 1340,
+      "sha256": "59fcef760052a2d2e111579cb65f23f87e9777d162e618db9ff66b97806924af"
+    },
+    {
+      "path": "plugins/research-pods/LICENSE",
+      "kind": "file",
+      "bytes": 1074,
+      "sha256": "f9eae615b62c02b7c04bed203a6b6d59efacd79e5b9569c9e4da0266759d638f"
+    },
+    {
+      "path": "plugins/research-pods/skills/research-pod/SKILL.md",
+      "kind": "file",
+      "bytes": 3843,
+      "sha256": "d017ad0fc87401fd89cee4591723375da629dc990131da464b18b84308e3d9be"
+    },
+    {
+      "path": "plugins/research-pods/skills/research-pod/references/harness.md",
+      "kind": "file",
+      "bytes": 3953,
+      "sha256": "79f49318336efd6312a8cd6a70d18add42ae617dea676d303c67ca62d6128f93"
+    },
+    {
+      "path": "plugins/research-pods/skills/research-pod/references/runtime.md",
+      "kind": "file",
+      "bytes": 4199,
+      "sha256": "f07c13f29ce804a0d278ef77c4f9a59f2d8261b733946f2f12ef5d976eb406e2"
+    },
+    {
       "path": "pyproject.toml",
       "kind": "file",
       "bytes": 1642,
       "sha256": "2173e3e281645de983269ccd8295f41d1e1fab25a052ca1a76ddb918d7e5aca1"
-    },
-    {
-      "path": "skills/research-pod/SKILL.md",
-      "kind": "file",
-      "bytes": 3706,
-      "sha256": "4fc6fb16668c832ccc01d75b3035648fd913e43607e6e865d2d8f6f50159035f"
     },
     {
       "path": "src/research_pods/__init__.py",
@@ -761,8 +803,8 @@
     {
       "path": "src/research_pods/cli/__init__.py",
       "kind": "file",
-      "bytes": 572,
-      "sha256": "c1bbbfabb590c97026f771ad8decdbc0a8a1dd4b679bb9a4c3cf6e9b4dc27e63"
+      "bytes": 791,
+      "sha256": "20608962c6f468162e6c4be894be98a63cc41d068153ae555d6540bd4e0e9a7e"
     },
     {
       "path": "src/research_pods/cli/__main__.py",
@@ -1113,6 +1155,12 @@
       "sha256": "354dcdd17135ca906730d7bd23bd4d7743082b803cc14b009fde53670bcb8e6a"
     },
     {
+      "path": "tests/test_agent_plugins.py",
+      "kind": "file",
+      "bytes": 18661,
+      "sha256": "4e512b22140d3ec666a1b38cbaf48a2fdfef83f86260c21f09fcd02346848293"
+    },
+    {
       "path": "tests/test_audit_adversarial.py",
       "kind": "file",
       "bytes": 19388,
@@ -1227,6 +1275,12 @@
       "sha256": "2a8ba832593cc8bbb940677a15cf4f96683a6703340ed892ae4587cf537e1c40"
     },
     {
+      "path": "tests/test_plugin_independent.py",
+      "kind": "file",
+      "bytes": 1633,
+      "sha256": "6262fdd853548b4c032756b0a86e056ce59c1954b2f5da2eb95d7df0f355dfad"
+    },
+    {
       "path": "tests/test_pod_status.py",
       "kind": "file",
       "bytes": 16145,
@@ -1317,6 +1371,12 @@
       "sha256": "3b15df3306e982db98de80bc9df947c07fcc57e75f51700f155e143882882990"
     },
     {
+      "path": "tools/plugin_bundle.py",
+      "kind": "file",
+      "bytes": 17896,
+      "sha256": "b6126abf5c822fb54ef4dc611bf416de9cdec34cf7cdda5d8ce484838f870477"
+    },
+    {
       "path": "tools/pod_dashboard.py",
       "kind": "file",
       "bytes": 419,
@@ -1349,8 +1409,8 @@
     {
       "path": "tools/repository_facts.py",
       "kind": "file",
-      "bytes": 6165,
-      "sha256": "a500c281d764caca81a93cd68bba335fc93ba23dd5aee54f47440c7dc7033640"
+      "bytes": 6708,
+      "sha256": "5738048a1f750e8ab1e9f8bfd8e645ab8a7d66e724120f7755e357022b20d618"
     },
     {
       "path": "tools/research_scenarios.py",
@@ -1367,8 +1427,8 @@
     {
       "path": "tools/verify_distribution.py",
       "kind": "file",
-      "bytes": 11247,
-      "sha256": "66c0666f14747f05e4d4c24a14ea513fbb819c209d1718cdcba5565c39374a7d"
+      "bytes": 11420,
+      "sha256": "197dc6d45162fe3d195b7f471880186263b5c55d7540565a523d9e0570f3f80a"
     },
     {
       "path": "tools/verify_features.py",
@@ -1403,8 +1463,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 33085,
-      "sha256": "8a7885436af99d338005375661781e5b16cb57d9afa45ec12654d48992d20ae8"
+      "bytes": 35794,
+      "sha256": "3c5c8aeb89fc662982d03c3c600bebda3a06186045ea1f34678b89f2720cf179"
     },
     {
       "path": "verification/formal.mjs",
@@ -1415,8 +1475,8 @@
     {
       "path": "verification/installed_probe.py",
       "kind": "file",
-      "bytes": 5762,
-      "sha256": "8d705e587dda86ab44becc32f2d0a266e2b1234707f50fe6c3b5b17bc193701f"
+      "bytes": 6156,
+      "sha256": "8b07b5075920a5f1c78bfe6bc1e46c94e8d4e9606d02e33df3cca2bf7734fdab"
     },
     {
       "path": "verification/repository-settings.json",
@@ -1427,8 +1487,8 @@
     {
       "path": "verification/repository.zig",
       "kind": "file",
-      "bytes": 12869,
-      "sha256": "970b2a882e11da2b272ee14e0fb8010a1a63eab05acad9351afdcd0f80981697"
+      "bytes": 15294,
+      "sha256": "8a9017e30d27f88600b4a322fbdec42564bf28aa3cb72fdaa6d236d24560667e"
     },
     {
       "path": "verification/research-browser.mjs",
@@ -1463,8 +1523,8 @@
     {
       "path": "verification/test_repository_lint.py",
       "kind": "file",
-      "bytes": 9876,
-      "sha256": "de0670cd7b2289b3f8eeb18ae0d269035f0ea84f0b860c14cab8630c9179cf2f"
+      "bytes": 12680,
+      "sha256": "a92cbbcf2b7b53c4db89c4ca01d64e68172723c7cdaea24360722697c2818cab"
     },
     {
       "path": "verification/tla/README.md",
