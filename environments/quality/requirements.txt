@@ -2,5 +2,5 @@
 # Kept apart from the runtime (no dependencies) and the optional science recipe.
 build==1.6.1
 pip-audit==2.10.1
-ruff==0.16.6
+ruff==0.17.6
 zizmor==1.33.1
