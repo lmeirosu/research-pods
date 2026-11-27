@@ -2,8 +2,8 @@
 //!
 //! Input is a schema-1 facts document produced by `tools/repository_facts.py`
 //! from Git's file inventory, Python `tokenize` comments and `ast` imports.
-//! This program owns the policy: product boundary, documentation surface,
-//! runtime dependency direction, optional-science isolation, import-time path
+//! This program owns the policy: product boundary, documentation and agent-plugin
+//! surfaces, runtime dependency direction, optional-science isolation, import-time path
 //! mutation, host-path leaks, version agreement and the comment budget.
 //! It does not parse Python, judge style or assess scientific validity.
 
@@ -39,14 +39,29 @@ const decisions = [_][]const u8{
     "adrs/0007-verification-and-preservation.md",
 };
 const required_files = [_][]const u8{
-    "README.md",                               "LICENSE",
-    "AGENTS.md",                               "CONTRIBUTING.md",
-    "SECURITY.md",                             "pyproject.toml",
-    "MANIFEST.in",                             "VERSION",
-    ".github/workflows/verify.yml",            "src/research_pods/__main__.py",
-    "src/research_pods/cli/__init__.py",       "src/research_pods/resources/VERSION",
-    "src/research_pods/web/assets/index.html", "src/research_pods/web/assets/THIRD-PARTY-LICENSES.txt",
-    "verification/repository.zig",             "tools/repository_facts.py",
+    "README.md",                                          "LICENSE",
+    "AGENTS.md",                                          "CONTRIBUTING.md",
+    "SECURITY.md",                                        "pyproject.toml",
+    "MANIFEST.in",                                        "VERSION",
+    ".github/workflows/verify.yml",                       "src/research_pods/__main__.py",
+    "src/research_pods/cli/__init__.py",                  "src/research_pods/resources/VERSION",
+    "src/research_pods/web/assets/index.html",            "src/research_pods/web/assets/THIRD-PARTY-LICENSES.txt",
+    "verification/repository.zig",                        "tools/repository_facts.py",
+    ".claude-plugin/marketplace.json",                    ".agents/plugins/marketplace.json",
+    "plugins/research-pods/.claude-plugin/plugin.json",   "plugins/research-pods/.codex-plugin/plugin.json",
+    "plugins/research-pods/skills/research-pod/SKILL.md",
+};
+const agent_prefixes = [_][]const u8{ ".agents/", ".claude-plugin/", ".codex-plugin/", ".claude/", ".codex/", "plugins/", "skills/" };
+const agent_surfaces = [_][]const u8{
+    ".agents/plugins/marketplace.json",
+    ".agents/skills/research-pod",
+    ".claude-plugin/marketplace.json",
+    "plugins/research-pods/.claude-plugin/plugin.json",
+    "plugins/research-pods/.codex-plugin/plugin.json",
+    "plugins/research-pods/LICENSE",
+    "plugins/research-pods/skills/research-pod/SKILL.md",
+    "plugins/research-pods/skills/research-pod/references/harness.md",
+    "plugins/research-pods/skills/research-pod/references/runtime.md",
 };
 const retired_prefixes = [_][]const u8{
     "archive/", "reviews/",       "releases/",              "framework/",
@@ -116,6 +131,12 @@ fn unexpected_surface(path: []const u8) bool {
     return false;
 }
 
+/// Host plugin, catalog, settings and skill paths beyond the reviewed set, such as hooks or MCP.
+fn unexpected_agent_surface(path: []const u8) bool {
+    for (agent_prefixes) |prefix| if (starts(path, prefix)) return !member(&agent_surfaces, path);
+    return false;
+}
+
 /// Shebangs, encodings, tool directives and legal notices are not ordinary comments.
 fn directive(comment: Comment) bool {
     if (comment.line == 1 and starts(comment.text, "#!")) return true;
@@ -141,6 +162,7 @@ fn assess(facts: Facts, writer: *std.Io.Writer) !usize {
     for (facts.files) |path| {
         if (retired(path)) try report.fail("product boundary: {s}", .{path});
         if (unexpected_surface(path)) try report.fail("documentation surface: {s} is not a maintained guide or ADR", .{path});
+        if (unexpected_agent_surface(path)) try report.fail("agent surface: {s} is not a reviewed plugin, catalog or skill file", .{path});
     }
     for (required_files) |path| if (!member(facts.files, path)) try report.fail("required product file: {s}", .{path});
     for (guides) |path| if (!member(facts.files, path)) try report.fail("required guide: {s}", .{path});
@@ -222,6 +244,19 @@ test "private evidence, caches and retired surfaces stay outside the product" {
     try std.testing.expect(unexpected_surface("docs/drawings/old.svg"));
     try std.testing.expect(!unexpected_surface("docs/feature-map.md"));
     try std.testing.expect(!unexpected_surface("README.md"));
+}
+
+test "agent plugins expose only the reviewed catalogs, manifests and portable skill" {
+    try std.testing.expect(!unexpected_agent_surface("plugins/research-pods/.codex-plugin/plugin.json"));
+    try std.testing.expect(!unexpected_agent_surface("plugins/research-pods/skills/research-pod/references/runtime.md"));
+    try std.testing.expect(!unexpected_agent_surface(".agents/skills/research-pod"));
+    try std.testing.expect(!unexpected_agent_surface("tools/plugin_bundle.py"));
+    try std.testing.expect(unexpected_agent_surface("plugins/research-pods/hooks/hooks.json"));
+    try std.testing.expect(unexpected_agent_surface("plugins/research-pods/.mcp.json"));
+    try std.testing.expect(unexpected_agent_surface("plugins/other/.claude-plugin/plugin.json"));
+    try std.testing.expect(unexpected_agent_surface("skills/research-pod/SKILL.md"));
+    try std.testing.expect(unexpected_agent_surface(".claude/settings.json"));
+    try std.testing.expect(unexpected_agent_surface(".codex/config.toml"));
 }
 
 test "directives and notices are separate from ordinary comments" {

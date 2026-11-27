@@ -190,6 +190,10 @@ def exercise(wheel, output, label, version, tracked):
     result = json.loads((destination / "workflows.log").read_text().strip().splitlines()[-1])
     if result.get("installed_workflows") != "passed":
         raise ValueError("Installed workflow evidence missing")
+    if result.get("runtime_version") != version:
+        raise ValueError(
+            f"Installed command reports {result.get('runtime_version')}, not {version}"
+        )
     return {
         "wheel": wheel.name,
         "sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),

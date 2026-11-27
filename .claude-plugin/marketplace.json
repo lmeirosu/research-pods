@@ -1,0 +1,16 @@
+{
+  "name": "research-pods",
+  "owner": {
+    "name": "Laurentiu Meirosu",
+    "url": "https://github.com/lmeirosu"
+  },
+  "description": "Research Pods agent plugin catalog",
+  "plugins": [
+    {
+      "name": "research-pods",
+      "source": "./plugins/research-pods",
+      "description": "Research-pod skill for measurement-first inquiry with the separately installed research-pods runtime",
+      "category": "research"
+    }
+  ]
+}

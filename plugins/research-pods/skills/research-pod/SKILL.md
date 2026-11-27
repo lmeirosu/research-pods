@@ -6,10 +6,14 @@ description: Coordinate sessions around a consequential research question, measu
 # Research pod
 
 Read the project's current `POD.md` and only the sources the next decision needs.
-Scientific state, data, budgets and authority stay in the owning project. Create a
+Scientific state, data, budgets and authority stay in the owning project. This
+skill needs the separately installed `research-pods` command; select and check
+that exact executable as described in [runtime](references/runtime.md) before the
+first command, including what to do when it is missing or another release. Create a
 pod with `research-pods pod init POD --name NAME` (add `--no-dashboard` when
-headless) and share its local launch link as a credential. Small synchronous work
-can use the [compact note](../../templates/POD.md) alone.
+headless) and share its local launch link as a credential. The new pod contains
+the compact `POD.md` note and the `REVIEW.md` record; small synchronous work can
+use the note alone.
 
 ## Before the next consequential stage
 
@@ -20,14 +24,14 @@ units, missing/invalid cases and an independently derived known answer or
 counterexample before implementing that stage; later stages can stay provisional.
 Ask what shows the instrument can detect the intended contrast: a delivered
 intervention or passing fixture does not establish sensitivity. A citation or an
-agreeing model is not a check basis. See [scientific practice](../../docs/practice.md).
+agreeing model is not a check basis.
 
-For executable work build a [task harness](../../docs/harness.md) with only the
+For executable work build a [task harness](references/harness.md) with only the
 inputs and checks this question needs. Pin files and environment; revise tooling
 without silently changing outcomes, units, exclusions or evaluation exposure.
-Choose libraries from [optional scientific tools](../../docs/science.md); a new
-task tool needs its own expected and negative checks before dependent claims.
-The manifest records authority, it does not grant it.
+Choose optional scientific libraries deliberately; a new task tool needs its own
+expected and negative checks before dependent claims. The manifest records
+authority, it does not grant it.
 
 ## Work as peers
 
@@ -51,9 +55,8 @@ consequential focus change, referencing existing outputs. Do not send heartbeats
 invent messages or add records only for the display. Runtime observation, reported
 assignment and scientific acceptance are separate; stale evidence is not idle.
 After compaction or resumption, verify current revisions and job state before
-acting; never restart acquisition from a stale summary. See
-[observer and recovery](../../docs/observer.md) and [records](../../docs/records.md)
-for optional ledgers and copied work snapshots.
+acting; never restart acquisition from a stale summary. Optional ledgers and
+copied work snapshots are listed in [runtime](references/runtime.md).
 
 ## Close
 
@@ -61,5 +64,5 @@ Reading must change a premise, measurement or decision, justify no change, or
 leave a stated gap. At a material surprise compare continuing, an alternative and
 stopping; a justified stop is valid. Close with what was learned, surviving rivals,
 failure evidence, scope of checks, next question, observed costs (unknown when
-unobserved) and links, using the [review record](../../templates/REVIEW.md) when a
-handoff matters. A pass, seal or complete process is not scientific acceptance.
+unobserved) and links, using the pod's `REVIEW.md` when a handoff matters. A pass,
+seal or complete process is not scientific acceptance.

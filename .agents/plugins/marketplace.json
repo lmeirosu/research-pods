@@ -1,0 +1,20 @@
+{
+  "name": "research-pods",
+  "interface": {
+    "displayName": "Research Pods"
+  },
+  "plugins": [
+    {
+      "name": "research-pods",
+      "source": {
+        "source": "local",
+        "path": "./plugins/research-pods"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Research"
+    }
+  ]
+}

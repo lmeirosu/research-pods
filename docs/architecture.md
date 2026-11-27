@@ -9,6 +9,7 @@
 | `science` | Three optional numerical adapters; task design remains external |
 | `observer.codex`, `web.server` | Codex observation and local HTTP/UI adapters |
 | `cli` and package resources | Grouped commands, minimal templates/version and built viewer resources |
+| `plugins/research-pods` | Claude Code and Codex manifests and the portable research-pod skill; guidance only, no runtime code |
 
 Harness execution calls the pod runner, not CLI or web code. Research reads
 registered evidence through the pod's bounded read API. The local entity store and

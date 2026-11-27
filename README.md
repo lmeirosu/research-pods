@@ -27,8 +27,10 @@ live only in the source checkout. Open the local launch link printed by setup. I
 [Task harnesses](docs/harness.md) · [Research records](docs/records.md) ·
 [Observer and recovery](docs/observer.md) · [Optional scientific tools](docs/science.md)
 
-For agent work, use the short [research-pod skill](skills/research-pod/SKILL.md)
-and your project's current note.
+For agent work, use the short [research-pod skill](plugins/research-pods/skills/research-pod/SKILL.md)
+and your project's current note. Claude Code and Codex can install it as the
+`research-pods` plugin; the runtime above remains a separate installation
+([agent plugins](docs/getting-started.md#use-the-agent-plugins)).
 Define the intended quantity and a useful check before the next consequential run.
 A sound response can be a changed experiment, retained plan, narrower claim or stop.
 
