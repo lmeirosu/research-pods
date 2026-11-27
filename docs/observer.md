@@ -31,19 +31,34 @@ canonical UUID (`${CLAUDE_SESSION_ID}` in a skill). `/clear` and
 ## Observe a Claude Code session
 
 Claude Code evidence comes only from hook events of a session that opted in.
-Start it with the pod and registered agent in its environment; hooks inherit it:
+Install the `research-pods` plugin ([agent plugins](getting-started.md#use-the-agent-plugins))
+and start the session with the pod, registered agent and checked runtime in its
+environment, for that launch only; hooks inherit it:
 
 ```sh
-RESEARCH_PODS_POD=/absolute/project/pod RESEARCH_PODS_AGENT=methods claude
-research-pods dashboard register-agent "$RESEARCH_PODS_POD" \
-  --id "$RESEARCH_PODS_AGENT" --provider claude
+RESEARCH_PODS_POD=/absolute/project/pod RESEARCH_PODS_AGENT=methods \
+  RESEARCH_PODS_EXECUTABLE=/absolute/workspace/environments/pods/bin/research-pods claude
+research-pods dashboard register-agent /absolute/project/pod \
+  --id methods --provider claude --thread-id "$CLAUDE_CODE_SESSION_ID"
 ```
 
-The second command runs inside that session (or before it, with `--thread-id` and
-`claude --session-id`). A hook then runs `research-pods dashboard hook claude`,
-which reads the hook JSON from stdin. It accepts `SessionStart`,
-`UserPromptSubmit`, `Stop`, `StopFailure` and `SessionEnd`, and optionally
-`PostToolUse`/`PostToolUseFailure` as activity heartbeats (best run `async`).
+The second command runs inside that session's Bash tool, where Claude Code sets
+`CLAUDE_CODE_SESSION_ID`; or register a fresh UUID before launch and start
+`claude --session-id UUID`. Hooks inherit the environment of the running `claude`
+process, so exporting these variables inside a Bash tool call does not opt that
+session in: start or resume `claude` with them. Registration alone is not an
+opt-in, and a registered session without receipts stays unknown. The plugin's
+Claude-only hook file runs
+`/bin/sh hooks/claude-observe.sh` in exec form, so no executable bit or shell
+parsing of paths is involved. Without `RESEARCH_PODS_POD` it exits 0 at once and
+starts no Python. Otherwise it runs the absolute, executable
+`RESEARCH_PODS_EXECUTABLE` (or `research-pods` from `PATH`) as
+`dashboard hook claude` with the hook JSON on stdin, discards its stdout and
+turns any failure into exit 1 with a fixed message such as
+`runtime_not_executable`. The collector accepts `SessionStart`,
+`UserPromptSubmit`, `Stop`, `StopFailure` and `SessionEnd`, and `PostToolUse`/
+`PostToolUseFailure` (run `async`) as observed tool activity of the current turn.
+Codex does not load this hook file.
 
 | Native event | Runtime state |
 | --- | --- |

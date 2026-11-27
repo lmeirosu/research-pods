@@ -20,7 +20,8 @@ research-pods pod init /absolute/project/my-pod --name my-question
 
 For a supplied wheel, install its file path instead of the clone. No package index
 release exists. The runtime needs no dependencies; editable examples and tests
-live only in the source checkout. Open the local launch link printed by setup. It starts no agents or research jobs. Use
+live only in the source checkout. Open the local launch link printed by setup.
+It starts no agents or research jobs. Use
 `--no-dashboard` for headless setup. Keep pod outputs outside the product checkout.
 
 [First run](docs/getting-started.md) · [Scientific practice](docs/practice.md) ·
@@ -30,7 +31,9 @@ live only in the source checkout. Open the local launch link printed by setup. I
 For agent work, use the short [research-pod skill](plugins/research-pods/skills/research-pod/SKILL.md)
 and your project's current note. Claude Code and Codex can install it as the
 `research-pods` plugin; the runtime above remains a separate installation
-([agent plugins](docs/getting-started.md#use-the-agent-plugins)).
+([agent plugins](docs/getting-started.md#use-the-agent-plugins)). Its Claude Code
+hooks observe only a registered session launched with the pod opt-in
+([observer](docs/observer.md#observe-a-claude-code-session)).
 Define the intended quantity and a useful check before the next consequential run.
 A sound response can be a changed experiment, retained plan, narrower claim or stop.
 

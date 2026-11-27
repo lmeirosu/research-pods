@@ -59,7 +59,7 @@ frozen research code to satisfy the count.
 | Optional science | `science`, `inquiry-workflow` | Unit/split/missingness contracts, independent controls, warnings; core runs without these libraries |
 | Browser and bundle | `frontend`, `bundle`, `formal`, `browser`, `integration-browser`, `research-browser` | Viewer interactions, freshness/cancellation, bundle parity and third-party notices |
 | Installed artifacts | `distribution` | Wheel and sdist-rebuilt wheel contents, version and real workflows outside the checkout |
-| Agent plugins | `python` (`tests/test_agent_plugins.py`); maintainer `tools/plugin_bundle.py native` | Skill link containment, manifest/catalog/version agreement, archive identity and restoration; isolated native validation and install |
+| Agent plugins | `python` (`tests/test_agent_plugins.py`, `tests/test_claude_plugin_hooks.py`); maintainer `tools/plugin_bundle.py native` | Skill link containment, manifest/catalog/version agreement, reviewed non-blocking Claude hooks and wrapper behavior, archive identity and restoration; isolated native validation, hook inventories and install |
 | Finite protocol models | `tla-verifier`, `tla` | Two TLC models with mutation controls; see [verification/tla](../verification/tla/README.md) |
 | Repository contracts | `ruff`, `ruff-format`, `repository`, `workflow-security`, `links`, `manifest` | Python lint/format; Zig-enforced boundaries; workflow audit; links and inventory |
 | Secrets and dependencies (CI `security` job) | Gitleaks 8.30.1, pip-audit 2.10.1, `npm audit` | No detected secret in the full Git history; no known advisory for the pinned recipes or the dashboard lockfile at scan time |
@@ -87,9 +87,9 @@ rejected, then lints the real tree. `tools/repository_facts.py` only extracts fa
 the Git file inventory, Python `tokenize` comments, `ast` imports and import-time
 `sys.path` use, host-specific absolute paths and version strings. The Zig program
 owns the rules: no retired or private surfaces in the product, exactly the
-maintained guides and ADRs, only the reviewed plugin catalogs, manifests and skill
-files (no plugin hooks, MCP servers or project host settings without a reviewed rule
-change), runtime dependency direction (`research`, `harness`
+maintained guides and ADRs, only the reviewed plugin catalogs, manifests, skill
+files and the Claude hook file and wrapper (no other hooks, MCP servers, executables
+or project host settings without a reviewed rule change), runtime dependency direction (`research`, `harness`
 and `observer` depend only on `pod`; `pod` and `science` on nothing else; scientific
 libraries only in `science`), version agreement and the comment budget. Ruff is the
 Python parser and style checker; neither tool assesses scientific validity.
@@ -99,13 +99,20 @@ Python parser and style checker; neither tool assesses scientific validity.
 `plugins/research-pods` is the one plugin root for Claude Code and Codex; the
 repository root holds both host catalogs, and `.agents/skills/research-pod` links
 the same skill for Codex sessions in this checkout. Every skill link must stay
-inside the skill directory. `python tools/plugin_bundle.py build --output NEWDIR`
+inside the skill directory. The Claude manifest names its own hook file,
+`hooks/claude-hooks.json`; there is no `hooks/hooks.json`, which both hosts load by
+default, and the Codex manifest declares no hooks. Bundle checks accept only the
+reviewed plugin files and require each hook to run the bundled wrapper through
+`/bin/sh` with a short timeout, no matcher, `async` only for tool events and no
+`onFailure` or other unreviewed field. `python tools/plugin_bundle.py build --output NEWDIR`
 writes a deterministic archive of the catalogs and plugin root, byte-identical to
 `MANIFEST.json`, with its hashes. `verify ARCHIVE` refuses any other bytes before
 extracting them, then restores and checks the copy. `native ARCHIVE --output NEWDIR`
 applies the same identity check before running either host: strict
 `claude plugin validate` on the checkout and restored copy, then install, listing,
-Codex skill discovery and removal in isolated Claude and Codex homes. It exits 2
+Claude's skill and hook inventory, Codex `hooks/list` (no hook from this plugin),
+Codex skill discovery and removal in isolated Claude and Codex homes. It runs no
+hook and no session. It exits 2
 when either CLI is missing, makes no model call and is not part of CI.
 
 ### Protocol models

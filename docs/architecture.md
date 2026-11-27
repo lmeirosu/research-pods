@@ -7,9 +7,9 @@
 | `research.{ledger,lineage,audits,memory,reading,validation}` | Attributed questions/judgments and their evidence dependencies; no job launch |
 | `harness` | Immutable specifications, pinned inputs, fresh checks, impact assessment and run binding |
 | `science` | Three optional numerical adapters; task design remains external |
-| `observer.codex`, `web.server` | Codex observation and local HTTP/UI adapters |
+| `observer.codex`, `observer.claude`, `observer.hosts`, `web.server` | Codex observation, opted-in Claude Code hook receipts, provider routing and local HTTP/UI adapters |
 | `cli` and package resources | Grouped commands, minimal templates/version and built viewer resources |
-| `plugins/research-pods` | Claude Code and Codex manifests and the portable research-pod skill; guidance only, no runtime code |
+| `plugins/research-pods` | Claude Code and Codex manifests, the portable research-pod skill and a Claude-only opt-in hook wrapper that calls the installed runtime; no runtime code |
 
 Harness execution calls the pod runner, not CLI or web code. Research reads
 registered evidence through the pod's bounded read API. The local entity store and
@@ -71,7 +71,7 @@ is provided.
 
 ## Architecture decisions
 
-The seven ADRs record alternatives, consequences and validation contracts:
+The eight ADRs record alternatives, consequences and validation contracts:
 
 1. [Product boundary](../adrs/0001-product-boundary.md)
 2. [State and authority](../adrs/0002-state-and-authority.md)
@@ -80,9 +80,10 @@ The seven ADRs record alternatives, consequences and validation contracts:
 5. [Files and processes](../adrs/0005-files-and-processes.md)
 6. [Scientific contracts](../adrs/0006-scientific-contracts.md)
 7. [Verification and preservation](../adrs/0007-verification-and-preservation.md)
+8. [Host integration](../adrs/0008-host-integration.md)
 
-All seven are accepted for 0.2.0-rc.1; a later change supersedes a decision rather than rewriting it.
+ADRs 1–7 were accepted for 0.2.0-rc.1 and ADR 8 for 0.2.0; a later change supersedes a decision rather than rewriting it.
 
 See [developer verification](development.md) for distribution and protocol checks,
 [records](records.md) for ledger/publication behavior, and
-[observer](observer.md) for Codex and local access boundaries.
+[observer](observer.md) for Codex, Claude Code and local access boundaries.

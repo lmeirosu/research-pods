@@ -29,17 +29,21 @@
     {
       "id": "agent-plugins",
       "name": "Portable skill and native agent plugins",
-      "reach": "Add the repository or a restored plugin archive as a Claude Code or Codex marketplace and install `research-pods@research-pods`; the `research-pod` skill then selects and checks the separately installed `research-pods` command (`--version`).",
+      "reach": "Add the repository or a restored plugin archive as a Claude Code or Codex marketplace and install `research-pods@research-pods`; the `research-pod` skill then selects and checks the separately installed `research-pods` command (`--version`). In Claude Code, launching a registered session with `RESEARCH_PODS_POD`, `RESEARCH_PODS_AGENT` and `RESEARCH_PODS_EXECUTABLE` lets the plugin's hooks record its lifecycle.",
       "sources": [
         ".claude-plugin/marketplace.json",
         ".agents/plugins/marketplace.json",
         "plugins/research-pods/.claude-plugin/plugin.json",
         "plugins/research-pods/.codex-plugin/plugin.json",
+        "plugins/research-pods/hooks/claude-hooks.json",
+        "plugins/research-pods/hooks/claude-observe.sh",
         "plugins/research-pods/skills/research-pod/SKILL.md",
         "plugins/research-pods/skills/research-pod/references/runtime.md",
         "plugins/research-pods/skills/research-pod/references/harness.md",
         "tools/plugin_bundle.py",
-        "docs/getting-started.md"
+        "docs/getting-started.md",
+        "docs/observer.md",
+        "adrs/0008-host-integration.md"
       ],
       "evidence": [
         {
@@ -73,6 +77,46 @@
           "symbol": "test_native_rejects_unverified_archive_before_any_host_command"
         },
         {
+          "check": "python",
+          "path": "tests/test_claude_plugin_hooks.py",
+          "symbol": "test_without_opt_in_nothing_runs_and_stdin_is_untouched"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_plugin_hooks.py",
+          "symbol": "test_exact_executable_with_spaces_and_metacharacters_is_run_verbatim"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_plugin_hooks.py",
+          "symbol": "test_missing_or_unsafe_runtime_gives_a_fixed_error_without_echoing_it"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_plugin_hooks.py",
+          "symbol": "test_runtime_status_never_becomes_blocking_and_stdout_never_passes"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_plugin_hooks.py",
+          "symbol": "test_restored_archive_runs_without_executable_permission"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_plugin_hooks.py",
+          "symbol": "test_hook_configuration_cannot_block_widen_or_reach_codex"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_native_plugin_adversarial.py",
+          "symbol": "test_inline_servers_are_rejected_even_if_inventory_was_refreshed"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_native_plugin_adversarial.py",
+          "symbol": "test_modified_hook_archive_is_rejected_before_extraction_or_host_invocation"
+        },
+        {
           "check": "repository",
           "path": "verification/test_repository_lint.py",
           "symbol": "test_each_independent_violation_is_named"
@@ -87,7 +131,7 @@
           "path": "tools/check_links.py"
         }
       ],
-      "limit": "Packaging, reference, archive-identity and restoration checks; `tools/plugin_bundle.py native` is a separate maintainer step on installed Claude Code and Codex (tested 2.1.332 and 0.163.0) in isolated homes, not CI. It does not show skill use in a live session, other host versions, hooks or better research."
+      "limit": "Packaging, reference, hook-configuration, wrapper-process, archive-identity and restoration checks; `tools/plugin_bundle.py native` is a separate maintainer step on installed Claude Code and Codex (tested 2.1.332 and 0.163.0) in isolated homes, not CI: it checks Claude's hook inventory and that Codex lists no hook from this plugin, but runs no hook or session. It does not show live hook payloads, skill use in a live session, other host versions or better research."
     },
     {
       "id": "setup",
@@ -112,9 +156,12 @@
     {
       "id": "identity",
       "name": "Agent identity and runtime observation",
-      "reach": "Register actual host/thread identities with `pod_dashboard.py register-agent`; inspect each card.",
+      "reach": "Register actual provider/host/session identities with `research-pods dashboard register-agent --provider codex|claude`; inspect each card.",
       "sources": [
-        "src/research_pods/observer/codex.py"
+        "src/research_pods/observer/codex.py",
+        "src/research_pods/observer/claude.py",
+        "src/research_pods/observer/hosts.py",
+        "src/research_pods/cli/dashboard.py"
       ],
       "evidence": [
         {
@@ -131,9 +178,24 @@
           "check": "python",
           "path": "tests/test_codex_runtime.py",
           "symbol": "test_rejected_rewrite_cannot_reuse_cached_state_on_same_inode"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_hooks.py",
+          "symbol": "test_equal_thread_ids_on_codex_and_claude_never_cross"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_hooks.py",
+          "symbol": "test_identity_failures_reject_without_recording_lifecycle"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_hooks.py",
+          "symbol": "test_registration_uses_only_an_unambiguous_native_identity"
         }
       ],
-      "limit": "Protocol fixtures cover attribution failures. Live Codex formats may change; a separate live check is available."
+      "limit": "Protocol fixtures cover attribution failures. Live Codex formats may change; a separate live check is available. Claude Code receipts are same-user hook observations of one opted-in registered session, not authentication or consent."
     },
     {
       "id": "freshness",
@@ -141,7 +203,8 @@
       "reach": "Read the pod indicator and agent runtime labels.",
       "sources": [
         "src/research_pods/pod/registry.py",
-        "dashboard/src/model.js"
+        "dashboard/src/model.js",
+        "src/research_pods/observer/claude.py"
       ],
       "evidence": [
         {
@@ -156,6 +219,21 @@
         {
           "check": "browser",
           "path": "dashboard/tests/browser-check.mjs"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_hooks.py",
+          "symbol": "test_freshness_expiry_turns_unterminated_and_future_receipts_unknown"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_hooks.py",
+          "symbol": "test_out_of_order_replayed_and_late_events_cannot_revive_or_end_the_wrong_turn"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_hooks.py",
+          "symbol": "test_session_end_is_terminal_until_a_new_session_start"
         }
       ],
       "limit": "Formal checks cover declared finite inputs and bounded traces; activity is not scientific acceptance."
@@ -383,7 +461,8 @@
       "reach": "Use the loopback launch URL; only registered artifact IDs are served.",
       "sources": [
         "src/research_pods/web/server.py",
-        "src/research_pods/pod/registry.py"
+        "src/research_pods/pod/registry.py",
+        "src/research_pods/observer/claude.py"
       ],
       "evidence": [
         {
@@ -419,6 +498,21 @@
         {
           "check": "runtime",
           "path": "tools/verify_runtime.py"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_hooks.py",
+          "symbol": "test_sensitive_hook_fields_never_reach_artifacts_diagnostics_or_snapshot"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_hooks.py",
+          "symbol": "test_symlinked_receipt_and_lock_never_write_through"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_plugin_hooks.py",
+          "symbol": "test_lifecycle_reaches_the_receipt_without_prompt_text_or_stdout"
         }
       ],
       "limit": "Adversarial tests cover known boundaries, including proxy-free loopback requests and startup errors that carry only safe fields; this is not a complete security proof. Raw failure logs kept privately are local owner evidence, not proof of file permissions or of a CI root cause."

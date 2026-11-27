@@ -1,9 +1,11 @@
 # Select the Research Pods runtime
 
-Runtime version: `0.2.0-rc.1`
+Runtime version: `0.2.0`
 
-This skill and its plugins contain guidance only. Installing a plugin installs no
-Python package and starts no process. The runtime is a Python 3.10+ virtual
+This skill and its plugins contain guidance and, for Claude Code only, the opt-in
+observation hook [below](#register-and-observe-a-session). Installing a plugin
+installs no Python package; without the opt-in the hook exits at once and starts
+no runtime. The runtime is a Python 3.10+ virtual
 environment on Linux or macOS with `research-pods` installed from the wheel or
 source checkout of the version above; plugin and runtime are released together.
 
@@ -15,7 +17,7 @@ source checkout of the version above; plugin and runtime are released together.
    `command -v research-pods`. Use the candidate that reports the version below;
    ask only when several candidates fit or the project's choice is unclear.
 2. Run `/absolute/workspace/environments/pods/bin/research-pods --version`. It
-   must print `research-pods 0.2.0-rc.1`, the release of this skill.
+   must print `research-pods 0.2.0`, the release of this skill.
 3. Record the checked path in `POD.md` and use it for every command in the pod.
    Shell variables do not persist between agent tool calls, so write the absolute
    path each time. Do not substitute `python -m research_pods`, a checkout's
@@ -65,9 +67,55 @@ in the same environment; core commands need no third-party package.
 
 `pod init` refuses an existing directory and writes `POD.md` (compact note),
 `REVIEW.md` (handoff and closure record), `pod.json`, `checkpoints/` and
-`observations/`. Register each actual host and thread identity; runtime
-observation currently reads Codex thread evidence only, so other hosts' activity
-stays unknown rather than inferred.
+`observations/`.
+
+## Register and observe a session
+
+Register only a session that actually takes part, under the provider of the host
+it runs in; never a role name, a parent host's identity or an unrelated session.
+Nothing registers or observes a session automatically. Pass the identity
+explicitly from the host you are running in:
+
+```sh
+research-pods dashboard register-agent /absolute/project/pod --id methods --provider codex --thread-id "$CODEX_THREAD_ID"
+research-pods dashboard register-agent /absolute/project/pod --id methods --provider claude --thread-id "$CLAUDE_CODE_SESSION_ID"
+```
+
+Claude Code sets `CLAUDE_CODE_SESSION_ID` to the current session UUID in its Bash
+tool and hook processes. Without `--thread-id`, registration reads the selected
+provider's variable, which only works inside that actual host, and refuses when
+both variables are set: one is then inherited from a parent host. An inherited
+`CODEX_THREAD_ID` is never a Claude session ID. Whoever launches a Claude session
+can instead register a fresh UUID first and start `claude --session-id UUID`.
+`/clear` or a forked session gets a new ID that must be registered again.
+
+Codex threads are observed by a running dashboard. Claude Code sessions are
+observed only through the plugin's hooks, and only when the environment that
+launches `claude` opts in for that one launch (not a shell profile):
+
+```sh
+RESEARCH_PODS_POD=/absolute/project/pod RESEARCH_PODS_AGENT=methods \
+RESEARCH_PODS_EXECUTABLE=/absolute/workspace/environments/pods/bin/research-pods claude
+```
+
+Hooks inherit the running `claude` process's environment: exporting these
+variables in a Bash tool call does not opt the current session in, so start or
+resume `claude` with them. Registration alone is not an opt-in.
+`RESEARCH_PODS_EXECUTABLE` is the checked absolute path above; when unset the
+hook uses `research-pods` from that environment's `PATH`. Without
+`RESEARCH_PODS_POD` the hook exits quietly. With it, each event runs
+`research-pods dashboard hook claude`, which keeps only the event kind,
+session/prompt IDs and local receipt time for the registered session. It stores
+no prompts or tool data, adds no context, approves nothing and never blocks work;
+a missing runtime or rejected event is a short non-blocking notice.
+
+`Stop` ends a turn (idle), `StopFailure` ends it with an API error and
+`SessionEnd` ends the session (ended, never idle). Tool events refresh a running
+turn. A receipt older than the pod's `max_age_seconds` (300 s by default) reads
+unknown, and so does a session whose hooks never ran: plugin disabled, opt-in
+absent, runtime missing or session unregistered. Check with
+`research-pods dashboard snapshot /absolute/project/pod`. Receipts are same-user
+observations, not consent, review or scientific acceptance.
 
 The longer product guides and editable examples ship only in the source checkout
 and source distribution (`docs/`, `examples/`); this skill does not depend on them.

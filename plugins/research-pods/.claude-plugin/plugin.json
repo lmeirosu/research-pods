@@ -1,7 +1,7 @@
 {
   "name": "research-pods",
   "displayName": "Research Pods",
-  "version": "0.2.0-rc.1",
+  "version": "0.2.0",
   "description": "Research-pod skill for measurement-first inquiry with the separately installed research-pods runtime",
   "author": {
     "name": "Laurentiu Meirosu",
@@ -10,5 +10,6 @@
   "homepage": "https://github.com/lmeirosu/research-pods",
   "repository": "https://github.com/lmeirosu/research-pods",
   "license": "MIT",
-  "keywords": ["research", "measurement", "evidence", "task-harness"]
+  "keywords": ["research", "measurement", "evidence", "task-harness"],
+  "hooks": "./hooks/claude-hooks.json"
 }

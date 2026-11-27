@@ -307,8 +307,11 @@ class PortableSkill(unittest.TestCase):
             f"{runtime}: version is not": lambda root: (root / runtime).write_text(
                 (root / runtime).read_text() + "\nRuntime version: `0.1.0`\n"
             ),
-            "hooks: not a warranted surface": lambda root: (
-                (root / bundle.PLUGIN / "hooks").mkdir() or (root / bundle.PLUGIN / "hooks/x.json")
+            "hooks/hooks.json: not a warranted surface": lambda root: (
+                root / bundle.PLUGIN / "hooks/hooks.json"
+            ).write_text("{}"),
+            "hooks/x.json: not a reviewed plugin file": lambda root: (
+                root / bundle.PLUGIN / "hooks/x.json"
             ).write_text("{}"),
             "unreadable manifest": lambda root: (root / claude).write_text("{"),
         }
