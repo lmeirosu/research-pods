@@ -134,7 +134,11 @@ server checks references, not consent or validity.
 
 `dashboard run` writes `runs/ID/runner.log`, `runner-status.json` and a terminal
 `runner-receipt.json`; receipts omit argument values. Logs are the program's real
-output, so configure tasks not to print secrets.
+output, so configure tasks not to print secrets. `--owner AGENT` reports which
+agent ID owns the run, and the viewer shows a live tracked run on that agent's
+card. Without it no owner is recorded, or a planned run keeps its owner; none is
+invented or inferred from host session variables. Ownership is reported
+attribution, not observed execution identity.
 
 The authenticated read API serves `GET /api/snapshot`, `/api/research`,
 `/api/events?agent_id=&before=&limit=` (1–100 newest-first, with a `next_before`

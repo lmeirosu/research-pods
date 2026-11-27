@@ -263,8 +263,10 @@
     {
       "id": "runs",
       "name": "Tracked experiment commands",
-      "reach": "Use `pod_dashboard.py run POD --id RUN --goal QUESTION -- COMMAND`; select a run in the dashboard.",
+      "reach": "Use `research-pods dashboard run POD --id RUN --goal QUESTION --owner AGENT -- COMMAND`; select a run in the dashboard. Omitted ownership stays unassigned or preserves a planned owner.",
       "sources": [
+        "src/research_pods/cli/dashboard.py",
+        "src/research_pods/pod/runner.py",
         "tools/pod_dashboard.py"
       ],
       "evidence": [
@@ -280,9 +282,13 @@
           "check": "python",
           "path": "tests/test_dashboard_http.py",
           "symbol": "test_interrupted_runner_preserves_cancelled_receipt"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_run_owner.py"
         }
       ],
-      "limit": "Success, failure and interruption retain receipts. Terminal-state checking covers the listed state representatives."
+      "limit": "Success, failure and interruption retain receipts. Ownership is reported attribution, not observed execution identity; no host variable supplies a missing owner."
     },
     {
       "id": "reports",
@@ -413,7 +419,7 @@
     {
       "id": "canvas",
       "name": "Honeycomb activity map",
-      "reach": "View agent cards around shared work; drag, center, zoom or scroll the page.",
+      "reach": "View agent cards around shared work; drag, center, zoom or scroll the page. Resizing or rotating refits an untouched or centered map and keeps a manual view's zoom and center; polls never move the view.",
       "sources": [
         "dashboard/src/SharedWork.jsx",
         "dashboard/src/main.jsx"
@@ -428,7 +434,7 @@
           "path": "dashboard/tests/browser-check.mjs"
         }
       ],
-      "limit": "Browser checks cover specified roster sizes, scrolling, themes and reduced motion, not every device."
+      "limit": "Browser checks cover specified roster sizes, scrolling, themes, reduced motion and 390/844/1440 px resizes in Chromium-based browsers, not every device."
     },
     {
       "id": "overhead",

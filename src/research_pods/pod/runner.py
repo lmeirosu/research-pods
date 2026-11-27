@@ -22,6 +22,8 @@ def run_process(store, args, command):
     run_id = identifier(args.id)
     for suffix in ("log", "status", "receipt"):
         identifier(run_id + "-" + suffix)
+    if getattr(args, "owner", None) is not None:
+        identifier(args.owner)
     if threading.current_thread() is not threading.main_thread():
         raise ValueError("The tracked runner must run in the main thread")
     records, _ = store.entities()
@@ -45,7 +47,7 @@ def tracked_process(store, args, command, run_id, folder, directory_fd):
             "data": {
                 "title": args.title or run_id,
                 **({"goal": args.goal} if getattr(args, "goal", None) else {}),
-                "owner": args.owner,
+                **({"owner": args.owner} if getattr(args, "owner", None) is not None else {}),
                 "state": "planned",
                 "started_at": started,
             },

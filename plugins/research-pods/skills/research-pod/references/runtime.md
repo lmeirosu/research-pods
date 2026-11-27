@@ -56,9 +56,14 @@ Run `research-pods GROUP SUBCOMMAND --help` for exact arguments. In the examples
 
 ```sh
 research-pods pod init /absolute/project/pod --name my-question --no-dashboard
-research-pods dashboard run /absolute/project/pod --id run-01 --goal "QUESTION" -- COMMAND ARGS
+research-pods dashboard run /absolute/project/pod --id run-01 --owner methods --goal "QUESTION" -- COMMAND ARGS
 research-pods research show /absolute/project/pod --compact
 ```
+
+`dashboard run --owner` names the registered agent ID that reports owning the
+run; pass your own (`methods` above). Without it no owner is recorded, or a run
+planned earlier keeps its planned owner; nothing is inferred from the host.
+Ownership is reported attribution, not observed execution identity.
 
 Research-record writes take `--file JSON --at REVISION` from `research show` and
 reject a stale revision instead of overwriting concurrent work. The

@@ -167,8 +167,8 @@
     {
       "path": "dashboard/README.md",
       "kind": "file",
-      "bytes": 6670,
-      "sha256": "99852688995418a9da2589801085724d34f46ba209bf53ebf887fc0cf0e7acd3"
+      "bytes": 6916,
+      "sha256": "024b9872645f743e8bcc4e5e66819674a64405bcc7ab84be900cc07ee8df395a"
     },
     {
       "path": "dashboard/build.mjs",
@@ -239,8 +239,8 @@
     {
       "path": "dashboard/src/main.jsx",
       "kind": "file",
-      "bytes": 30333,
-      "sha256": "b433cec880fe7a79983ea278893e383f92c711b3fdaa6639d842f003efd18f79"
+      "bytes": 31051,
+      "sha256": "ae882bba453b218b6c40ea059fe1e0d483a88e62926cf400149a79d735b5dd7b"
     },
     {
       "path": "dashboard/src/map.css",
@@ -269,8 +269,8 @@
     {
       "path": "dashboard/tests/browser-check.mjs",
       "kind": "file",
-      "bytes": 26035,
-      "sha256": "a4688a51f563c9f92bfd22430e52d41faebcea2618c7e27bf07fb1ae03ee5cb1"
+      "bytes": 32029,
+      "sha256": "5f879c96aa76e5434b5e865fd0801c183df0e34136e90b34afc3d97052ea7e8d"
     },
     {
       "path": "dashboard/tests/live-browser-check.mjs",
@@ -305,8 +305,8 @@
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 30111,
-      "sha256": "87e5ebbef924ed3ca01e6cf2090360441c9ecaddd5682695c3a0800779681457"
+      "bytes": 30586,
+      "sha256": "0ace4b46bb185f6f4dee983f859d0e32ef9bb07abd905cedcbcf64c28b412d12"
     },
     {
       "path": "docs/getting-started.md",
@@ -323,8 +323,8 @@
     {
       "path": "docs/observer.md",
       "kind": "file",
-      "bytes": 9762,
-      "sha256": "1c13e6b42fb35473f04ab64b136f1562b35a09d3b0f0876bdd310a187d1f3841"
+      "bytes": 10070,
+      "sha256": "8456b2e324ef6948a3fbe2c622c5acd6a6ed722674c423b997bc814a6692eb92"
     },
     {
       "path": "docs/practice.md",
@@ -779,8 +779,8 @@
     {
       "path": "plugins/research-pods/skills/research-pod/SKILL.md",
       "kind": "file",
-      "bytes": 4046,
-      "sha256": "38b215cc1a26cfcb1cd5120fe1cf16e7a8974ddbf1f9f9ff216a99d56c6d59ab"
+      "bytes": 4090,
+      "sha256": "d2b42c41bb5d485fa954dcc6bd5c83296a531001c23aa16046abfd46700537b9"
     },
     {
       "path": "plugins/research-pods/skills/research-pod/references/harness.md",
@@ -791,8 +791,8 @@
     {
       "path": "plugins/research-pods/skills/research-pod/references/runtime.md",
       "kind": "file",
-      "bytes": 6923,
-      "sha256": "6b7934bf975842827d7b40aa445fa50360b9ad2063ed3fe4189b217f8234364c"
+      "bytes": 7242,
+      "sha256": "56fd7efd831c1852943097166a7431ed6326628a406dbefeb1d2cc496c4d9303"
     },
     {
       "path": "pyproject.toml",
@@ -833,8 +833,8 @@
     {
       "path": "src/research_pods/cli/dashboard.py",
       "kind": "file",
-      "bytes": 11113,
-      "sha256": "6a7caa150f81eae659b0357de22cbed3a100686c8d11be21cf2efb6b15482b84"
+      "bytes": 11204,
+      "sha256": "3a67d3856e2f77e981ec5c501876ac0e5363b8d30ea3991bbd1acd88692b2394"
     },
     {
       "path": "src/research_pods/cli/harness.py",
@@ -965,8 +965,8 @@
     {
       "path": "src/research_pods/pod/runner.py",
       "kind": "file",
-      "bytes": 10600,
-      "sha256": "142114f8c185391c84b5dabe4ac7bbb2d204d2eb067718fa2a102bfe0df33c50"
+      "bytes": 10738,
+      "sha256": "eb3ae141ef26a4ae68c6f43bae10eff6a6f9a19eb9373c985f5e7f5f226e5057"
     },
     {
       "path": "src/research_pods/research/__init__.py",
@@ -1091,8 +1091,8 @@
     {
       "path": "src/research_pods/web/assets/assets/app.js",
       "kind": "file",
-      "bytes": 390085,
-      "sha256": "0a3056e9ff3cb26f0ee1fb994fbf1e770a2f0f142cc4692e0c50cdf2808f698c"
+      "bytes": 390548,
+      "sha256": "a821bbe5d05398e601e98d1d22049428563b5152ace7576374d4697add272a4f"
     },
     {
       "path": "src/research_pods/web/assets/index.html",
@@ -1401,6 +1401,12 @@
       "sha256": "f5c19affdf734b3e04fac454255857d1a4a22b8fde1ab5a28f0b5d37483a8088"
     },
     {
+      "path": "tests/test_run_owner.py",
+      "kind": "file",
+      "bytes": 4720,
+      "sha256": "b0eeea85abf7fa70c44ed663ed26247db1244658f1f5530460406192db106b1f"
+    },
+    {
       "path": "tests/test_runner_preflight.py",
       "kind": "file",
       "bytes": 8491,
@@ -1517,8 +1523,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 39904,
-      "sha256": "4ecde630aa14790d3ae5dd8ad186bb43be1df1a7168cb9ea85ebba4904e0367a"
+      "bytes": 40398,
+      "sha256": "c09af344e651f5de1f3b23007376867af16e8024f6cf078b5f06a96acea2743a"
     },
     {
       "path": "verification/formal.mjs",

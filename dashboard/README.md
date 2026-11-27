@@ -68,7 +68,10 @@ cells use one coordinate grid and stay aligned when panning or zooming. The
 perimeter follows exposed cell edges, rather than drawing one large hexagon.
 The team ring grows when the roster changes; ordinary polls preserve positions,
 including manual drags and measured dimensions, so updates do not hide cards.
-Larger teams can pan and zoom. Cells beneath card corners remain part of the pod. Build includes all
+Larger teams can pan and zoom. When the map's pane changes size, such as on phone
+rotation or window narrowing, a view that is untouched since the last fit or Center
+refits instantly; after a manual pan or zoom, its zoom and centered point are kept.
+Polls never move the view. Cells beneath card corners remain part of the pod. Build includes all
 recorded activities, not a claim that every pod follows a software pipeline.
 A bee's runtime status comes from the
 observer; its activity hint comes from a reported assignment or recorded activity

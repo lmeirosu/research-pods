@@ -1,7 +1,7 @@
 import {Research} from './Research.jsx';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {ReactFlow,ReactFlowProvider,Handle,Position,BaseEdge,EdgeLabelRenderer,getBezierPath,applyNodeChanges,MarkerType,useUpdateNodeInternals} from '@xyflow/react';
+import {ReactFlow,ReactFlowProvider,Handle,Position,BaseEdge,EdgeLabelRenderer,getBezierPath,applyNodeChanges,MarkerType,useStore,useUpdateNodeInternals} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import './style.css';
 import './map.css';
@@ -15,6 +15,7 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const label=value=>String(value??'Unknown').replaceAll('_',' ');
 const time=value=>Number.isFinite(Date.parse(value))?new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Not observed';
 const countLabel=(count,singular,plural=singular+'s')=>`${count} ${count===1?singular:plural}`;
+const sameView=(a,b)=>!!a&&!!b&&Math.abs(a.x-b.x)<.5&&Math.abs(a.y-b.y)<.5&&Math.abs(a.zoom-b.zoom)<1e-3;
 
 function readToken(){
  const fragment=location.hash.slice(1),params=new URLSearchParams(fragment);
@@ -111,7 +112,18 @@ function AgentGraph({snapshot,scope,selected,onSelect,available,now}){
   if(!available){setFlash(new Set());return;}
   if(next.size){setFlash(next);const timer=setTimeout(()=>setFlash(new Set()),1600);return()=>clearTimeout(timer);}
  },[snapshot.communications,available]);
- useEffect(()=>{if(instance&&nodes.length&&firstFit.current!==roster.current){firstFit.current=roster.current;const timer=setTimeout(()=>instance.fitView({padding:.1,minZoom:.12,maxZoom:1}),120);return()=>clearTimeout(timer);}},[instance,nodes.length]);
+ const width=useStore(s=>s.width),height=useStore(s=>s.height),pane=useRef(null),fitted=useRef(null);
+ const fit=useCallback(duration=>instance?.fitView({padding:.1,minZoom:.12,maxZoom:1,duration}).then(()=>{fitted.current=instance.getViewport();}),[instance]);
+ useEffect(()=>{if(instance&&nodes.length&&firstFit.current!==roster.current){firstFit.current=roster.current;const timer=setTimeout(()=>fit(0),120);return()=>clearTimeout(timer);}},[instance,nodes.length,fit]);
+ useEffect(()=>{
+  const previous=pane.current;
+  if(!instance||!width||!height)return;
+  pane.current={width,height};
+  if(!previous||(previous.width===width&&previous.height===height))return;
+  const view=instance.getViewport();
+  if(!fitted.current||sameView(view,fitted.current))fit(0);
+  else instance.setViewport({x:view.x+(width-previous.width)/2,y:view.y+(height-previous.height)/2,zoom:view.zoom});
+ },[instance,width,height,fit]);
  const onNodesChange=useCallback(changes=>setNodes(previous=>{const next=applyNodeChanges(changes,previous);for(const node of next)if(node.type==='agent')positions.current.set(node.id,node.position);const bounds=podBounds(positions.current);return next.map(node=>node.type==='pod'?{...node,position:{x:bounds.x,y:bounds.y},data:{...node.data,...bounds}}:node);}),[]);
  const edges=useMemo(()=>{
   const byId=new Map(nodes.map(node=>[node.id,node]));
@@ -124,7 +136,7 @@ function AgentGraph({snapshot,scope,selected,onSelect,available,now}){
  },[nodes,contacts,selected,flash]);
  const observerLabel=!available?'Communication observation paused':communicationObserver?.state==='available'?'Communication metadata available':communicationObserver?.state==='partial'?'Partial communication coverage':'Communication observation unavailable';
  return <section className="canvas-area" aria-label="Agent collaboration map">
-  <div className="canvas-top"><div className="live-label">Live collaboration <small>All agents · contacts from the last 90 seconds</small></div><div className="canvas-controls"><button onClick={()=>instance?.fitView({padding:.1,minZoom:.12,maxZoom:1,duration:reduced()?0:250})}>Center</button><button aria-label="Zoom out" onClick={()=>instance?.zoomOut({duration:reduced()?0:150})}>−</button><button aria-label="Zoom in" onClick={()=>instance?.zoomIn({duration:reduced()?0:150})}>+</button></div></div>
+  <div className="canvas-top"><div className="live-label">Live collaboration <small>All agents · contacts from the last 90 seconds</small></div><div className="canvas-controls"><button onClick={()=>fit(reduced()?0:250)}>Center</button><button aria-label="Zoom out" onClick={()=>instance?.zoomOut({duration:reduced()?0:150})}>−</button><button aria-label="Zoom in" onClick={()=>instance?.zoomIn({duration:reduced()?0:150})}>+</button></div></div>
   <div className="graph" onKeyDown={event=>{if(!['Enter',' '].includes(event.key)||event.target.closest('button'))return;const element=event.target.closest('.react-flow__node,.react-flow__edge');if(element){event.preventDefault();const edge=edges.find(item=>item.id===element.dataset.id);onSelect(edge?'communication:'+communicationKey(edge.data.event):element.dataset.id);}}}>
    <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange} onNodeClick={(_,node)=>{if(node.type==='agent')onSelect(node.id);}} onEdgeClick={(_,edge)=>onSelect('communication:'+communicationKey(edge.data.event))} onPaneClick={()=>onSelect(null)} onInit={setInstance} nodesConnectable={false} edgesReconnectable={false} deleteKeyCode={null} selectionKeyCode={null} zoomOnScroll={false} zoomOnDoubleClick={false} preventScrolling={false} minZoom={.12} maxZoom={1.8} colorMode="system" aria-label="Agents and recent communication"><HoneycombBackground/></ReactFlow>
    {!nodes.length&&<div className="graph-empty"><div className="avatar"><Bee/></div><h3>The pod is being set up</h3><p>Registered agents will appear here as the team takes shape.</p></div>}
