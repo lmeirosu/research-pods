@@ -225,6 +225,65 @@ try{
  },undefined,{timeout:6000});
  await page.locator('.canvas-area').screenshot({path:resolve(artifacts,'twelve-agent-layout.png')});
  extraCount=0;agentLimit=3;await page.waitForFunction(()=>document.querySelectorAll('.bee-node').length===3,undefined,{timeout:10000});
+ const resizeErrors=[],frame=view=>view.evaluate(()=>{
+  const box=r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}),graph=document.querySelector('.graph').getBoundingClientRect();
+  const [x,y,zoom]=document.querySelector('.react-flow__viewport').style.transform.match(/-?[\d.]+(e-?\d+)?/g).map(Number);
+  return {width:innerWidth,graph:box(graph),view:{x,y,zoom},nodes:[...document.querySelectorAll('.react-flow__node')].map(n=>({id:n.dataset.id,...box(n.getBoundingClientRect())}))};
+ });
+ const fitted=()=>{
+  const g=document.querySelector('.graph').getBoundingClientRect(),r=[...document.querySelectorAll('.react-flow__node')].map(n=>n.getBoundingClientRect());
+  if(r.length!==5||g.left<0||g.right>innerWidth+1)return false;
+  const left=Math.min(...r.map(b=>b.left)),right=Math.max(...r.map(b=>b.right)),top=Math.min(...r.map(b=>b.top)),bottom=Math.max(...r.map(b=>b.bottom));
+  return left>=g.left-1&&right<=g.right+1&&top>=g.top-1&&bottom<=g.bottom+1&&Math.abs(left+right-g.left-g.right)<4&&Math.abs(top+bottom-g.top-g.bottom)<4;
+ };
+ const steady=async view=>{await view.evaluate(()=>{delete window.__viewSettle;});await view.waitForFunction(()=>{const key=[document.querySelector('.graph').getBoundingClientRect().width,document.querySelector('.react-flow__viewport').style.transform].join('|'),now=performance.now(),previous=window.__viewSettle;if(!previous||previous.key!==key){window.__viewSettle={key,since:now};return false;}return now-previous.since>=400;},undefined,{timeout:5000});};
+ const center=f=>({x:((f.graph.right-f.graph.left)/2-f.view.x)/f.view.zoom,y:((f.graph.bottom-f.graph.top)/2-f.view.y)/f.view.zoom});
+ const open=async size=>{const view=await browser.newPage({viewport:size});view.on('pageerror',error=>resizeErrors.push(error.message));await view.goto(origin+'/#token=contract-token');await view.locator('.bee-node').nth(2).waitFor({timeout:10000});await view.waitForFunction(fitted,undefined,{timeout:5000});await steady(view);return view;};
+ const freshFit={};
+ for(const size of [{width:1440,height:1000},{width:844,height:390}]){const view=await open(size);freshFit[size.width]=(await frame(view)).view;await view.close();}
+ const resize=await open({width:390,height:844});freshFit[390]=(await frame(resize)).view;
+ const settle=async(label,size)=>{
+  if(size)await resize.setViewportSize(size);
+  await resize.waitForFunction(fitted,undefined,{timeout:3000}).catch(async error=>{await resize.screenshot({path:resolve(artifacts,'resize-failure.png'),fullPage:true}).catch(()=>{});throw new Error(`${label}: graph not fitted inside its visible pane ${JSON.stringify(await frame(resize))}`,{cause:error});});
+  await steady(resize);const {width,view}=await frame(resize),fresh=freshFit[width];
+  assert(Math.abs(view.x-fresh.x)<1&&Math.abs(view.y-fresh.y)<1&&Math.abs(view.zoom-fresh.zoom)<1e-3,`${label}: resized view must match a fresh load at this size ${JSON.stringify({view,fresh})}`);
+ };
+ try{
+  await settle('fresh 390px');
+  await resize.setViewportSize({width:1440,height:1000});
+  await resize.getByRole('button',{name:'Center',exact:true}).click();
+  await settle('1440px after Center');
+  await settle('1440px narrowed to 390px',{width:390,height:844});
+  await resize.screenshot({path:resolve(artifacts,'resize-wide-to-narrow.png'),fullPage:true});
+  await settle('390px widened to 1440px',{width:1440,height:1000});
+  await settle('1440px narrowed to 390px again',{width:390,height:844});
+  await settle('rotated to landscape',{width:844,height:390});
+  await settle('rotated to portrait',{width:390,height:844});
+  const fit=await frame(resize);
+  await resize.getByRole('button',{name:'Zoom in'}).click();
+  await resize.locator('.graph').scrollIntoViewIfNeeded();await steady(resize);
+  const grab=await resize.evaluate(()=>{const g=document.querySelector('.graph').getBoundingClientRect();for(const [fx,fy] of [[.03,.03],[.97,.03],[.03,.9],[.97,.9]]){const x=g.left+g.width*fx,y=g.top+g.height*fy,hit=document.elementFromPoint(x,y);if(hit?.closest('.react-flow__pane')&&!hit.closest('.react-flow__node'))return {x,y};}return null;});
+  assert(grab,'An empty pane point is needed to pan the graph like a user');
+  await resize.mouse.move(grab.x,grab.y);await resize.mouse.down();await resize.mouse.move(grab.x+40,grab.y+25,{steps:6});await resize.mouse.up();await steady(resize);
+  const manual=await frame(resize);
+  assert(manual.view.zoom>fit.view.zoom*1.1&&Math.abs(center(manual).x-center(fit).x)>10,JSON.stringify({fit:fit.view,manual:manual.view}));
+  const edgesBefore=await resize.locator('.react-flow__edge').count();
+  communications.push(native('resize-contact','methods','checker'));
+  await resize.waitForFunction(count=>document.querySelectorAll('.react-flow__edge').length>count,edgesBefore,{timeout:6000});
+  await resize.waitForTimeout(2300);
+  assert.deepEqual((await frame(resize)).view,manual.view,'Snapshot polling and evidence updates must keep the manual pan and zoom');
+  for(const size of [{width:844,height:390},{width:390,height:844},{width:844,height:390}]){
+   await resize.setViewportSize(size);await steady(resize);
+   const after=await frame(resize);
+   assert(after.width===size.width&&Math.abs(after.view.zoom-manual.view.zoom)<1e-6&&Math.abs(center(after).x-center(manual).x)<1&&Math.abs(center(after).y-center(manual).y)<1,'Resizing must keep the manual zoom and centered point '+JSON.stringify({manual:manual.view,after:after.view,size}));
+   assert(after.nodes.some(n=>n.id.startsWith('agent:')&&n.right>after.graph.left&&n.left<after.graph.right&&n.bottom>after.graph.top&&n.top<after.graph.bottom));
+  }
+  await resize.screenshot({path:resolve(artifacts,'resize-manual-view.png'),fullPage:true});
+  await resize.getByRole('button',{name:'Center',exact:true}).click();
+  await settle('Center after manual view');
+  await settle('1440px after Center restores fitting',{width:1440,height:1000});
+  assert.deepEqual(resizeErrors,[]);
+ }finally{await resize.close();}
  communications=[native('nearly-expired','methods','builder',87000)];
  await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===1,undefined,{timeout:10000});
  await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===0,undefined,{timeout:7000});
@@ -243,5 +302,5 @@ try{
  assert.equal(await page.locator('.bee-node.is-live,.message-out,.message-in').count(),0);
  await page.screenshot({path:resolve(artifacts,'disconnected.png'),fullPage:true});
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert(reads>=3);
- console.log(JSON.stringify({passed:true,reads,historyReads,hiddenPollingChecked:true,directionalMotionChecked:true,backgroundPageScrollChecked:true,errors,externalRequests:external,scope:'Browser contract fixtures, not scientific or real-agent validation'}));
+ console.log(JSON.stringify({passed:true,reads,historyReads,hiddenPollingChecked:true,directionalMotionChecked:true,resizeViewChecked:true,backgroundPageScrollChecked:true,errors,externalRequests:external,scope:'Browser contract fixtures, not scientific or real-agent validation'}));
 }catch(error){console.error(error);console.error(JSON.stringify({reads,errors,warnings,contacts:communications.map(e=>({id:e.id,ageMs:Date.now()-Date.parse(e.at)})),edges:await page.locator('.react-flow__edge').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-id')))}));await page.screenshot({path:resolve(artifacts,'failure.png'),fullPage:true}).catch(()=>{});console.error(await page.locator('.graph').innerText().catch(()=>''));throw error;}finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

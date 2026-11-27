@@ -230,7 +230,10 @@ def main(argv=None):
     run.add_argument("--id", required=True)
     run.add_argument("--title")
     run.add_argument("--goal", help="The question this run is meant to resolve")
-    run.add_argument("--owner", default="convener")
+    run.add_argument(
+        "--owner",
+        help="Agent ID reported as owner; omitted keeps a planned run's owner or records none",
+    )
     args = parser.parse_args(argv)
     try:
         store = Store(args.pod)
