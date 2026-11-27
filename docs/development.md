@@ -87,12 +87,27 @@ rejected, then lints the real tree. `tools/repository_facts.py` only extracts fa
 the Git file inventory, Python `tokenize` comments, `ast` imports and import-time
 `sys.path` use, host-specific absolute paths and version strings. The Zig program
 owns the rules: no retired or private surfaces in the product, exactly the
-maintained guides and ADRs, only the reviewed plugin catalogs, manifests, skill
-files and the Claude hook file and wrapper (no other hooks, MCP servers, executables
+maintained guides, reviewed brand assets and ADRs, only the reviewed plugin
+catalogs, manifests, skill files and the Claude hook file and wrapper (no other hooks, MCP servers, executables
 or project host settings without a reviewed rule change), runtime dependency direction (`research`, `harness`
 and `observer` depend only on `pod`; `pod` and `science` on nothing else; scientific
 libraries only in `science`), version agreement and the comment budget. Ruff is the
 Python parser and style checker; neither tool assesses scientific validity.
+
+### Documentation and artwork
+
+Human guides start at [docs/index.md](index.md): the
+[user guide](user-guide.md) and [troubleshooting](troubleshooting.md) are for
+people using Research Pods, while the other guides are focused references. Their
+statements must follow the commands, templates and contracts they describe. The
+linter admits exactly these guides; a new guide needs a reviewed rule change.
+
+[docs/assets](assets/README.md) holds only the original bee artwork and its
+record of meaning, alt text, provenance and SHA-256 hashes. The artwork is
+illustrative branding, not a screenshot, telemetry or research evidence. The
+linter admits exactly the five media files; any other image, renderer or file
+there is rejected. Do not edit the bytes: a replacement is a new reviewed asset,
+recorded with its own hash and source-inventory entry.
 
 ### Agent plugins
 
@@ -143,12 +158,15 @@ replace an existing tag or artifact. Nothing publishes automatically; publicatio
 needs an explicit owner decision.
 
 The wheel contains only `research_pods` code and resources; the sdist adds tests,
-docs, examples and verification sources listed in `MANIFEST.in`. Run
+docs, examples and verification sources listed in `MANIFEST.in`, which names each
+brand media file exactly so the README and guides render from an unpacked sdist. Run
 `python tools/verify_distribution.py --sdist --output NEWDIR` (add
 `--no-isolation` offline when setuptools is installed). It rejects untracked,
-cached or private files in either artifact, installs into a fresh environment,
-runs `verification/installed_probe.py` from an unrelated directory, then repeats
-with a wheel rebuilt from the sdist and records each artifact's hash.
+cached or private files in either artifact and the brand artwork in the wheel,
+requires every brand asset in the sdist with the bytes its `MANIFEST.json` lists,
+installs into a fresh environment, runs `verification/installed_probe.py` from an
+unrelated directory, then repeats with a wheel rebuilt from the sdist and records
+each artifact's hash.
 
 CI in `.github/workflows/verify.yml` is read-only and uses SHA-pinned GitHub actions
 and checksum-verified Zig, TLC and Gitleaks. The `release-checks` aggregate fails on

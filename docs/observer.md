@@ -1,5 +1,8 @@
 # Observe work and recover context
 
+*Reference. For a walkthrough of registering Codex and Claude Code sessions, see
+the [user guide](user-guide.md#register-the-sessions).*
+
 The local viewer shows reported assignments, run receipts, registered outputs,
 available Codex activity/communication evidence and opted-in Claude Code lifecycle
 receipts. It is a read-only observer, not an agent-control panel. Python starts the

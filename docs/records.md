@@ -1,5 +1,8 @@
 # Connect questions, evidence and decisions
 
+*Reference. For when a record is worth adding, see the
+[user guide](user-guide.md#7-customise-a-pod).*
+
 Research records are optional. A small pod can use its ordinary note; add records
 when ancestry, evidence health or a consequential handoff would otherwise be lost.
 Recording a choice launches no experiment or agent.

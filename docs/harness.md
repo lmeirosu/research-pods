@@ -1,5 +1,8 @@
 # Construct and run a task harness
 
+*Reference. For a guided first harness and a runnable revision, see the
+[user guide](user-guide.md#3-your-first-pod-in-ten-minutes).*
+
 A harness records the executable basis for one task: question/unit/estimand,
 outcomes, exclusions, splits, intervention/evaluation, local files, command,
 checks, environment and authority limits. Select only the necessary inputs. Task

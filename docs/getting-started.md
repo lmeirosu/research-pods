@@ -1,18 +1,23 @@
 # First use
 
-Install the tested wheel using the [README](../README.md). The installed runtime
-must not need the source checkout or adjacent research/archive directories. A
-source distribution additionally supplies editable examples and development tests.
-Use a new canonical output path without symlink ancestors; preserve prior attempts.
+The step-by-step tutorial is [your first pod in ten minutes](user-guide.md#3-your-first-pod-in-ten-minutes)
+in the user guide, after [installation](user-guide.md#2-install). This page keeps
+the shortest direct run and the agent plugin commands. Commands use the guide's
+workspace variables (`PODS`, `PODS_WORK`, `PROJECT`).
+
+The installed runtime must not need the source checkout or adjacent
+research/archive directories. A source distribution additionally supplies
+editable examples and development tests. Use a new canonical output path without
+symlink ancestors; preserve prior attempts.
 
 ## Record a small computation
 
 ```sh
-research-pods pod init /absolute/project/mean-pod --name finite-mean --no-dashboard
-research-pods dashboard run /absolute/project/mean-pod --id mean-01 \
+"$PODS" pod init "$PROJECT/pods/mean-direct" --name finite-mean --no-dashboard
+"$PODS" dashboard run "$PROJECT/pods/mean-direct" --id mean-01 \
   --goal "Calculate the arithmetic mean of 2, 4 and 6" \
-  -- python -c "print((2 + 4 + 6) / 3)"
-research-pods dashboard snapshot /absolute/project/mean-pod
+  -- python3 -c "print((2 + 4 + 6) / 3)"
+"$PODS" dashboard snapshot "$PROJECT/pods/mean-direct"
 ```
 
 This is an authored arithmetic example. Its answer is 4 in the supplied units;
@@ -23,8 +28,8 @@ not that an independently checked scientific measurement was performed.
 Start or stop the local viewer explicitly when needed:
 
 ```sh
-research-pods dashboard start /absolute/project/mean-pod
-research-pods dashboard stop /absolute/project/mean-pod
+"$PODS" dashboard start "$PROJECT/pods/mean-direct"
+"$PODS" dashboard stop "$PROJECT/pods/mean-direct"
 ```
 
 Treat the launch URL as a local credential. Do not share it or the pod's private
@@ -67,7 +72,7 @@ it. Install the runtime first, then check the exact executable; it must print th
 plugin's version:
 
 ```sh
-/absolute/workspace/environments/pods/bin/research-pods --version
+"$PODS" --version
 ```
 
 Add the repository as a marketplace (needs access to the private repository):
@@ -84,11 +89,12 @@ comparing its SHA-256 with the one recorded for that release. A matching checkou
 can rebuild and compare it with `python tools/plugin_bundle.py verify ARCHIVE`.
 
 ```sh
-mkdir /absolute/workspace/agent-plugins
-unzip -q /absolute/downloads/research-pods-agent-plugins-VERSION.zip -d /absolute/workspace/agent-plugins
-claude plugin marketplace add /absolute/workspace/agent-plugins/research-pods-agent-plugins-VERSION
+PLUGINS_DIR="$PODS_WORK/agent-plugins"
+mkdir "$PLUGINS_DIR"
+unzip -q "$PODS_WORK/downloads/research-pods-agent-plugins-0.2.0.zip" -d "$PLUGINS_DIR"
+claude plugin marketplace add "$PLUGINS_DIR/research-pods-agent-plugins-0.2.0"
 claude plugin install research-pods@research-pods
-codex plugin marketplace add /absolute/workspace/agent-plugins/research-pods-agent-plugins-VERSION
+codex plugin marketplace add "$PLUGINS_DIR/research-pods-agent-plugins-0.2.0"
 codex plugin add research-pods@research-pods
 ```
 
@@ -100,7 +106,8 @@ then stays unknown. The hook wrapper runs through `/bin/sh`, so a restored copy
 needs no executable permission.
 
 To upgrade or relocate, install the matching runtime into a new virtual
-environment and record its executable; a moved environment breaks its absolute
+environment and record its executable (the user guide walks through
+[update and roll back](user-guide.md#9-update-and-roll-back)); a moved environment breaks its absolute
 paths. Existing pods keep their creation `framework_version` as provenance, so
 note the runtime change in the pod note rather than editing `pod.json`. Then
 uninstall the old plugin and marketplace as below and add the new source or new
