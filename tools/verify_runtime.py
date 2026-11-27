@@ -1,6 +1,7 @@
 """Exercise an isolated pod through the shipped CLI, HTTP API and optional browser."""
 
 import argparse
+import contextlib
 import hashlib
 import http.client
 import json
@@ -28,12 +29,44 @@ def remove_temporary(directory):
     shutil.rmtree(directory, onerror=onerror)
 
 
+class PreservationError(RuntimeError):
+    """A check failed and its diagnostics could not be copied; the original attempt is kept."""
+
+    def __init__(self, primary, copy_error, recovery):
+        self.primary, self.recovery = primary, recovery
+        self.copy_error = type(copy_error).__name__
+        super().__init__(
+            f"{type(primary).__name__}: {primary}; diagnostic copy failed ({self.copy_error}); "
+            f"original failed attempt retained privately at {recovery}"
+        )
+
+
+def keep_private(output, pod, failures):
+    """Keep failed-attempt stderr and the child dashboard log in an owner-only directory."""
+    if output is None:
+        return None
+    folder = output.parent / (output.stem + "-private")
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(folder, 0o700)
+    saved = [(f"{index:02d}-{name}.stderr", text) for index, (name, text) in enumerate(failures)]
+    log = pod / ".pod" / "dashboard.log"
+    if log.is_file() and not log.is_symlink():
+        saved.append(("dashboard.log", log.read_text(errors="replace")))
+    for name, text in saved:
+        fd = os.open(folder / name, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w") as stream:
+            stream.write(text)
+    return folder
+
+
 def verify(browser=False, output=None):
     temporary = Path(tempfile.mkdtemp(prefix="research-pods-runtime-"))
     pod = temporary / "pod"
     events = []
+    failures = []
     info = None
     stopped = False
+    preserved = True
 
     def cli(tool, *args, expected=0):
         result = subprocess.run(
@@ -44,8 +77,10 @@ def verify(browser=False, output=None):
             timeout=25,
         )
         if result.returncode != expected:
+            failures.append((f"{Path(tool).stem}-{args[0]}", result.stderr))
             raise AssertionError(
-                f"{tool} {args[0]} returned {result.returncode}; expected {expected}"
+                f"{tool} {args[0]} returned {result.returncode}; expected {expected}; "
+                "its stderr is kept privately beside the report"
             )
         return result.stdout
 
@@ -207,14 +242,23 @@ def verify(browser=False, output=None):
             "checks": events,
             "scope": "Real local processes and API; explicit fixture identity, no Codex agents or model calls.",
         }
+    except BaseException as primary:
+        try:
+            keep_private(output, pod, failures)
+        except Exception as copy_error:
+            preserved = False
+            with contextlib.suppress(OSError):
+                os.chmod(temporary, 0o700)
+            raise PreservationError(primary, copy_error, temporary) from primary
+        raise
     finally:
         if (pod / ".pod/dashboard.json").exists():
             stopped = server.stop(pod).get("stopped", False)
         else:
             stopped = True
-        if stopped:
+        if preserved and stopped:
             remove_temporary(temporary)
-        else:
+        elif preserved:
             raise RuntimeError(
                 f"Verification viewer did not stop; recovery files retained at {temporary}"
             )
@@ -235,6 +279,12 @@ def main():
         result = verify(args.browser, args.output)
     except Exception as exc:
         result = {"status": "failed", "error": str(exc), "traceback": traceback.format_exc()}
+        if isinstance(exc, PreservationError):
+            result.update(
+                primary_error=f"{type(exc.primary).__name__}: {exc.primary}",
+                diagnostic_copy_error=exc.copy_error,
+                recovery_workspace=str(exc.recovery),
+            )
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, indent=2) + "\n")

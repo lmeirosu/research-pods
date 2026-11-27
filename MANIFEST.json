@@ -281,14 +281,14 @@
     {
       "path": "docs/development.md",
       "kind": "file",
-      "bytes": 8191,
-      "sha256": "051de00a51529a2c51d358ad6cb5e928844567f8d294d82cb976ea9cfdb7bb23"
+      "bytes": 8751,
+      "sha256": "e5c77e3e53dfa18817e39f2d80e84e69c6d6134fdeda9b7c48c5f53c0b4dd0f0"
     },
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 24506,
-      "sha256": "2cd0b78aa4fb2210026f306c75396645420bd7b36bf8a5c90241c474e989d43a"
+      "bytes": 25045,
+      "sha256": "8e180cf78091517039ad288a7cbb87330b07292340ab49d819bc9f164754eb2f"
     },
     {
       "path": "docs/getting-started.md",
@@ -1031,8 +1031,8 @@
     {
       "path": "src/research_pods/web/server.py",
       "kind": "file",
-      "bytes": 15244,
-      "sha256": "7ea878676666b28b79913c7a6428203b3ff78bc3dd1db1b207bbe9d0a59060c5"
+      "bytes": 16278,
+      "sha256": "d24c30a30c925ed57c2c983988ae319320048496ee16bef6b8eb267de2ae4d1b"
     },
     {
       "path": "templates/CHECKPOINT.json",
@@ -1145,8 +1145,8 @@
     {
       "path": "tests/test_dashboard_http.py",
       "kind": "file",
-      "bytes": 19207,
-      "sha256": "79a0efedae967cab768ad73368fb7431279ce162869cc65132594fae63d84350"
+      "bytes": 26713,
+      "sha256": "9053aaab7efc5555934a8a6210a1c1f255da8e7527091906edae7574820e1211"
     },
     {
       "path": "tests/test_dashboard_overhead.py",
@@ -1301,8 +1301,8 @@
     {
       "path": "tests/test_verification.py",
       "kind": "file",
-      "bytes": 7136,
-      "sha256": "534b53d7f2c5a46abaac8c155dfd4150ad4ef12f255b227ec522f02c2d2fe987"
+      "bytes": 10849,
+      "sha256": "a529d9fd13b3934c5cde7608749d366c102684c925cca4c918b404ed0dc73061"
     },
     {
       "path": "tests/test_workflow.py",
@@ -1391,8 +1391,8 @@
     {
       "path": "tools/verify_runtime.py",
       "kind": "file",
-      "bytes": 8560,
-      "sha256": "735f7ef54bfc3a424e6ee0e69077f3c8a8836a0e5ca109a74e2860dd0bd31cde"
+      "bytes": 10717,
+      "sha256": "5dc7d1309a3d9456f5d45015f81cd51a9bcfe8d3e615290a9400c3b0098a0036"
     },
     {
       "path": "tools/verify_science.py",
@@ -1403,8 +1403,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 32150,
-      "sha256": "c89ba3ffaed8be3a174c6d9299a18d3a390bca9f85675cab6eb114c9ff8b2903"
+      "bytes": 32914,
+      "sha256": "72d6335d598361fcdb02601a6ae9fe9237d6bbce935b9fcb941849c00e24afd9"
     },
     {
       "path": "verification/formal.mjs",

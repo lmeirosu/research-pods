@@ -63,6 +63,15 @@ frozen research code to satisfy the count.
 | Repository contracts | `ruff`, `ruff-format`, `repository`, `workflow-security`, `links`, `manifest` | Python lint/format; Zig-enforced boundaries; workflow audit; links and inventory |
 | Secrets and dependencies (CI `security` job) | Gitleaks 8.30.1, pip-audit 2.10.1, `npm audit` | No detected secret in the full Git history; no known advisory for the pinned recipes or the dashboard lockfile at scan time |
 
+When `runtime` fails with `--output` (as under `verify_features.py`),
+`tools/verify_runtime.py` keeps failed command stderr and the viewer log in an
+owner-only `<report-stem>-private/` directory beside the report. If copying fails,
+the original workspace is retained and its recovery path is reported. Startup
+errors omit raw logs and credential metadata; launch metadata is not copied.
+The preserved logs are unredacted diagnostic evidence, not a root-cause finding.
+CI uploads `.verification/`, including these logs, under the run's artifact access
+policy.
+
 Use real subprocesses and inspect their saved outputs where that is the contract;
 do not replace a working pipeline test with a canned success record. Keep
 known-invalid controls as well as positive examples. Passing a smaller chosen

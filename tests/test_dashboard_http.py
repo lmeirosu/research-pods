@@ -7,13 +7,16 @@ are deliberately empty/fake: live Codex visibility is a separate validation.
 import http.client
 import io
 import json
+import os
 import signal
+import socket
 import stat
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import traceback
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
@@ -264,7 +267,8 @@ class DashboardProcessTests(unittest.TestCase):
         popen.assert_not_called()
         self.assertEqual(outside.read_text(), "preserve this")
 
-    def test_launch_reuses_owned_instance_then_restart_rotates_credential(self):
+    def fixture_command(self):
+        """A real dashboard child with a fixture bundle and a simulated runtime observer."""
         fixture_root = Path(self.temp.name) / "fixture-repo"
         (fixture_root / "tools").mkdir(parents=True)
         dist = fixture_root / "dist"
@@ -289,10 +293,12 @@ class DashboardProcessTests(unittest.TestCase):
             ]
         )
         (fixture_root / "tools/pod_dashboard.py").write_text(launcher)
+        return [sys.executable, str(fixture_root / "tools/pod_dashboard.py")]
+
+    def test_launch_reuses_owned_instance_then_restart_rotates_credential(self):
+        command = self.fixture_command()
         self.addCleanup(server.stop, self.root)
-        with patch.object(
-            server, "SERVER_COMMAND", [sys.executable, str(fixture_root / "tools/pod_dashboard.py")]
-        ):
+        with patch.object(server, "SERVER_COMMAND", command):
             first = server.launch(self.root)
             self.assertEqual(server.launch(self.root)["instance"], first["instance"])
             self.assertEqual(server.request(first)["instance"], first["instance"])
@@ -305,6 +311,163 @@ class DashboardProcessTests(unittest.TestCase):
             self.assertNotEqual(second["instance"], first["instance"])
             self.assertNotEqual(second["token"], first["token"])
             self.assertTrue(server.stop(self.root)["stopped"])
+
+    def test_configured_proxies_never_receive_loopback_dashboard_requests(self):
+        proxy = RecordingProxy()
+        self.addCleanup(proxy.close)
+        driver = "\n".join(
+            [
+                "import json, sys, urllib.request",
+                "root, command, proxy, source = sys.argv[1:5]",
+                "if source == 'system':",
+                "    urllib.request.getproxies_macosx_sysconf = lambda: {'http': proxy}",
+                "    urllib.request._get_proxy_settings = lambda: {'exclude_simple': False,",
+                "        'exceptions': ('*.local', '169.254/16')}",
+                f"sys.path.insert(0, {str(ROOT / 'src')!r})",
+                "from research_pods.web import server",
+                "server.SERVER_COMMAND = json.loads(command)",
+                "info = server.launch(root)",
+                "same = server.request(info)['instance'] == info['instance']",
+                "print(json.dumps({'same': same, 'stopped': server.stop(root)['stopped']}))",
+            ]
+        )
+        command = json.dumps(self.fixture_command())
+        clean = {key: value for key, value in os.environ.items() if "proxy" not in key.lower()}
+        self.addCleanup(server.stop, self.root)
+        for source in ("environment", "system"):
+            env = dict(clean)
+            if source == "environment":
+                env.update(http_proxy=proxy.url, HTTP_PROXY=proxy.url, all_proxy=proxy.url)
+            with self.subTest(proxy_source=source):
+                completed = subprocess.run(
+                    [
+                        sys.executable,
+                        "-I",
+                        "-c",
+                        driver,
+                        str(self.root),
+                        command,
+                        proxy.url,
+                        source,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                    env=env,
+                    check=False,
+                )
+                self.assertEqual(completed.returncode, 0, completed.stderr[-2000:])
+                self.assertEqual(json.loads(completed.stdout), {"same": True, "stopped": True})
+                self.assertEqual(proxy.connections, 0)
+
+    def assert_private(self, error, *secrets):
+        rendered = "".join(traceback.format_exception(type(error), error, error.__traceback__))
+        for secret in secrets:
+            self.assertNotIn(secret, str(error))
+            self.assertNotIn(secret, rendered)
+
+    def test_failed_start_reports_safe_fields_and_keeps_raw_output_private(self):
+        secret = "synthetic-child-secret-DO-NOT-EXPORT"
+        url = "http://127.0.0.1:12345/#token=" + secret
+        log = self.store.directory / "dashboard.log"
+        log.write_text("EARLIER-LAUNCH-OUTPUT\n")
+        log.chmod(0o600)
+        failing = f"import sys; sys.stderr.write({('token=' + secret + ' ' + url + chr(10))!r}); sys.exit(3)"
+        with (
+            patch.object(server, "SERVER_COMMAND", [sys.executable, "-c", failing]),
+            self.assertRaises(ValueError) as caught,
+        ):
+            server.launch(self.root)
+        message = str(caught.exception)
+        self.assertIn("dashboard did not start: child exited with status 3", message)
+        self.assertIn("last readiness check: metadata unavailable (FileNotFoundError)", message)
+        self.assertIn(str(log), message)
+        self.assert_private(caught.exception, secret, url, "EARLIER-LAUNCH-OUTPUT")
+        self.assertIn(url, log.read_text())
+        self.assertIn("EARLIER-LAUNCH-OUTPUT", log.read_text())
+        from research_pods.cli import pod as pod_cli
+
+        stderr = io.StringIO()
+        with (
+            patch.object(server, "SERVER_COMMAND", [sys.executable, "-c", failing]),
+            redirect_stderr(stderr),
+            patch("sys.stdout", new_callable=io.StringIO),
+        ):
+            fresh = Path(self.temp.name) / "fresh-pod"
+            self.assertEqual(pod_cli.main(["init", str(fresh), "--name", "fixture"]), 2)
+        self.assertIn("child exited with status 3", stderr.getvalue())
+        self.assertNotIn(secret, stderr.getvalue())
+        self.assertIn(secret, (fresh / ".pod" / "dashboard.log").read_text())
+
+    def test_unready_child_is_stopped_with_safe_reason_and_no_token_or_url(self):
+        with socket.socket() as unused:
+            unused.bind(("127.0.0.1", 0))
+            closed_port = unused.getsockname()[1]
+        token = "fixture-token-never-reported-" + "x" * 12
+        url = f"http://127.0.0.1:{closed_port}/#token={token}"
+        writer = "\n".join(
+            [
+                "import json, os, sys, time",
+                "path = os.path.join(sys.argv[2], '.pod', 'dashboard.json')",
+                f"value = {{'pid': os.getpid(), 'port': {closed_port}, 'token': {token!r},",
+                f"         'instance': 'fixture', 'pod_root': sys.argv[2], 'url': {url!r}}}",
+                "fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)",
+                "os.write(fd, json.dumps(value).encode()); os.close(fd)",
+                f"print({('FIXTURE-WAITING ' + url)!r}, flush=True)",
+                "time.sleep(60)",
+            ]
+        )
+        started = time.monotonic()
+        with (
+            patch.object(server, "SERVER_COMMAND", [sys.executable, "-c", writer]),
+            patch.object(server, "START_SECONDS", 1),
+            self.assertRaises(ValueError) as caught,
+        ):
+            server.launch(self.root)
+        self.assertLess(time.monotonic() - started, 7)
+        message = str(caught.exception)
+        self.assertIn("child was still running after 1 s and was terminated", message)
+        self.assertIn("last readiness check: health request failed (URLError)", message)
+        self.assert_private(caught.exception, token, url, "FIXTURE-WAITING", "Connection refused")
+        self.assertIn(url, (self.store.directory / "dashboard.log").read_text())
+        pid = json.loads((self.store.directory / "dashboard.json").read_text())["pid"]
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+
+    def test_real_start_deadline_is_eight_seconds(self):
+        self.assertEqual(server.START_SECONDS, 8)
+
+
+class RecordingProxy:
+    """Loopback stand-in for a configured HTTP proxy; it counts every connection it receives."""
+
+    def __init__(self):
+        self.socket = socket.socket()
+        self.socket.bind(("127.0.0.1", 0))
+        self.socket.listen(16)
+        self.socket.settimeout(0.1)
+        self.url = f"http://127.0.0.1:{self.socket.getsockname()[1]}"
+        self.connections = 0
+        self.closed = threading.Event()
+        self.thread = threading.Thread(target=self.serve, daemon=True)
+        self.thread.start()
+
+    def serve(self):
+        while not self.closed.is_set():
+            try:
+                connection, _ = self.socket.accept()
+            except TimeoutError:
+                continue
+            except OSError:
+                return
+            self.connections += 1
+            with connection:
+                connection.sendall(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n")
+
+    def close(self):
+        self.closed.set()
+        self.thread.join(timeout=2)
+        self.socket.close()
 
 
 class DashboardRunnerTests(unittest.TestCase):

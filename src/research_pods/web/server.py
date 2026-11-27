@@ -20,7 +20,7 @@ from importlib.resources import files
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import parse_qs, quote, unquote, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 
 import research_pods
 
@@ -29,6 +29,8 @@ from ..pod.registry import Store, atomic_private_json, freshness, utcnow
 DIST = files("research_pods.web").joinpath("assets")
 SERVER_COMMAND = [sys.executable, "-m", "research_pods.cli.dashboard"]
 PACKAGE_PARENT = Path(research_pods.__file__).resolve().parent.parent
+START_SECONDS = 8
+LOOPBACK = build_opener(ProxyHandler({}))
 
 
 def private_append(path):
@@ -61,27 +63,35 @@ def private_info(path):
 
 
 def request(info, route="/api/health", method="GET"):
+    """Call the pod's loopback dashboard directly; configured HTTP proxies never see its token."""
     req = Request(
         f"http://127.0.0.1:{info['port']}{route}",
         method=method,
         headers={"Authorization": "Bearer " + info["token"]},
     )
-    with urlopen(req, timeout=2) as response:
+    with LOOPBACK.open(req, timeout=2) as response:
         return json.load(response)
 
 
-def existing(store):
-    path = store.directory / "dashboard.json"
+def probe(store):
+    """Return this pod's responsive dashboard metadata, or None and why it is unconfirmed."""
+    errors = (OSError, ValueError, KeyError, URLError)
     try:
-        info = private_info(path)
-        if info.get("pod_root") != str(store.root):
-            return None
-        result = request(info)
-        if result.get("instance") == info["instance"]:
-            return info
-    except (OSError, ValueError, KeyError, URLError):
-        pass
-    return None
+        info = private_info(store.directory / "dashboard.json")
+    except errors as exc:
+        return None, f"metadata unavailable ({type(exc).__name__})"
+    if info.get("pod_root") != str(store.root):
+        return None, "metadata names another pod root"
+    try:
+        if request(info).get("instance") == info["instance"]:
+            return info, None
+    except errors as exc:
+        return None, f"health request failed ({type(exc).__name__})"
+    return None, "health response came from another dashboard instance"
+
+
+def existing(store):
+    return probe(store)[0]
 
 
 def launch(pod, *, port=0, open_browser=False):
@@ -90,7 +100,8 @@ def launch(pod, *, port=0, open_browser=False):
         fcntl.flock(lock, fcntl.LOCK_EX)
         info = existing(store)
         if not info:
-            with private_append(store.directory / "dashboard.log") as log:
+            log_path = store.directory / "dashboard.log"
+            with private_append(log_path) as log:
                 process = subprocess.Popen(
                     [*SERVER_COMMAND, "serve", str(store.root), "--port", str(port)],
                     stdin=subprocess.DEVNULL,
@@ -100,20 +111,28 @@ def launch(pod, *, port=0, open_browser=False):
                     close_fds=True,
                     cwd=PACKAGE_PARENT,
                 )
-            deadline = time.monotonic() + 8
-            while time.monotonic() < deadline:
-                info = existing(store)
+            started = time.monotonic()
+            reason = "no readiness check completed"
+            while time.monotonic() < started + START_SECONDS:
+                info, reason = probe(store)
                 if info:
                     break
                 if process.poll() is not None:
                     break
                 time.sleep(0.1)
             if not info:
-                if process.poll() is None:
+                status = process.poll()
+                if status is None:
                     process.terminate()
                 process.wait(timeout=5)
+                outcome = (
+                    f"was still running after {START_SECONDS} s and was terminated"
+                    if status is None
+                    else f"exited with status {status} after {time.monotonic() - started:.1f} s"
+                )
                 raise ValueError(
-                    f"dashboard did not start; see {store.directory / 'dashboard.log'}"
+                    f"dashboard did not start: child {outcome}; last readiness check: {reason}; "
+                    f"raw child output stays private in {log_path}"
                 )
             threading.Thread(target=process.wait, name="pod-dashboard-reaper", daemon=True).start()
     if open_browser:

@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 if str(Path(__file__).resolve().parents[1] / "tools") not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import verify_runtime
 from source_manifest import fingerprint, inventory
 from verify_features import (
     CHECKS,
@@ -167,6 +168,77 @@ class VerificationTests(unittest.TestCase):
         with patch("os.unlink", side_effect=concurrently_removed):
             remove_temporary(root)
         self.assertFalse(root.exists())
+
+
+class FailedRuntimeEvidenceTests(unittest.TestCase):
+    """Failed-attempt diagnostics are kept before cleanup; local fixture, no process or network."""
+
+    def run_failed_init(self, keep_private=None):
+        base = Path(tempfile.mkdtemp(prefix="failed-runtime-evidence-")).resolve()
+        self.addCleanup(remove_temporary, base)
+        workspace = base / "workspace"
+        workspace.mkdir(mode=0o700)
+
+        def init_failed(command, **kwargs):
+            pod = Path(command[3])
+            (pod / ".pod").mkdir(parents=True)
+            (pod / ".pod/dashboard.log").write_text("SYNTHETIC-CHILD-LOG")
+            (pod / ".pod/dashboard.json").write_text('{"token": "SYNTHETIC-TOKEN"}')
+            return type(
+                "Completed", (), {"returncode": 2, "stdout": "", "stderr": "SYNTHETIC-STDERR"}
+            )
+
+        with ExitStack() as stack:
+            stack.enter_context(
+                patch.object(verify_runtime.tempfile, "mkdtemp", return_value=str(workspace))
+            )
+            stack.enter_context(
+                patch.object(verify_runtime.subprocess, "run", side_effect=init_failed)
+            )
+            stack.enter_context(
+                patch.object(verify_runtime.server, "stop", return_value={"stopped": True})
+            )
+            if keep_private:
+                stack.enter_context(
+                    patch.object(verify_runtime, "keep_private", side_effect=keep_private)
+                )
+            caught = stack.enter_context(self.assertRaises(Exception))
+            verify_runtime.verify(output=base / "evidence/runtime.json")
+        return base, workspace, caught.exception
+
+    def test_successful_preservation_copies_private_logs_then_removes_workspace(self):
+        base, workspace, error = self.run_failed_init()
+        self.assertIsInstance(error, AssertionError)
+        self.assertIn("pod_status.py init returned 2", str(error))
+        self.assertNotIn("SYNTHETIC-STDERR", str(error))
+        private = base / "evidence/runtime-private"
+        self.assertEqual(os.stat(private).st_mode & 0o777, 0o700)
+        names = sorted(path.name for path in private.iterdir())
+        self.assertEqual(names, ["00-pod_status-init.stderr", "dashboard.log"])
+        for path in private.iterdir():
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+        self.assertEqual((private / "dashboard.log").read_text(), "SYNTHETIC-CHILD-LOG")
+        self.assertEqual((private / "00-pod_status-init.stderr").read_text(), "SYNTHETIC-STDERR")
+        self.assertNotIn("SYNTHETIC-TOKEN", "".join(p.read_text() for p in private.iterdir()))
+        self.assertFalse(workspace.exists())
+
+    def test_copy_failure_keeps_original_attempt_and_reports_both_failures(self):
+        def copy_fails(*args):
+            raise OSError("SYNTHETIC-COPY-DETAIL")
+
+        base, workspace, error = self.run_failed_init(copy_fails)
+        self.assertIsInstance(error, verify_runtime.PreservationError)
+        self.assertIsInstance(error.primary, AssertionError)
+        self.assertIs(error.__cause__, error.primary)
+        self.assertEqual(error.copy_error, "OSError")
+        self.assertEqual(error.recovery, workspace)
+        self.assertIn("pod_status.py init returned 2", str(error))
+        self.assertIn(str(workspace), str(error))
+        for private in ("SYNTHETIC-COPY-DETAIL", "SYNTHETIC-STDERR", "SYNTHETIC-CHILD-LOG"):
+            self.assertNotIn(private, str(error))
+        self.assertEqual(os.stat(workspace).st_mode & 0o777, 0o700)
+        self.assertEqual((workspace / "pod/.pod/dashboard.log").read_text(), "SYNTHETIC-CHILD-LOG")
+        self.assertFalse((base / "evidence/runtime-private").exists())
 
 
 if __name__ == "__main__":
