@@ -365,14 +365,14 @@
     {
       "path": "docs/development.md",
       "kind": "file",
-      "bytes": 19334,
-      "sha256": "da70a88a3ba718e6af82b4e09474cf9901d4273a5e7a66242af8d4d65f658c2d"
+      "bytes": 26925,
+      "sha256": "b03a75ed76eb012d0e5af398e64886209f9ec18c3647b0a9c90ccb003e1e8f0d"
     },
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 34659,
-      "sha256": "6e52328e422f8850f57b75e1654f8239c0e432ebf388539b05de8eb96e50754a"
+      "bytes": 34776,
+      "sha256": "7465b8c6e421d9998bf631cda8b3c4d9230163dfc629492d34a57b48d849be3a"
     },
     {
       "path": "docs/getting-started.md",
@@ -1457,8 +1457,8 @@
     {
       "path": "tests/test_release_workflow.py",
       "kind": "file",
-      "bytes": 15896,
-      "sha256": "4c6b48d51217ede6aceb80cafd1af9589aae87802d62bded2bc8d79004eb866b"
+      "bytes": 17777,
+      "sha256": "07d4301cd52e6ab6a03a71c766ac4fad697f3d81ccd9fe0831424e48781b5d04"
     },
     {
       "path": "tests/test_research.py",
@@ -1643,8 +1643,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 45239,
-      "sha256": "19b5aa5b193b5b869d7aa045ed91f57dd29c57e1b988555a6aa4f9f2cd3a223a"
+      "bytes": 45431,
+      "sha256": "eb8766b59f594c5754aa1ceb4d7853b0f5a8bb83c6d10529a6726dc2ae3f9bed"
     },
     {
       "path": "verification/formal.mjs",
@@ -1661,8 +1661,8 @@
     {
       "path": "verification/repository-settings.json",
       "kind": "file",
-      "bytes": 5800,
-      "sha256": "9853af1cd888007891bacbf89c6284bc04136e6e19a1c1c28e438796e0f3bdc7"
+      "bytes": 8840,
+      "sha256": "c76c57ba087e344dc58ea22657450d6f000fbcdff6df794f96524bb2db32fb88"
     },
     {
       "path": "verification/repository.zig",

@@ -7,6 +7,7 @@ description link that would break on the index fails here first.
 """
 
 import copy
+import fnmatch
 import hashlib
 import io
 import json
@@ -97,6 +98,31 @@ class ReleaseWorkflowStructure(unittest.TestCase):
             RELEASE.count("persist-credentials: false"), RELEASE.count("actions/checkout@")
         )
 
+    def test_environment_policy_gates_exactly_the_publishing_jobs(self):
+        desired = SETTINGS["desired"]["release_environments"]
+        observed = SETTINGS["observed"]["release_environments"]
+        names = set(PUBLISHERS.values())
+        self.assertEqual(set(desired) - {"note"}, names)
+        self.assertEqual(set(observed), names)
+        for name in names:
+            policy, seen = desired[name], observed[name]
+            with self.subTest(environment=name):
+                self.assertEqual(policy["required_reviewers"], [SLUG.split("/")[0]])
+                self.assertIs(policy["can_admins_bypass"], False)
+                self.assertEqual(policy["secrets"], [])
+                rule = policy["deployment_policy"]
+                self.assertIs(rule["protected_branches"], False)
+                self.assertIs(rule["custom_branch_policies"], True)
+                self.assertEqual(rule["custom_branches"], [])
+                self.assertTrue(rule["custom_tags"])
+                for tag in rule["custom_tags"]:
+                    self.assertTrue(fnmatch.fnmatchcase(f"v{VERSION}", tag), tag)
+                    self.assertFalse(fnmatch.fnmatchcase(VERSION, tag), tag)
+                if seen["applied"]:
+                    self.assertTrue(seen["protection_rules"])
+                    self.assertIs(seen["can_admins_bypass"], False)
+                    self.assertIsNotNone(seen["deployment_branch_policy"])
+
     def test_no_stored_credentials_dangerous_triggers_or_silent_failure(self):
         for forbidden in (
             "secrets.",
@@ -178,11 +204,19 @@ def authorized_settings():
 
 
 class ReleasePreflight(unittest.TestCase):
-    def test_committed_settings_refuse_publication_while_private(self):
-        self.assertIs(SETTINGS["private"], True)
-        self.assertIs(SETTINGS["package_publication_authorized"], False)
-        with self.assertRaisesRegex(release_preflight.Refused, "authorized publication"):
-            release_preflight.authorize(context(), SETTINGS, VERSION)
+    def test_settings_require_public_visibility_and_explicit_authorization(self):
+        for private in (False, True):
+            for authorized in (False, True):
+                settings = copy.deepcopy(SETTINGS)
+                settings.update(private=private, package_publication_authorized=authorized)
+                with self.subTest(private=private, authorized=authorized):
+                    if not private and authorized:
+                        release_preflight.authorize(context(), settings, VERSION)
+                    else:
+                        with self.assertRaisesRegex(
+                            release_preflight.Refused, "authorized publication"
+                        ):
+                            release_preflight.authorize(context(), settings, VERSION)
 
     def test_complete_authorized_release_is_accepted(self):
         release_preflight.authorize(context(), authorized_settings(), VERSION)
