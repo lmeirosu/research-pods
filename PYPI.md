@@ -17,7 +17,7 @@ read-only viewer during one research run with six Claude Code sessions: sessions
 join one at a time, exchange findings, and a saved decision is opened to see who
 agreed and on what evidence.
 
-[![The Research Pods viewer with six session cards around the shared-work cells; the pod boundary has grown around cards dragged outward.](https://raw.githubusercontent.com/lmeirosu/research-pods/v0.2.1/docs/assets/research-pods-dashboard.jpg)](https://github.com/lmeirosu/research-pods/blob/v0.2.1/README.md#see-it-in-the-viewer)
+[![The Research Pods viewer with six session cards around the shared-work cells; the pod boundary has grown around cards dragged outward.](https://raw.githubusercontent.com/lmeirosu/research-pods/v0.2.1/docs/assets/research-pods-dashboard.jpg)](https://github.com/lmeirosu/research-pods/blob/v0.2.1/README.md#watch-a-pod-at-work)
 
 Select the picture to open the README section with the recording (MP4, 30 seconds,
 no sound; three parts in order, sped up about five times; the pointer was drawn for

@@ -101,14 +101,14 @@
     {
       "path": "PYPI.md",
       "kind": "file",
-      "bytes": 3403,
-      "sha256": "5204718449994061673f6e0488134d8d3336d769ec1beee5d2750ce60aff10e8"
+      "bytes": 3402,
+      "sha256": "e4da0b9c038014342e1ded150a1b92126baa3988a49e4268ac7a4405dd2aa2f3"
     },
     {
       "path": "README.md",
       "kind": "file",
-      "bytes": 16627,
-      "sha256": "973d8d44aa9cb6c4aa2621edc871674dda5362092c1a14ed56954dbb3345f3ed"
+      "bytes": 16390,
+      "sha256": "bd50bb8fdfcf4e2e6aafea605a7dfb818b08c07f9afc5a0bb8c71f10bf6a0666"
     },
     {
       "path": "SECURITY.md",
@@ -443,8 +443,8 @@
     {
       "path": "docs/user-guide.md",
       "kind": "file",
-      "bytes": 27737,
-      "sha256": "99497fd2479c72c8d8de28562beb52c6dbb8a4ad2785b42cde8eda2dbc8de180"
+      "bytes": 27583,
+      "sha256": "b482dfb0cc3231fcb9699526b556267fb58525743de830fc02c1c21e0b6e7dc4"
     },
     {
       "path": "environments/quality/requirements.txt",
