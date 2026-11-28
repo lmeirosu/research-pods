@@ -8,7 +8,7 @@ import './map.css';
 import {History} from './History.jsx';
 import {startPolling} from './polling.js';
 import {HoneycombBackground,PodBoundary,WorkHub,WorkInspector} from './SharedWork.jsx';
-import {POLL_MS,REQUEST_TIMEOUT_MS,COMMUNICATION_WINDOW_MS,PACKET_TRIP_S,HUB,placeAgents,pathEnd,arrowHead,podBounds,contactPath,contactSides,activityHint,agentOutputs,artifactURL,communicationBasis,communicationHistory,communicationKey,messageInMotion,podState,progressText,recentContacts,providerLabel,recordIndex,runtimeState,safeThreadUrl,snapshotFresh,validateSnapshot} from './model.js';
+import {POLL_MS,REQUEST_TIMEOUT_MS,COMMUNICATION_WINDOW_MS,PACKET_TRIP_S,HUB,placeAgents,pathEnd,arrowHead,podBounds,contactPath,contactSides,sharedSignatures,sharedBaseline,sharedChanges,acknowledgeShared,updateBadge,activityHint,agentOutputs,artifactURL,communicationBasis,communicationHistory,communicationKey,messageInMotion,podState,progressText,recentContacts,providerLabel,recordIndex,runtimeState,safeThreadUrl,snapshotFresh,validateSnapshot} from './model.js';
 
 const tones=['honey','teal','lavender','sage','blue','peach'];
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,7 +82,7 @@ function Packet({event,color,reported,path}){
 }
 const nodeTypes={agent:AgentNode,pod:PodBoundary,hub:WorkHub},edgeTypes={contact:ContactEdge};
 
-function AgentGraph({snapshot,scope,selected,onSelect,available,now}){
+function AgentGraph({snapshot,scope,selected,onSelect,available,now,shared}){
  const [nodes,setNodes]=useState([]),[flash,setFlash]=useState(new Set()),[instance,setInstance]=useState(null);
  const updateNodeInternals=useUpdateNodeInternals();
  const nodeRoster=JSON.stringify(nodes.filter(node=>node.type==='agent').map(node=>node.id));
@@ -104,11 +104,11 @@ function AgentGraph({snapshot,scope,selected,onSelect,available,now}){
    const measured=new Map(previous.map(node=>[node.id,node]));
    return (agents.length?[
    {id:'pod-boundary',type:'pod',position:{x:bounds.x,y:bounds.y},zIndex:-2,draggable:false,selectable:false,focusable:false,style:{pointerEvents:'none'},data:{...bounds,count:agents.length}},
-   {id:'shared-work',type:'hub',position:{x:-HUB.width/2,y:-HUB.height/2},zIndex:3,draggable:false,selectable:false,focusable:false,data:{snapshot,scope,selected,onSelect}},
+   {id:'shared-work',type:'hub',position:{x:-HUB.width/2,y:-HUB.height/2},zIndex:3,draggable:false,selectable:false,focusable:false,data:{snapshot,scope,selected,...shared}},
    ...agents,
   ]:[]).map(node=>({...measured.get(node.id),...node}));
   });
- },[snapshot,scope,selected,available,flash,onSelect]);
+ },[snapshot,scope,selected,available,flash,onSelect,shared]);
  useEffect(()=>{
   const history=communicationHistory(snapshot);
   if(seenEvents.current===null){seenEvents.current=new Set(history.map(communicationKey));return;}
@@ -210,6 +210,39 @@ function Results({snapshot,scope,onRun,onSelect,api,outputId,setOutputId}){
   <div className="output-list" aria-label={'Outputs for '+run.id}>{files.length?files.map(file=><button key={file.id} className="output-button" aria-pressed={output?.id===file.id} disabled={file.state==='missing'} onClick={()=>setOutputId(output?.id===file.id?null:file.id)}><span>{file.label||file.path||file.id}<small>{file.path}</small></span><small>{label(file.state)}</small></button>):<p className="detail-copy">No outputs registered for this run.</p>}</div></div>{output&&<OutputPreview artifact={output} api={api} onClose={()=>setOutputId(null)}/>}</section>;
 }
 
+const SHARED=['decisions','results','outputs'];
+function useSharedUpdates(snapshot,available,scope,selected,setSelected){
+ const [state,setState]=useState({pod:null,baseline:null,observed:null}),[shown,setShown]=useState(new Map()),[pulse,setPulse]=useState(new Set());
+ const signaled=useRef(new Map()),timer=useRef(),opened=useRef(null),latest=useRef({});
+ useEffect(()=>{if(snapshot)setState(prev=>{
+  if(prev.pod!==snapshot.pod.id){const current=sharedSignatures(snapshot);signaled.current=new Map();return {pod:snapshot.pod.id,baseline:sharedBaseline(current),observed:current};}
+  return available?{...prev,observed:sharedSignatures(snapshot)}:prev;
+ });},[snapshot,available]);
+ const changes=useMemo(()=>state.baseline?sharedChanges(state.baseline,state.observed):new Map(),[state]);
+ latest.current={changes,scope};
+ useEffect(()=>{
+  const fresh=new Set();
+  for(const [key,change] of changes)if(signaled.current.get(key)!==change.fingerprint){signaled.current.set(key,change.fingerprint);if(scope==='all'||change.run_id===scope)fresh.add(change.category);}
+  if(fresh.size){setPulse(fresh);clearTimeout(timer.current);timer.current=setTimeout(()=>setPulse(new Set()),1300);}
+ },[changes]);
+ useEffect(()=>()=>clearTimeout(timer.current),[]);
+ const acknowledge=useCallback((category,within)=>setState(prev=>prev.baseline?{...prev,baseline:acknowledgeShared(prev.baseline,prev.observed,category,within)}:prev),[]);
+ const visible=(change,category,within)=>change.category===category&&(within==='all'||change.run_id===within);
+ const onOpen=useCallback(category=>{
+  const {changes,scope}=latest.current,previous=opened.current;
+  if(previous&&previous.category!==category)acknowledge(previous.category,previous.scope);
+  setSelected('hub:'+category);
+  if(!SHARED.includes(category)){opened.current=null;setShown(new Map());return;}
+  setShown(prev=>{const next=new Map(previous?.category===category?prev:[]);for(const [key,change] of changes)if(visible(change,category,scope))next.set(key,change.status);return next;});
+  opened.current={category,scope};acknowledge(category,scope);
+ },[acknowledge,setSelected]);
+ useEffect(()=>{const previous=opened.current;if(previous&&selected!=='hub:'+previous.category){acknowledge(previous.category,previous.scope);opened.current=null;setShown(new Map());}},[selected,acknowledge]);
+ const updates=useMemo(()=>Object.fromEntries(SHARED.map(category=>[category,updateBadge(changes,category,scope)])),[changes,scope]);
+ const category=selected?.startsWith('hub:')?selected.slice(4):null;
+ const marks=useMemo(()=>{const next=new Map(shown);for(const [key,change] of changes)if(visible(change,category,scope))next.set(key,change.status);return next;},[shown,changes,category,scope]);
+ const shared=useMemo(()=>({updates,pulse,onOpen}),[updates,pulse,onOpen]);
+ return {shared,marks};
+}
 function App(){
  const api=useAPI(),{snapshot,connection,error,receivedAt}=useSnapshot(api),[scope,setScope]=useState('all'),[selected,setSelected]=useState(null),[showHistory,setShowHistory]=useState(false),[showResults,setShowResults]=useState(false),[outputId,setOutputId]=useState(null),[now,setNow]=useState(Date.now()),initialRun=useRef(false);
  useEffect(()=>startPolling({interval:1000,task:()=>Date.now(),onValue:setNow}),[]);
@@ -218,6 +251,7 @@ function App(){
  const openOutput=file=>{setScope(file.run_id);setSelected(null);setShowResults(true);setOutputId(file.id);};
  useEffect(()=>{if(outputId&&showResults)document.querySelector('.results')?.scrollIntoView({behavior:reduced()?'instant':'smooth',block:'start'});},[outputId,showResults]);
  const observationAvailable=connection==='connected'&&snapshotFresh(snapshot,now);
+ const {shared,marks}=useSharedUpdates(snapshot,observationAvailable,scope,selected,setSelected);
  const state=podState(snapshot,connection,now);
  const history=useMemo(()=>snapshot?[
   ...snapshot.events.map((event,index)=>({...event,key:'record-'+(event.seq??index)})),
@@ -229,7 +263,7 @@ function App(){
   {error&&<div className="connection-error" role="alert"><strong>Activity cannot currently be verified.</strong> {error} {receivedAt&&<span>Last successful update: {new Date(receivedAt).toLocaleTimeString()}.</span>}</div>}
   <section className="question"><div className="eyebrow">Research pod{snapshot?.pod.framework_version?' · '+snapshot.pod.framework_version:''}</div><h1>{snapshot?.pod.question||snapshot?.pod.name||'Setting up the research environment'}</h1><p>Agents, experiments, evidence and decisions in one place.</p></section>
   {snapshot?<><nav className="run-bar" aria-label="Runs in this pod"><button className="all-runs" aria-pressed={scope==='all'} onClick={()=>chooseRun('all')}>All runs <small>{snapshot.runs.length}</small></button>{snapshot.runs.map(run=><button key={run.id} className="run-choice" aria-pressed={scope===run.id} onClick={()=>chooseRun(run.id)}><span className="run-choice-top">{run.id}<small>{label(run.state)}</small></span><span className="run-choice-title">{run.title||run.id}</span></button>)}</nav>
-  <Research api={api} onArtifact={id=>{const file=snapshot.artifacts.find(f=>f.id===id);if(file)openOutput(file);}}/><main className="main"><AgentGraph snapshot={snapshot} scope={scope} selected={selected} onSelect={setSelected} available={observationAvailable} now={now}/>{selected?.startsWith('hub:')?<WorkInspector snapshot={snapshot} scope={scope} section={selected.slice(4)} onClose={()=>setSelected(null)} onSelect={setSelected} onOutput={openOutput}/>:<Inspector api={api} now={now} observationAvailable={observationAvailable} snapshot={snapshot} selected={selected} onClose={()=>setSelected(null)} onRun={setScope} onSelect={setSelected}/>}</main>
+  <Research api={api} onArtifact={id=>{const file=snapshot.artifacts.find(f=>f.id===id);if(file)openOutput(file);}}/><main className="main"><AgentGraph snapshot={snapshot} scope={scope} selected={selected} onSelect={setSelected} available={observationAvailable} now={now} shared={shared}/>{selected?.startsWith('hub:')?<WorkInspector snapshot={snapshot} scope={scope} section={selected.slice(4)} onClose={()=>setSelected(null)} onSelect={setSelected} onOutput={openOutput} marks={marks}/>:<Inspector api={api} now={now} observationAvailable={observationAvailable} snapshot={snapshot} selected={selected} onClose={()=>setSelected(null)} onRun={setScope} onSelect={setSelected}/>}</main>
   <details className="bottom-disclosure" data-section="history" open={showHistory} onToggle={event=>setShowHistory(event.currentTarget.open)}><summary><strong>Event history</strong><small>{latest?.summary||'Waiting for recorded activity'}</small></summary>{showHistory&&<History snapshot={snapshot} api={api} onSelect={setSelected}/>}</details>
   <details className="bottom-disclosure" data-section="results" open={showResults} onToggle={event=>setShowResults(event.currentTarget.open)}><summary><strong>Results &amp; outputs</strong><small>{scope==='all'?`${snapshot.runs.length} runs`:scope}</small></summary>{showResults&&<Results outputId={outputId} setOutputId={setOutputId} snapshot={snapshot} scope={scope} onRun={chooseRun} onSelect={setSelected} api={api}/>}</details>
   <footer className="observation"><span>Updated {time(snapshot.generated_at)}</span><span>Runtime observation, reported work and scientific acceptance are separate.</span>{issues.length>0&&<details><summary>{issues.length} observation notes</summary><ul>{issues.map((issue,index)=><li key={index}>{typeof issue==='string'?issue:issue.message||JSON.stringify(issue)}</li>)}</ul></details>}</footer></>:<div className="loading-state"><div className="avatar"><Bee/></div><h2>{connection==='connecting'?'Connecting to the pod…':'Waiting for a valid connection'}</h2><p>The dashboard will show recorded work as soon as the local observer responds.</p></div>}

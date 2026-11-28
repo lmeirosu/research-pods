@@ -57,3 +57,8 @@
 .graph-foot .line.exchange{border-color:var(--contact-observed)}.graph-foot .line.reported{border-color:var(--contact-reported)}
 .edge-label{max-width:340px;color:var(--text)}
 .edge-label{z-index:10}
+.hub-update{position:absolute;top:19px;left:50%;transform:translateX(-50%);padding:1px 7px;border:1px solid var(--cell-accent);border-radius:8px;background:var(--paper);color:var(--text);font-size:10px;font-weight:600;line-height:1.5;white-space:nowrap}
+.hub-tile.signal polygon{animation:hub-signal 1.2s ease-out 1}
+@keyframes hub-signal{0%,100%{stroke-width:2.5}35%{stroke-width:7}}
+.record-update{display:inline-block;margin-right:7px;padding:0 6px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--text);font-size:10px;font-weight:600}
+.shared-record[data-update]{border-color:var(--sage)}
