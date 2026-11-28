@@ -394,7 +394,7 @@
     {
       "id": "communication",
       "name": "Directional recent communication",
-      "reach": "Inspect the links and moving dots between registered agents; click a line for attribution.",
+      "reach": "Follow each line's arrowhead from sender to recipient; for 8 s after a recorded event a marker travels that way (static arrow under reduced motion). Click a line for its direction, evidence type and age.",
       "sources": [
         "dashboard/src/model.js",
         "dashboard/src/main.jsx"
@@ -414,12 +414,12 @@
           "path": "dashboard/tests/browser-check.mjs"
         }
       ],
-      "limit": "Receipts and reported handoffs are distinct; neither proves understanding or readback."
+      "limit": "Receipts and reported handoffs are distinct; neither proves understanding or readback. Motion marks one recent recorded event, not continuous traffic. Browser checks measure direction, motion and contrast in Chromium fixtures."
     },
     {
       "id": "canvas",
       "name": "Honeycomb activity map",
-      "reach": "View agent cards around shared work; drag, center, zoom or scroll the page. Resizing or rotating refits an untouched or centered map and keeps a manual view's zoom and center; polls never move the view.",
+      "reach": "View agent cards around shared work; drag, center, zoom or scroll the page. Reordering, joins and departures keep current cards where they are, including dragged ones, and newcomers take a free spot. Resizing or rotating refits an untouched or centered map and keeps a manual view's zoom and center; polls never move the view.",
       "sources": [
         "dashboard/src/SharedWork.jsx",
         "dashboard/src/main.jsx"
