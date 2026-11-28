@@ -2,6 +2,7 @@ export const POLL_MS=2000;
 export const REQUEST_TIMEOUT_MS=5000;
 export const COMMUNICATION_WINDOW_MS=90000;
 export const MESSAGE_MOTION_MS=8000;
+export const PACKET_TRIP_S=1.6;
 
 export function messageInMotion(event,age){
  return communicationBasis(event)!=='unknown'&&Number.isFinite(age)&&age>=0&&age<MESSAGE_MOTION_MS;
@@ -111,15 +112,43 @@ export const HUB = {width:CELL.width*3,height:CELL.radius*3.5};
 export function cellCenter(q,r){return {x:CELL.width*(q+r/2)+GRID_OFFSET.x,y:1.5*CELL.radius*r+GRID_OFFSET.y};}
 export function hexPoints(x=0,y=0){return Array.from({length:6},(_,i)=>{const angle=(i*60-90)*Math.PI/180;return [x+CELL.radius*Math.cos(angle),y+CELL.radius*Math.sin(angle)];});}
 export const WORK_CELLS=[{id:'decisions',q:-1,r:0},{id:'goal',q:0,r:0},{id:'build',q:1,r:0},{id:'results',q:-1,r:1},{id:'outputs',q:0,r:1}].map(cell=>({...cell,...cellCenter(cell.q,cell.r)}));
+const overlaps=(a,b,gap)=>Math.abs(a.x-b.x)<(a.width+b.width)/2+gap&&Math.abs(a.y-b.y)<(a.height+b.height)/2+gap;
 export function podLayout(ids){
  let rx=315,ry=248,points=[];
- const overlaps=(a,b,gap)=>Math.abs(a.x-b.x)<(a.width+b.width)/2+gap&&Math.abs(a.y-b.y)<(a.height+b.height)/2+gap;
  for(let attempt=0;attempt<100;attempt++){
   points=ids.map((id,index)=>{const angle=-Math.PI/2+index*2*Math.PI/ids.length;return {id,x:Math.cos(angle)*rx,y:Math.sin(angle)*ry,...CARD};});
   if(points.every((p,i)=>!overlaps(p,{x:0,y:0,...HUB},24)&&points.slice(i+1).every(q=>!overlaps(p,q,28))))break;
   rx*=1.06;ry*=1.06;
  }
  return new Map(points.map(p=>[p.id,{x:p.x-CARD.width/2,y:p.y-CARD.height/2}]));
+}
+export function placeAgents(ids,previous=new Map()){
+ if(!ids.some(id=>previous.has(id)))return podLayout(ids);
+ const ideal=podLayout(ids),placed=new Map(ids.filter(id=>previous.has(id)).map(id=>[id,{x:previous.get(id).x,y:previous.get(id).y}]));
+ const box=p=>({x:p.x+CARD.width/2,y:p.y+CARD.height/2,...CARD}),hub={x:0,y:0,...HUB};
+ const free=p=>!overlaps(box(p),hub,24)&&[...placed.values()].every(q=>!overlaps(box(p),box(q),28));
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ for(const id of ids){
+  if(placed.has(id))continue;
+  const want=ideal.get(id);let best=free(want)?want:null;
+  for(let scale=1;!best&&scale<60;scale*=1.06)for(let step=0;step<36;step++){
+   const angle=-Math.PI/2+step*Math.PI/18,candidate={x:Math.cos(angle)*315*scale-CARD.width/2,y:Math.sin(angle)*248*scale-CARD.height/2};
+   if(free(candidate)&&(!best||distance(candidate,want)<distance(best,want)))best=candidate;
+  }
+  placed.set(id,best);
+ }
+ return new Map(ids.map(id=>[id,placed.get(id)]));
+}
+export function pathEnd(path){
+ const n=String(path).match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)?.map(Number)||[];
+ if(n.length<4)return null;
+ const [cx,cy,x,y]=n.slice(-4),[sx,sy]=n,tangent=x!==cx||y!==cy;
+ return {x,y,angle:tangent?Math.atan2(y-cy,x-cx):Math.atan2(y-sy,x-sx)};
+}
+export function arrowHead({x,y,angle},length=26,half=13){
+ const ux=Math.cos(angle),uy=Math.sin(angle),bx=x-ux*length,by=y-uy*length,nx=-uy*half,ny=ux*half;
+ const point=(px,py)=>`${+px.toFixed(2)},${+py.toFixed(2)}`;
+ return `M ${point(x,y)} L ${point(bx+nx,by+ny)} L ${point(x-ux*length*.7,y-uy*length*.7)} L ${point(bx-nx,by-ny)} Z`;
 }
 export function podBounds(positions){
  const rectangles=[{x:-HUB.width/2,y:-HUB.height/2,...HUB},...[...positions.values()].map(p=>({...p,...CARD}))];
@@ -152,14 +181,43 @@ export function historyItems(snapshot,records,agentId){
  ].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||(b.seq||0)-(a.seq||0));
 }
 
-export function contactDetour({sourceX:sx,sourceY:sy,targetX:tx,targetY:ty}){
- const crosses=Array.from({length:31},(_,i)=>(i+1)/32).some(t=>Math.abs(sx+(tx-sx)*t)<HUB.width/2+16&&Math.abs(sy+(ty-sy)*t)<HUB.height/2+16);
- if(!crosses)return null;
- const start=Math.atan2(sy,sx);let delta=Math.atan2(ty,tx)-start;
+const SIDES={Left:[0,.5,-1,0],Right:[1,.5,1,0],Top:[.5,0,0,-1],Bottom:[.5,1,0,1]};
+const along=(p,[,,nx,ny],k)=>({x:p.x+nx*k,y:p.y+ny*k});
+const bezier=([a,b,c,d],t)=>{const u=1-t;return {x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*c.x+t*t*t*d.x,y:u*u*u*a.y+3*u*u*t*b.y+3*u*t*t*c.y+t*t*t*d.y};};
+const samples=parts=>parts.flatMap(part=>Array.from({length:49},(_,i)=>bezier(part,i/48)));
+const inHub=p=>Math.abs(p.x)<HUB.width/2+16&&Math.abs(p.y)<HUB.height/2+16;
+const side=name=>SIDES[name[0].toUpperCase()+name.slice(1)]||[.5,.5,0,0];
+function detourPoint(s,t){
+ const start=Math.atan2(s.y,s.x);let delta=Math.atan2(t.y,t.x)-start;
  while(delta>Math.PI)delta-=2*Math.PI;
  while(delta< -Math.PI)delta+=2*Math.PI;
- const radius=Math.hypot(HUB.width/2,HUB.height/2)+36,angle=start+delta/2;
- const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
- const cx=2*x-(sx+tx)/2,cy=2*y-(sy+ty)/2;
- return [`M ${sx},${sy} Q ${cx},${cy} ${tx},${ty}`,x,y];
+ const angle=start+delta/2,radius=Math.hypot(HUB.width/2,HUB.height/2)+36,turn=delta<0?-1:1;
+ return {x:Math.cos(angle)*radius,y:Math.sin(angle)*radius,tangent:[,,-Math.sin(angle)*turn,Math.cos(angle)*turn]};
+}
+function contactParts(s,from,t,to){
+ const k=Math.max(50,Math.hypot(t.x-s.x,t.y-s.y)*.4),direct=[[s,along(s,from,k),along(t,to,k),t]];
+ if(!samples(direct).some(inHub))return direct;
+ const w=detourPoint(s,t),k1=Math.max(40,Math.hypot(w.x-s.x,w.y-s.y)*.45),k2=Math.max(40,Math.hypot(t.x-w.x,t.y-w.y)*.45);
+ return [[s,along(s,from,k1),along(w,w.tangent,-k1),w],[w,along(w,w.tangent,k2),along(t,to,k2),t]];
+}
+export function contactPath({sourceX,sourceY,targetX,targetY,sourcePosition,targetPosition}){
+ const s={x:sourceX,y:sourceY},t={x:targetX,y:targetY},parts=contactParts(s,side(sourcePosition),t,side(targetPosition));
+ const label=parts.length>1?parts[0][3]:bezier(parts[0],.5),point=p=>`${+p.x.toFixed(2)},${+p.y.toFixed(2)}`;
+ return [`M ${point(s)} `+parts.map(([,a,b,c])=>`C ${point(a)} ${point(b)} ${point(c)}`).join(' '),label.x,label.y];
+}
+export function contactSides(a,b,others=[],size=CARD){
+ const box=p=>({x:p.x,y:p.y,width:p.width||size.width,height:p.height||size.height}),A=box(a),B=box(b),obstacles=others.map(box);
+ const point=(r,name)=>({x:r.x+r.width*SIDES[name][0],y:r.y+r.height*SIDES[name][1]});
+ const inside=(p,r)=>p.x>r.x+2&&p.x<r.x+r.width-2&&p.y>r.y+2&&p.y<r.y+r.height-2;
+ let best=null;
+ for(const from of Object.keys(SIDES))for(const to of Object.keys(SIDES)){
+  const parts=contactParts(point(A,from),SIDES[from],point(B,to),SIDES[to]),points=samples(parts);
+  if(parts.length>1||points.some(p=>inside(p,A)||inside(p,B)))continue;
+  const length=points.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-points[i].x,p.y-points[i].y),0)+60*points.filter(p=>obstacles.some(r=>inside(p,r))).length;
+  if(!best||length<best.length)best={from,to,length};
+ }
+ if(best)return {from:best.from,to:best.to};
+ const w=detourPoint({x:A.x+A.width/2,y:A.y+A.height/2},{x:B.x+B.width/2,y:B.y+B.height/2});
+ const facing=r=>Object.keys(SIDES).reduce((pick,name)=>{const p=point(r,name),score=(w.x-p.x)*SIDES[name][2]+(w.y-p.y)*SIDES[name][3];return score>pick.score?{name,score}:pick;},{score:-Infinity}).name;
+ return {from:facing(A),to:facing(B)};
 }

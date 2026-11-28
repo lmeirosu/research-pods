@@ -66,8 +66,11 @@ forms the pod; five cells in its center hold Goal / Decisions / Build / Results 
 Square agent cards float above this workspace. Background, pod and shared-work
 cells use one coordinate grid and stay aligned when panning or zooming. The
 perimeter follows exposed cell edges, rather than drawing one large hexagon.
-The team ring grows when the roster changes; ordinary polls preserve positions,
-including manual drags and measured dimensions, so updates do not hide cards.
+The first roster forms a ring. Afterwards every current agent keeps its position,
+including manual drags, when the roster is reordered or agents join or leave; a
+newcomer takes its ring slot if free, otherwise the nearest free spot that overlaps
+neither shared work nor another card. Ordinary polls preserve positions and
+measured dimensions, so updates do not hide cards.
 Larger teams can pan and zoom. When the map's pane changes size, such as on phone
 rotation or window narrowing, a view that is untouched since the last fit or Center
 refits instantly; after a manual pan or zoom, its zoom and centered point are kept.
@@ -81,10 +84,16 @@ not the team or the pod's global status.
 Communication lines require attributed event metadata. Solid lines represent a
 message recorded in local runtime history; dashed lines represent an explicitly
 reported handoff. Neither establishes readback, understanding or agreement. One
-arrow per pair shows the latest direction, with previous directions and sources
-available in the inspector. Lines fade and disappear 90 seconds after the source
-timestamp, independent of subsequent polls. A genuinely new event may receive a
-brief pulse; opening the page or polling old events does not replay it. Future
+line per pair shows the latest direction: its arrowhead sits on the recipient's
+card, and the line curves around shared work and, where possible, other cards.
+Previous directions and sources remain available in the inspector; a selected
+line is labelled sender → recipient with its evidence type and age. For 8
+seconds after the source timestamp a marker travels the line from sender to
+recipient; it marks that recorded event, not continuous traffic. Reduced motion
+shows the static arrow without the marker. Lines fade slightly and disappear 90
+seconds after the source timestamp, independent of subsequent polls. A
+genuinely new event may also outline the two cards briefly; opening the page or
+polling old events does not replay that outline. Future
 timestamps, unknown endpoints and unsupported evidence never create a live edge.
 Stale or disconnected snapshots stop these edges. No message content is displayed.
 

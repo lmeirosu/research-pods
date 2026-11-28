@@ -101,3 +101,51 @@ test('pod cells form a connected patch and shared work occupies the same grid',a
  while(queue.length){const c=queue.pop(),key=`${c.q},${c.r}`;if(visited.has(key))continue;visited.add(key);for(const [dq,dr] of [[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,-1]]){const q=c.q+dq,r=c.r+dr;if(cells.has(`${q},${r}`)&&!visited.has(`${q},${r}`))queue.push({q,r});}}
  assert.equal(visited.size,cells.size);
 });
+
+test('roster changes keep current positions, including drags, and place newcomers without overlaps',async()=>{
+ const {placeAgents,podLayout,CARD,HUB}=await import('../src/model.js');
+ const four=['a','b','c','d'],first=placeAgents(four,new Map());
+ assert.deepEqual(first,podLayout(four));
+ const dragged=new Map(first);dragged.set('a',{x:500,y:-520});dragged.set('c',{x:-760,y:40});
+ const reordered=placeAgents(['d','c','b','a'],dragged);
+ for(const id of four)assert.deepEqual(reordered.get(id),dragged.get(id),'reorder must not move '+id);
+ const joined=placeAgents([...four,'e','f'],dragged);
+ for(const id of four)assert.deepEqual(joined.get(id),dragged.get(id),'a join must not move '+id);
+ const rectangles=[{x:-HUB.width/2,y:-HUB.height/2,...HUB},...[...joined.values()].map(p=>({...p,...CARD}))];
+ for(const [i,a] of rectangles.entries())for(const b of rectangles.slice(i+1))assert(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,'newcomer overlaps '+JSON.stringify([a,b]));
+ assert.deepEqual(placeAgents([...four,'e','f'],dragged),joined,'placement is deterministic');
+ const left=placeAgents(['a','c'],joined);
+ assert.deepEqual([...left.keys()],['a','c']);assert.deepEqual(left.get('a'),dragged.get('a'));
+ const crowded=new Map([['a',{x:-CARD.width/2,y:-HUB.height/2-CARD.height-40}]]);
+ for(const p of placeAgents(['a','b','c','d','e','f','g'],crowded).values())assert(Number.isFinite(p.x)&&Number.isFinite(p.y));
+});
+test('arrowheads sit on the recipient end and point along the recorded direction',async()=>{
+ const {pathEnd,arrowHead,contactSides}=await import('../src/model.js');
+ const forward=pathEnd('M 0,0 C 50,0 150,100 200,100'),reverse=pathEnd('M200,100 C150,100 50,0 0,0');
+ assert.deepEqual([forward.x,forward.y],[200,100]);assert(Math.cos(forward.angle)>.9,'forward arrow points right');
+ assert.deepEqual([reverse.x,reverse.y],[0,0]);assert(Math.cos(reverse.angle)<-.9,'reverse arrow points left');
+ const quadratic=pathEnd('M -300,0 Q 0,-400 300,0');assert(Math.sin(quadratic.angle)>.5&&Math.cos(quadratic.angle)>.5);
+ assert.equal(pathEnd('M 4,4 C 4,4 9,9 9,9').angle,Math.PI/4,'degenerate control point falls back to the chord');
+ const tip=arrowHead({x:200,y:100,angle:0}).match(/-?[\d.]+/g).map(Number);
+ assert.deepEqual(tip.slice(0,2),[200,100]);assert(tip.slice(2).filter((_,i)=>i%2===0).every(x=>x<200),'arrow body lies behind the tip');
+ const {podLayout,contactPath,HUB}=await import('../src/model.js');
+ const normal={Left:[-1,0],Right:[1,0],Top:[0,-1],Bottom:[0,1]},at=(p,name)=>({x:p.x+{Left:0,Right:244,Top:122,Bottom:122}[name],y:p.y+{Left:112,Right:112,Top:0,Bottom:224}[name]});
+ const curve=d=>{const n=d.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number),points=[];for(let i=2;i+5<n.length;i+=6){const [a,b,c,e]=[{x:n[i-2],y:n[i-1]},{x:n[i],y:n[i+1]},{x:n[i+2],y:n[i+3]},{x:n[i+4],y:n[i+5]}];for(let k=0;k<=40;k++){const t=k/40,u=1-t;points.push({x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*c.x+t*t*t*e.x,y:u*u*u*a.y+3*u*u*t*b.y+3*u*t*t*c.y+t*t*t*e.y});}}return points;};
+ const inside=(p,r)=>p.x>r.x+1&&p.x<r.x+244-1&&p.y>r.y+1&&p.y<r.y+224-1;
+ const layouts=[2,3,4,5,6,8].map(count=>podLayout(Array.from({length:count},(_,i)=>'agent:'+i)));
+ layouts.push(new Map([['a',{x:-122,y:-560}],['b',{x:340,y:120}],['c',{x:-700,y:-80}],['d',{x:-60,y:260}]]));
+ for(const positions of layouts)for(const [fromId,a] of positions)for(const [toId,b] of positions){
+  if(fromId===toId)continue;
+  const sides=contactSides(a,b),s=at(a,sides.from),t=at(b,sides.to);
+  const [d]=contactPath({sourceX:s.x,sourceY:s.y,targetX:t.x,targetY:t.y,sourcePosition:sides.from.toLowerCase(),targetPosition:sides.to.toLowerCase()});
+  const points=curve(d),label=`${fromId}→${toId} ${sides.from}/${sides.to}`;
+  assert(points.every(p=>Math.abs(p.x)>=HUB.width/2||Math.abs(p.y)>=HUB.height/2),'path crosses shared work: '+label);
+  const end=pathEnd(d),base={x:end.x-Math.cos(end.angle)*26,y:end.y-Math.sin(end.angle)*26};
+  assert(Math.hypot(end.x-t.x,end.y-t.y)<.01&&!inside(base,b)&&!inside(base,a),'arrowhead must sit outside the recipient, on its border: '+label);
+  assert(Math.cos(end.angle)*normal[sides.to][0]+Math.sin(end.angle)*normal[sides.to][1]<-.5,'arrowhead must enter the recipient card: '+label);
+ }
+ const lower={x:300,y:260},upper={x:300,y:-560},between={x:300,y:-150},direct=contactSides(lower,upper),around=contactSides(lower,upper,[between]);
+ assert.deepEqual([direct.from,direct.to],['Top','Bottom']);
+ const s=at(lower,around.from),t=at(upper,around.to),[d]=contactPath({sourceX:s.x,sourceY:s.y,targetX:t.x,targetY:t.y,sourcePosition:around.from.toLowerCase(),targetPosition:around.to.toLowerCase()});
+ assert(curve(d).every(p=>!inside(p,between)),'a clear route is preferred over passing under another card '+JSON.stringify(around));
+});
