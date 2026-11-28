@@ -8,7 +8,7 @@ import './map.css';
 import {History} from './History.jsx';
 import {startPolling} from './polling.js';
 import {HoneycombBackground,PodBoundary,WorkHub,WorkInspector} from './SharedWork.jsx';
-import {POLL_MS,REQUEST_TIMEOUT_MS,COMMUNICATION_WINDOW_MS,PACKET_TRIP_S,HUB,placeAgents,pathEnd,arrowHead,podBounds,contactPath,contactSides,sharedSignatures,sharedBaseline,sharedChanges,acknowledgeShared,updateBadge,activityHint,agentOutputs,artifactURL,communicationBasis,communicationHistory,communicationKey,messageInMotion,podState,progressText,recentContacts,providerLabel,recordIndex,runtimeState,safeThreadUrl,snapshotFresh,validateSnapshot} from './model.js';
+import {POLL_MS,REQUEST_TIMEOUT_MS,LIVE_CONTACT_MS,liveOpacity,PACKET_TRIP_S,HUB,placeAgents,pathEnd,arrowHead,podBounds,contactPath,contactSides,sharedSignatures,sharedBaseline,sharedChanges,acknowledgeShared,updateBadge,activityHint,agentOutputs,artifactURL,communicationBasis,communicationHistory,communicationKey,messageInMotion,podState,progressText,recentContacts,providerLabel,recordIndex,runtimeState,safeThreadUrl,snapshotFresh,validateSnapshot} from './model.js';
 
 const tones=['honey','teal','lavender','sage','blue','peach'];
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,9 +52,20 @@ function useSnapshot(api){
 }
 function Bee(){return <span className="bee" aria-hidden="true"><span className="bee-body"/></span>;}
 function Ports(){return ['Left','Right','Top','Bottom'].flatMap(side=>[<Handle key={'s'+side} id={'s'+side} type="source" position={Position[side]} isConnectable={false}/>,<Handle key={'t'+side} id={'t'+side} type="target" position={Position[side]} isConnectable={false}/>]);}
+function useOnScreen(){
+ const ref=useRef(null),[seen,setSeen]=useState({page:!document.hidden,view:false});
+ useEffect(()=>{
+  const page=()=>setSeen(prev=>({...prev,page:!document.hidden}));
+  document.addEventListener('visibilitychange',page);
+  const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(([entry])=>setSeen(prev=>({...prev,view:entry.isIntersecting}))):null;
+  if(observer&&ref.current)observer.observe(ref.current);else setSeen(prev=>({...prev,view:true}));
+  return()=>{document.removeEventListener('visibilitychange',page);observer?.disconnect();};
+ },[]);
+ return [ref,seen.page&&seen.view];
+}
 function AgentNode({data,selected}){
- const agent=data.value,state=data.available?runtimeState(agent):'unknown',hint=data.hint;
- return <div className={`bee-node ${data.tone}${selected?' selected':''}${state==='active'?' is-live':''}${data.message?' message-'+data.message:''}`} data-agent={agent.id} style={{'--bee-phase':data.phase+'s'}}>
+ const agent=data.value,state=data.available?runtimeState(agent):'unknown',hint=data.hint,[ref,onScreen]=useOnScreen();
+ return <div ref={ref} className={`bee-node ${data.tone}${selected?' selected':''}${state==='active'?' is-live':''}${state==='active'&&onScreen?' is-moving':''}${data.message?' message-'+data.message:''}`} data-agent={agent.id} style={{'--bee-phase':data.phase+'s'}}>
   <Ports/><div className="bee-header"><div className="avatar"><Bee/></div><div><div className="bee-name">{agent.name||agent.id}</div><div className="bee-id">{agent.id}</div></div></div>
   <div className={`bee-status ${state}`}><i aria-hidden="true"/>{state==='active'?'Runtime active':state==='idle'?'Runtime idle':state==='systemError'?'Runtime error':state==='ended'?'Session ended':'Runtime unknown'}</div>
   {data.message&&<span className="message-signal">{data.message==='out'?'Message out':'Message in'}</span>}<div className="activity-hint"><div className="hint-meta"><span>{hint.label}</span><time dateTime={hint.at||undefined}>{hint.at?time(hint.at):'Time unknown'}</time></div><div className="bee-task" title={hint.text}>{hint.text}</div>{hint.run_id&&<div className="bee-scope">{hint.run_id}{agent.reported?.state?' · '+label(agent.reported.state):''}</div>}</div>
@@ -63,7 +74,7 @@ function AgentNode({data,selected}){
 function ContactEdge(props){
  const [path,x,y]=contactPath(props),{event,age,pulse,fromName,toName}=props.data,reported=communicationBasis(event)==='reported';
  const moving=messageInMotion(event,age),color=reported?'var(--contact-reported)':'var(--contact-observed)',emphasis=props.selected||pulse;
- const opacity=1-.4*Math.min(1,Math.max(0,age)/COMMUNICATION_WINDOW_MS),end=pathEnd(path);
+ const opacity=liveOpacity(age),end=pathEnd(path);
  return <><g className={`contact ${reported?'reported':'observed'}${moving?' moving':''}`} data-from={event.from_agent_id} data-to={event.to_agent_id} style={{opacity}}>
   <BaseEdge path={path} interactionWidth={24} style={{stroke:color,strokeWidth:emphasis?2.5:1.7,strokeDasharray:reported?'5 6':undefined}}/>
   {end&&<path className="contact-arrow" d={arrowHead(end,emphasis?14:12,emphasis?8:7)} fill={color} data-tip-x={end.x} data-tip-y={end.y} pointerEvents="none"/>}
@@ -146,27 +157,27 @@ function AgentGraph({snapshot,scope,selected,onSelect,available,now,shared}){
  },[nodes,contacts,selected,flash]);
  const observerLabel=!available?'Communication observation paused':communicationObserver?.state==='available'?'Communication metadata available':communicationObserver?.state==='partial'?'Partial communication coverage':'Communication observation unavailable';
  return <section className="canvas-area" aria-label="Agent collaboration map">
-  <div className="canvas-top"><div className="live-label">Live collaboration <small>All agents · contacts from the last 90 seconds</small></div><div className="canvas-controls"><button onClick={()=>fit(reduced()?0:250)}>Center</button><button aria-label="Zoom out" onClick={()=>instance?.zoomOut({duration:reduced()?0:150})}>−</button><button aria-label="Zoom in" onClick={()=>instance?.zoomIn({duration:reduced()?0:150})}>+</button></div></div>
+  <div className="canvas-top"><div className="live-label">Live collaboration <small>All agents · messages from the last {LIVE_CONTACT_MS/1000} seconds</small></div><div className="canvas-controls"><button onClick={()=>fit(reduced()?0:250)}>Center</button><button aria-label="Zoom out" onClick={()=>instance?.zoomOut({duration:reduced()?0:150})}>−</button><button aria-label="Zoom in" onClick={()=>instance?.zoomIn({duration:reduced()?0:150})}>+</button></div></div>
   <div className="graph" onKeyDown={event=>{if(!['Enter',' '].includes(event.key)||event.target.closest('button'))return;const element=event.target.closest('.react-flow__node,.react-flow__edge');if(element){event.preventDefault();const edge=edges.find(item=>item.id===element.dataset.id);onSelect(edge?'communication:'+communicationKey(edge.data.event):element.dataset.id);}}}>
    <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange} onNodeClick={(_,node)=>{if(node.type==='agent')onSelect(node.id);}} onEdgeClick={(_,edge)=>onSelect('communication:'+communicationKey(edge.data.event))} onPaneClick={()=>onSelect(null)} onInit={setInstance} nodesConnectable={false} edgesReconnectable={false} deleteKeyCode={null} selectionKeyCode={null} zoomOnScroll={false} zoomOnDoubleClick={false} preventScrolling={false} minZoom={.12} maxZoom={1.8} colorMode="system" aria-label="Agents and recent communication"><HoneycombBackground/></ReactFlow>
    {!nodes.length&&<div className="graph-empty"><div className="avatar"><Bee/></div><h3>The pod is being set up</h3><p>Registered agents will appear here as the team takes shape.</p></div>}
    {nodes.length>0&&!edges.length&&<p className="contact-empty">{available&&communicationObserver?.state==='available'?'No recent contacts recorded':'No recent verified contacts to display'}</p>}
   </div>
-  <div className="graph-foot"><div className="key"><span><i className="line exchange"/>Local receipt</span><span><i className="line reported"/>Reported handoff</span></div><span>Arrows point from sender to recipient · a moving marker shows a message recorded in the last 8s · select a line to inspect</span></div>
-  <div className="communication-coverage">{observerLabel}<span>{countLabel(snapshot.agents.length,'agent')} · connections fade after 90s</span></div>
+  <div className="graph-foot"><div className="key"><span><i className="line exchange"/>Local receipt</span><span><i className="line reported"/>Reported handoff</span></div><span>Arrow points from sender to recipient · a dot travels for 8 s after a recorded message, then the line fades · select a line to inspect</span></div>
+  <div className="communication-coverage">{observerLabel}<span>{countLabel(snapshot.agents.length,'agent')}</span></div>
  </section>;
 }
 
 function Fields({values}){return <dl className="fields">{values.filter(([,value])=>value!==undefined&&value!==null&&value!=='').map(([name,value])=><div key={name}><dt>{name}</dt><dd>{typeof value==='object'?JSON.stringify(value):String(value)}</dd></div>)}</dl>;}
 function CommunicationInspector({snapshot,event,onClose,onSelect,now}){
  const agents=new Map(snapshot.agents.map(agent=>[agent.id,agent.name||agent.id]));
- const basis=communicationBasis(event),age=now-Date.parse(event.at),recent=age>=0&&age<90000;
+ const basis=communicationBasis(event),age=now-Date.parse(event.at),recent=age>=0&&age<LIVE_CONTACT_MS;
  const related=communicationHistory(snapshot).filter(item=>[event.from_agent_id,event.to_agent_id].includes(item.from_agent_id)&&[event.from_agent_id,event.to_agent_id].includes(item.to_agent_id)).slice(0,12);
  const heading=`${agents.get(event.from_agent_id)||event.from_agent_id} → ${agents.get(event.to_agent_id)||event.to_agent_id}`;
  return <aside className="inspector" aria-label="Selected record"><div className="inspector-head"><div><div className="eyebrow">Recorded contact</div><h3>{heading}</h3></div><button className="text-button" onClick={onClose}>Close</button></div>
   <p className="detail-copy">{basis==='observed'?'A message was recorded in local runtime history. This does not establish readback, understanding or agreement.':'An agent explicitly reported this handoff. Receipt, understanding and agreement are not verified.'}</p>
   <Fields values={[
-   ['Evidence',basis==='observed'?'Observed local receipt':'Reported handoff'],['Kind',label(event.kind)],['Timestamp',event.at],['Source',event.source],['Evidence basis',event.evidence_basis],['Run',event.run_id||'Not attributed to a run'],['Live window',age<0?'Future timestamp; excluded':recent?'Within the last 90 seconds':'Expired; retained as history'],['Event ID',event.id],
+   ['Evidence',basis==='observed'?'Observed local receipt':'Reported handoff'],['Kind',label(event.kind)],['Timestamp',event.at],['Source',event.source],['Evidence basis',event.evidence_basis],['Run',event.run_id||'Not attributed to a run'],['Live map',age<0?'Future timestamp; excluded':recent?`Shown for ${LIVE_CONTACT_MS/1000} s after the recorded time`:'No longer on the live map; retained as history'],['Event ID',event.id],
   ]}/>
   <div className="contact-history"><h4>Contacts between these agents</h4><p className="detail-copy">The map shows the latest direction. Earlier directions remain here.</p>{related.map(item=><button key={communicationKey(item)} aria-pressed={communicationKey(item)===communicationKey(event)} onClick={()=>onSelect('communication:'+communicationKey(item))}><span>{agents.get(item.from_agent_id)} → {agents.get(item.to_agent_id)}</span><small>{time(item.at)} · {communicationBasis(item)==='observed'?'Local receipt':'Reported handoff'}</small></button>)}</div>
  </aside>;

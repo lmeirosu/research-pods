@@ -4,9 +4,10 @@
 
 <p align="center">
   <a href="docs/assets/research-pods-collaboration.mp4">
-    <img src="docs/assets/research-pods-collaboration.gif" width="640" alt="Research collaborators work on separate questions, exchange findings and preserve shared evidence.">
+    <img src="docs/assets/research-pods-collaboration.gif" width="640" alt="The Research Pods dashboard during a real research run with six Claude Code sessions: the sessions exchange handoffs, register outputs and record a decision, which is then opened and inspected.">
   </a>
 </p>
+<p align="center"><em>30 seconds from a real six-session Claude Code run, three chronological excerpts at 3× speed.</em></p>
 
 *The hive is your project and a cluster of cells is one pod. The bees are your
 sessions: each works on its own part, helps a peer when asked, and saves what it

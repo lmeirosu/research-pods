@@ -11,6 +11,8 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),artifacts=proce
 await mkdir(artifacts,{recursive:true});
 let sharedExtra={decisions:[],artifacts:[],summary:null,shuffle:false},visualScale={},stage='setup',failed=false,stale=false,reads=0,historyReads=0,historyCursor=1,historyFailures=0,communications=[],agentLimit=3,extraCount=0,reversed=false;
 const native=(id,from,to,age=0)=>({id,at:new Date(Date.now()-age).toISOString(),from_agent_id:from,to_agent_id:to,kind:'message',source:'codex.local_collaboration',evidence_basis:'observed_local_message'});
+// Layout-only fixture: a contact kept at a fixed age so structural checks have a line; timing checks use real timestamps.
+const standing=(event,age)=>({...event,standing:age});
 const runtime=state=>({state,freshness:'fresh',source:'browser-test-fixture',observed_at:new Date().toISOString()});
 const order=list=>sharedExtra.shuffle?[...list].reverse():list;
 const snapshot=()=>({schema_version:1,revision:stage==='setup'?1:2,history_revision:historyCursor,generated_at:new Date(Date.now()-(stale?60000:0)).toISOString(),pod:{id:'qa-pod',name:'Browser contract test',question:'Can each run retain its own evidence?',framework_version:'test'},status:{state:stage==='setup'?'setup':'active',label:stage==='setup'?'Setting up':'Active · 2 agents'},observer:{state:'connected',source:'test'},
@@ -20,7 +22,7 @@ const snapshot=()=>({schema_version:1,revision:stage==='setup'?1:2,history_revis
  activities:stage==='setup'?[]:[{id:'a1',run_id:'r1',title:'Baseline analysis',kind:'analysis',state:'done',owner:'checker'},{id:'a2',run_id:'r2',title:'Target analysis',kind:'analysis',state:stage==='updated'?'done':'working',owner:'builder'},...(stage==='updated'?[{id:'a3',run_id:'r2',title:'Separate check',kind:'check',state:'done',owner:'checker'}]:[])],
  links:stage==='setup'?[]:[{id:'l1',run_id:'r1',source:'agent:checker',target:'activity:a1',kind:'assignment',label:'checked',updated_at:'2026-11-14T00:00:00Z'},{id:'l2',run_id:'r2',source:'agent:builder',target:'activity:a2',kind:'assignment',label:'runs',updated_at:'2026-11-14T00:00:00Z'}],
  artifacts:stage==='setup'?[]:order([{id:'f1',run_id:'r1',activity_id:'a1',path:'runs/r1/results.json',label:'Baseline result',state:'present',sha256:'abc',updated_at:'2026-11-14T00:00:00Z'},{id:'f2',run_id:'r2',activity_id:'a2',path:'runs/r2/results.json',label:'Target result',state:'present',sha256:'def',updated_at:'2026-11-14T00:00:00Z'},{id:'missing',run_id:'r2',activity_id:'a2',path:'runs/r2/report.md',label:'Missing report',state:'missing'},...sharedExtra.artifacts]),
- communications,communication_observer:{state:'available',source:'browser-test-fixture',diagnostics:[]},
+ communications:communications.map(({standing:age,...event})=>age===undefined?event:{...event,at:new Date(Date.now()-age).toISOString()}),communication_observer:{state:'available',source:'browser-test-fixture',diagnostics:[]},
  events:[{seq:historyCursor,at:new Date().toISOString(),kind:'setup',summary:historyCursor===1?'Observer started during setup.':'A new recorded finding.'}],issues:[]});
 const server=createServer(async(req,res)=>{
  try{
@@ -103,7 +105,7 @@ try{
  assert.equal(new URL(page.url()).hash,'');
  assert.equal(await page.locator('.bottom-disclosure[open]').count(),0);
  await page.screenshot({path:resolve(artifacts,'setup.png'),fullPage:true});
- communications=[native('initial','methods','builder',15000),{...native('handoff','builder','checker',20000),source:'pod.reported_handoff',evidence_basis:'reported_handoff'}];
+ communications=[standing(native('initial','methods','builder'),9000),standing({...native('handoff','builder','checker'),source:'pod.reported_handoff',evidence_basis:'reported_handoff'},9500)];
  agentLimit=1;stage='running';await page.locator('[data-agent="methods"]').waitFor({timeout:10000});
  await page.waitForTimeout(250);
  agentLimit=3;await page.locator('[data-agent="builder"]').waitFor({timeout:10000});
@@ -143,6 +145,20 @@ try{
  }
  assert.equal(await page.locator('animateMotion').count(),0);
  assert.equal(await page.locator('.bee-node.is-live').count(),2);
+ const beeMotion=()=>page.locator('.bee-node .avatar .bee').evaluateAll(bees=>Object.fromEntries(bees.map(bee=>[bee.closest('.bee-node').dataset.agent,getComputedStyle(bee).animationName+'/'+getComputedStyle(bee).animationPlayState])));
+ await page.waitForFunction(()=>document.querySelectorAll('.bee-node.is-moving').length===2,undefined,{timeout:3000});
+ assert.deepEqual(await beeMotion(),{methods:'bee-waggle/running',builder:'bee-waggle/running',checker:'none/running'},'Only fresh runtime-active bees waggle; an idle bee stays still');
+ assert(await page.locator('[data-agent=methods] .bee-status').evaluate(el=>getComputedStyle(el).borderColor!==getComputedStyle(document.querySelector('[data-agent=checker] .bee-status')).borderColor),'Runtime active has a static status cue');
+ const textInCard=()=>page.locator('[data-agent=methods]').evaluate(card=>{const c=card.getBoundingClientRect();return [...card.querySelectorAll('.bee-name,.bee-status,.bee-task,.react-flow__handle')].map(el=>{const r=el.getBoundingClientRect();return [(r.x-c.x)/c.width,(r.y-c.y)/c.width].map(v=>+v.toFixed(3));});});
+ const textBefore=await textInCard();
+ const pose=()=>page.locator('[data-agent=methods] .avatar .bee').evaluate(el=>getComputedStyle(el).transform);const poses=[await pose()];for(const wait of [300,300,300]){await page.waitForTimeout(wait);poses.push(await pose());}
+ assert(new Set(poses).size>=3,'The active bee visibly moves over time: '+JSON.stringify(poses));assert.deepEqual(await textInCard(),textBefore,'Card text, status and ports stay still within the card while the bee waggles');assert.equal(await page.locator('[data-agent=checker] .avatar .bee').evaluate(el=>getComputedStyle(el).transform),'matrix(1.1, 0, 0, 1.1, 0, 0)','An idle bee keeps its resting pose');
+ await page.locator('[data-agent=methods] .bee-task').hover();assert.equal((await beeMotion()).methods,'bee-waggle/paused','Hovering a card pauses its bee for reading');await page.mouse.move(2,2);
+ await page.setViewportSize({width:1060,height:300});await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+ await page.waitForFunction(()=>document.querySelectorAll('.bee-node.is-moving').length===0,undefined,{timeout:3000});
+ assert.equal(await page.locator('.bee-node.is-live').count(),2,'Offscreen cards keep their measured state but stop moving');
+ await page.setViewportSize({width:1060,height:1500});await page.evaluate(()=>window.scrollTo(0,0));
+ await page.waitForFunction(()=>document.querySelectorAll('.bee-node.is-moving').length===2,undefined,{timeout:3000});
  await page.locator('[data-agent=methods]').click();
  await page.getByLabel('Agent activity history').getByText('methods earlier assignment',{exact:true}).waitFor();
  assert.equal(await page.getByLabel('Agent activity history').getByText('builder earlier assignment',{exact:true}).count(),0);
@@ -156,7 +172,9 @@ try{
  const hiddenReads=reads,hiddenHistory=historyReads;
  await page.waitForTimeout(2300);
  assert.equal(reads,hiddenReads,'Hidden tabs must stop snapshot requests');assert.equal(historyReads,hiddenHistory);
+ assert.equal(await page.locator('.bee-node.is-moving').count(),0,'A hidden page runs no bee animation');
  await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
+ await page.waitForFunction(()=>document.querySelectorAll('.bee-node.is-moving').length===2,undefined,{timeout:3000});
  await page.waitForFunction(()=>document.querySelector('[aria-label="Pod status"]').textContent.includes('Active'),undefined,{timeout:1500});
  assert(reads>hiddenReads,'Returning to a tab must refresh immediately');
  await page.getByRole('button',{name:'Close',exact:true}).click();
@@ -245,8 +263,8 @@ try{
  await page.screenshot({path:resolve(artifacts,'mobile.png'),fullPage:true});
  await page.setViewportSize({width:1060,height:1500});
  // Explicit layout and accessibility fixtures, not real extra researchers.
- communications.push({...native('theme-reported','builder','checker',9000),source:'pod.reported_handoff',evidence_basis:'reported_handoff'},native('theme-observed','methods','builder',9000));
- await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===2,undefined,{timeout:8000});
+ communications.push(standing({...native('theme-reported','builder','checker'),source:'pod.reported_handoff',evidence_basis:'reported_handoff'},5500),standing(native('theme-observed','methods','builder'),5500));
+ await page.waitForFunction(()=>{const lines=[...document.querySelectorAll('.contact')];return lines.length===2&&lines.every(g=>g.style.opacity==='1');},undefined,{timeout:8000});
  for(const theme of ['light','dark']){
   await page.emulateMedia({colorScheme:theme});
   const lines=await page.locator('.contact').evaluateAll(groups=>{
@@ -270,6 +288,7 @@ try{
  await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
  assert.equal(await page.locator('.bee-node.is-live').first().evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
  assert.equal(await page.locator('.bee-node.is-live .avatar .bee').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+ assert.equal(await page.locator('.bee-node.is-live').first().evaluate(el=>getComputedStyle(el,'::after').opacity),'0.45','Reduced motion keeps a static active ring');
  communications.push(native('reduced-motion-contact','builder','methods'));
  await page.locator('[data-agent=builder].message-out').waitFor({timeout:10000});
  assert.equal(await page.locator('animateMotion').count(),0);
@@ -320,7 +339,7 @@ try{
  const readsBefore=reads;while(reads===readsBefore)await new Promise(r=>setTimeout(r,50));await page.waitForTimeout(150);
  const afterPoll=await naturalTravel(pair);naturallyMoving(afterPoll,'simultaneous contacts after a poll');
  for(const i of [0,1])assert(afterPoll[0].particles[i].tag===pairOnset[0].particles[i].tag&&afterPoll[0].particles[i].began===pairOnset[0].particles[i].began,'A normal poll must not restart a packet '+JSON.stringify({pairOnset,afterPoll}));
- await page.waitForFunction(()=>document.querySelectorAll('animateMotion').length===0,undefined,{timeout:10000});
+ await page.waitForFunction(()=>!document.querySelector('.message-particle[data-from="peer-0"]'),undefined,{timeout:10000});
  reversed=false;extraCount=0;agentLimit=3;await page.waitForFunction(()=>document.querySelectorAll('.bee-node').length===3,undefined,{timeout:10000});
  const resizeErrors=[],frame=view=>view.evaluate(()=>{
   const box=r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}),graph=document.querySelector('.graph').getBoundingClientRect();
@@ -430,16 +449,28 @@ try{
   assert.equal(await view.locator('.hub-tile.decisions').getAttribute('data-update'),'1','Recovery shows only the genuine change, not a replay');assert.equal((await pulses()).length,before+1);
   assert.deepEqual(viewErrors,[]);
  }finally{sharedExtra.shuffle=false;stale=false;await view.close();}
- communications=[native('nearly-expired','methods','builder',87000)];
- await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===1,undefined,{timeout:10000});
- await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===0,undefined,{timeout:7000});
+ await page.evaluate(()=>{window.__flashes=0;const node=document.querySelector('.react-flow__node[data-id="agent:checker"]');let on=false;window.__flashObserver=new MutationObserver(()=>{const out=!!node.querySelector('.message-out');if(out&&!on)window.__flashes++;on=out;});window.__flashObserver.observe(node,{attributes:true,subtree:true,attributeFilter:['class']});});
+ const liveAt=Date.now(),liveReads=reads;
+ communications=[native('live-cycle','checker','methods'),native('future','builder','methods',-60000),native('unknown-endpoint','builder','nobody'),{...native('unsupported','builder','checker'),evidence_basis:'assumed'}];
+ const lineOf=()=>page.evaluate(()=>{const g=document.querySelector('.contact[data-from="checker"][data-to="methods"]');return g?{opacity:+g.style.opacity,edges:document.querySelectorAll('.react-flow__edge').length,dots:document.querySelectorAll('.message-particle').length}:null;});
+ await page.locator('.contact[data-from="checker"][data-to="methods"]').waitFor({timeout:5000});
+ const fresh=await lineOf();assert.deepEqual(fresh,{opacity:1,edges:1,dots:1},'Only the attributable, supported, non-future message is live: '+JSON.stringify(fresh));
+ await page.locator('[data-section=history]>summary').click();
+ await page.getByLabel('Pod event history').getByText('Checker → Methods · local receipt').first().waitFor({timeout:5000});
+ await page.locator('[data-section=history]>summary').click();
+ while(Date.now()-liveAt<9800)await page.waitForTimeout(100);
+ const fading=await lineOf();assert(fading&&fading.opacity>0&&fading.opacity<1&&fading.dots===0,'After 8 s the dot stops and the line fades '+JSON.stringify(fading));
+ await page.waitForFunction(()=>!document.querySelector('.contact[data-from="checker"][data-to="methods"]'),undefined,{timeout:5000});
+ const gone=Date.now()-liveAt;assert(gone>=11500&&gone<=14500,'The line leaves the map about 12 s after its recorded time: '+gone);
+ assert(reads-liveReads>=4,'Polls continued with the same records while the line aged out');
+ assert.equal(await page.evaluate(()=>{window.__flashObserver.disconnect();return window.__flashes;}),1,'Repeated polls do not replay the message highlight');
+ const expiredReads=reads;while(reads===expiredReads)await new Promise(r=>setTimeout(r,50));await page.waitForTimeout(200);
+ assert.equal(await page.locator('.react-flow__edge').count(),0,'An expired message does not return on later polls');
  assert.match(await page.getByRole('status',{name:'Pod status'}).innerText(),/Active/);
- await page.locator('[data-section=history]>summary').click();
- await page.getByLabel('Pod event history').getByText('Methods → Builder · local receipt').first().waitFor({timeout:5000});
- await page.locator('[data-section=history]>summary').click();
  communications=[native('before-stale','methods','builder')];
  await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===1,undefined,{timeout:10000});
  stale=true;await page.getByRole('status',{name:'Pod status'}).filter({hasText:'Observation stale'}).waitFor({timeout:10000});
+ assert.equal(await page.locator('.bee-node.is-live,.bee-node.is-moving').count(),0,'Stale observations show no runtime activity');
  assert(await page.locator('.bee-status').evaluateAll(nodes=>nodes.every(node=>node.textContent.includes('unknown'))));
  assert.equal(await page.locator('.react-flow__edge').count(),0);
  assert.equal(await page.locator('animateMotion').count(),0);
@@ -448,9 +479,9 @@ try{
  assert(await page.locator('.bee-status').evaluateAll(nodes=>nodes.every(node=>node.textContent.includes('unknown'))));
  assert.equal(await page.locator('.react-flow__edge').count(),0);
  assert.equal(await page.locator('animateMotion').count(),0);
- assert.equal(await page.locator('.bee-node.is-live,.message-out,.message-in').count(),0);
+ assert.equal(await page.locator('.bee-node.is-live,.bee-node.is-moving,.message-out,.message-in').count(),0);
  assert.equal(await page.locator('.contact-arrow,.message-particle').count(),0);
  await page.screenshot({path:resolve(artifacts,'disconnected.png'),fullPage:true});
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert(reads>=3);
- console.log(JSON.stringify({passed:true,reads,historyReads,hiddenPollingChecked:true,directionalMotionChecked:true,resizeViewChecked:true,sharedUpdatesChecked:true,backgroundPageScrollChecked:true,visualScale,errors,externalRequests:external,scope:'Browser contract fixtures, not scientific or real-agent validation'}));
+ console.log(JSON.stringify({passed:true,reads,historyReads,hiddenPollingChecked:true,directionalMotionChecked:true,resizeViewChecked:true,sharedUpdatesChecked:true,liveContactLifetimeChecked:true,activeBeeMotionChecked:true,backgroundPageScrollChecked:true,visualScale,errors,externalRequests:external,scope:'Browser contract fixtures, not scientific or real-agent validation'}));
 }catch(error){console.error(error);console.error(JSON.stringify({reads,errors,warnings,contacts:communications.map(e=>({id:e.id,ageMs:Date.now()-Date.parse(e.at)})),edges:await page.locator('.react-flow__edge').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-id')))}));await page.screenshot({path:resolve(artifacts,'failure.png'),fullPage:true}).catch(()=>{});console.error(await page.locator('.graph').innerText().catch(()=>''));throw error;}finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
