@@ -114,6 +114,18 @@ evidence references; a legacy single run conclusion is not silently converted
 into an agreement. Shared cells use light tinted fills and clear accent rims in
 both themes, without icons, distinct from the muted pod cells.
 
+While the page is open, a decision, run summary or registered output that is
+added, or whose recorded content changes (an output's path, label, pin or health
+state), marks its cell with a small New/Updated badge and one brief rim pulse.
+Records present on load, identical or reordered polls, run-scope choices,
+progress and timestamps do not signal, and stale or disconnected observations add
+none until a current snapshot arrives. The badge counts the selected run's
+records (or all runs). Selecting the cell, by pointer or keyboard, acknowledges
+them; the panel lists the marked records first with their full text and
+evidence. Changes arriving while the panel is open are marked there and on the
+cell until it is selected again or closed. Reduced motion keeps the badge
+without the pulse. Signals are per page: they are not stored or shared.
+
 Fresh observed active state adds a gentle bee wiggle and card glow; new message
 metadata briefly highlights both endpoints. An idle recipient stays idle. Initial
 load and repeated polls do not replay contact highlights. Stale/disconnected

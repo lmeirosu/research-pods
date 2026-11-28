@@ -167,8 +167,8 @@
     {
       "path": "dashboard/README.md",
       "kind": "file",
-      "bytes": 7567,
-      "sha256": "3bafac88574bd84e9b6b5040a1b9c583ba1d0dcd82ceaee336abf092a4987526"
+      "bytes": 8413,
+      "sha256": "ec9a6997ec91fad23862054076a800c15caef9f48cbbcfbaaf232ccdcfd9939b"
     },
     {
       "path": "dashboard/build.mjs",
@@ -233,26 +233,26 @@
     {
       "path": "dashboard/src/SharedWork.jsx",
       "kind": "file",
-      "bytes": 5950,
-      "sha256": "53f87c802891808e4c56cb026dc6d25eb41c7bed475c16205e310b019a653b83"
+      "bytes": 6716,
+      "sha256": "4bd2fae5d9cbcf8d0e8ca52b11692b4cdf84b2cefbc64d18d3962d9c0b7a5855"
     },
     {
       "path": "dashboard/src/main.jsx",
       "kind": "file",
-      "bytes": 31944,
-      "sha256": "44f32f37a585702fefa1db182f63288d4df66500a159403cdd73fc50af91effb"
+      "bytes": 34998,
+      "sha256": "234e064d34df0428da381ed0ea93e211f80fdb02ea56781994f456734bb6bb0a"
     },
     {
       "path": "dashboard/src/map.css",
       "kind": "file",
-      "bytes": 6689,
-      "sha256": "d735bbd13216c6c5350367616302935b77f834206d74dc1e0403b97426f0c152"
+      "bytes": 7316,
+      "sha256": "b9822c3abb81620a3a9d47d0ce28746b0b6a70e342c8187855688ad7a54b23f7"
     },
     {
       "path": "dashboard/src/model.js",
       "kind": "file",
-      "bytes": 14451,
-      "sha256": "862d27c02675a78da4fe0ec40c9679ebe6deaa22399422e9da6f8c8fcac77b70"
+      "bytes": 16146,
+      "sha256": "33200a1a6d521d302b45c1ac1e5568513adc0129e9a2ffdccd28878aea81fcd3"
     },
     {
       "path": "dashboard/src/polling.js",
@@ -269,8 +269,8 @@
     {
       "path": "dashboard/tests/browser-check.mjs",
       "kind": "file",
-      "bytes": 44838,
-      "sha256": "89153ad4711a24360873064cf5a49207e2e55d8d068fa3ff7b43acd8251f8ddd"
+      "bytes": 51503,
+      "sha256": "0e4d6cc5c938bb99cf7475b3423b2afd3ca2b09795abfff82160273970b45b66"
     },
     {
       "path": "dashboard/tests/live-browser-check.mjs",
@@ -281,8 +281,8 @@
     {
       "path": "dashboard/tests/model.test.mjs",
       "kind": "file",
-      "bytes": 13813,
-      "sha256": "e993b21b529ff0ed98c7999edc7b4008040da16d716093e83a2ce40dfd3c77db"
+      "bytes": 17750,
+      "sha256": "90d7f13367f1421ad16ee48b869de59c724456b3321bd9749d3860b8cd4925dd"
     },
     {
       "path": "dashboard/tests/polling.test.mjs",
@@ -341,8 +341,8 @@
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 31730,
-      "sha256": "531835eb4212f94e9ebd1bc91b0518f65394a7897a449fe3d176f5f1bd74180c"
+      "bytes": 32497,
+      "sha256": "5607104347b18cd8856fc5f8d9b23fe5354f9d9c89e83f8a664b8767f475a9c2"
     },
     {
       "path": "docs/getting-started.md",
@@ -1145,14 +1145,14 @@
     {
       "path": "src/research_pods/web/assets/assets/app.css",
       "kind": "file",
-      "bytes": 42402,
-      "sha256": "2e39bb7054a892069cad9265776b03a749e64a20d73f002ab2d7eae5087d5cfc"
+      "bytes": 43021,
+      "sha256": "395b44b818f16f700015476e0b659da7f2f74a0a3cab51737500d7db7120c4e5"
     },
     {
       "path": "src/research_pods/web/assets/assets/app.js",
       "kind": "file",
-      "bytes": 474558,
-      "sha256": "cfc5efdb3d7e3e53bb7796a209c59426c37051c71fc2e5cc3bf773704ab63ad1"
+      "bytes": 478076,
+      "sha256": "f07726de92f316f42310699eaec9c9a58b3ae67fa04bb0c7e95060f672ecf5ea"
     },
     {
       "path": "src/research_pods/web/assets/index.html",
@@ -1589,8 +1589,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 41639,
-      "sha256": "22341387094dc7719056f94a5f23a4936967ff767076726fa81696ef99d79a61"
+      "bytes": 42571,
+      "sha256": "c9dad7d671c576a9fefcaf15979d216828a32e050c04ef4f2f732c1a75f918a3"
     },
     {
       "path": "verification/formal.mjs",
