@@ -107,7 +107,7 @@ Codex and/or Claude Code. There is no package-index release.
 
 ```sh
 PODS_WORK="$HOME/research-pods-work"
-PODS_VERSION="0.2.0"
+PODS_VERSION="0.2.1"
 PODS_SRC="$PODS_WORK/src/research-pods-$PODS_VERSION"
 PODS_ENV="$PODS_WORK/environments/pods-$PODS_VERSION"
 PODS="$PODS_ENV/bin/research-pods"
@@ -118,7 +118,7 @@ python3 -m venv "$PODS_ENV"
 "$PODS" --version
 ```
 
-Expect `research-pods 0.2.0`. A supplied wheel installs the same way.
+Expect `research-pods 0.2.1`. A supplied wheel installs the same way.
 
 **2. Add the plugin to your host.** One plugin carries the same `research-pod`
 skill to both hosts:
@@ -268,7 +268,7 @@ viewer.
 
 ## Contributing, security and licence
 
-Research Pods 0.2.0 is a private beta; repository access is required. Read
+Research Pods 0.2.1 is a private beta; repository access is required. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) and [development](docs/development.md) before a
 change, and [SECURITY.md](SECURITY.md) to report a vulnerability. Keep launch
 links, private logs and research data out of issues. The bee artwork is original

@@ -91,10 +91,10 @@ can rebuild and compare it with `python tools/plugin_bundle.py verify ARCHIVE`.
 ```sh
 PLUGINS_DIR="$PODS_WORK/agent-plugins"
 mkdir "$PLUGINS_DIR"
-unzip -q "$PODS_WORK/downloads/research-pods-agent-plugins-0.2.0.zip" -d "$PLUGINS_DIR"
-claude plugin marketplace add "$PLUGINS_DIR/research-pods-agent-plugins-0.2.0"
+unzip -q "$PODS_WORK/downloads/research-pods-agent-plugins-0.2.1.zip" -d "$PLUGINS_DIR"
+claude plugin marketplace add "$PLUGINS_DIR/research-pods-agent-plugins-0.2.1"
 claude plugin install research-pods@research-pods
-codex plugin marketplace add "$PLUGINS_DIR/research-pods-agent-plugins-0.2.0"
+codex plugin marketplace add "$PLUGINS_DIR/research-pods-agent-plugins-0.2.1"
 codex plugin add research-pods@research-pods
 ```
 

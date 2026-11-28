@@ -1,6 +1,6 @@
 # Select the Research Pods runtime
 
-Runtime version: `0.2.0`
+Runtime version: `0.2.1`
 
 This skill and its plugins contain guidance and, for Claude Code only, the opt-in
 observation hook [below](#register-and-observe-a-session). Installing a plugin
@@ -17,7 +17,7 @@ source checkout of the version above; plugin and runtime are released together.
    `command -v research-pods`. Use the candidate that reports the version below;
    ask only when several candidates fit or the project's choice is unclear.
 2. Run `/absolute/workspace/environments/pods/bin/research-pods --version`. It
-   must print `research-pods 0.2.0`, the release of this skill.
+   must print `research-pods 0.2.1`, the release of this skill.
 3. Record the checked path in `POD.md` and use it for every command in the pod.
    Shell variables do not persist between agent tool calls, so write the absolute
    path each time. Do not substitute `python -m research_pods`, a checkout's

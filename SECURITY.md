@@ -17,7 +17,7 @@ is done, do not assume the reporting routes below have changed.
 
 | Version | Supported |
 | --- | --- |
-| `main` and the current development version (`VERSION`, now 0.2.0) | Yes. Fixes are made on `main`. |
+| `main` and the current development version (`VERSION`, now 0.2.1) | Yes. Fixes are made on `main`. |
 | Earlier versions and prereleases | No. Upgrade to the current version; no backports are promised. |
 
 Check your installed version with `research-pods --version`.

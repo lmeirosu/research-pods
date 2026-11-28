@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -102,25 +102,25 @@
       "path": "PYPI.md",
       "kind": "file",
       "bytes": 2561,
-      "sha256": "3bc0e9ed595610f001926b388ea479b716dbfa42e0439996f23d819828dd3d1d"
+      "sha256": "26e33d5a73a454cad7864f1857c367a2f9108968a48c1778c6ddf60da1c01ce5"
     },
     {
       "path": "README.md",
       "kind": "file",
       "bytes": 15524,
-      "sha256": "0850b092a560b7084944ef979d29df690cc4bb31320f6085322e4666108a0a05"
+      "sha256": "fbd1748064c615cbfbba7eb153175edb2b4b134e611e41abeea5e30b02cd8de7"
     },
     {
       "path": "SECURITY.md",
       "kind": "file",
       "bytes": 6204,
-      "sha256": "d093346fbac23aa5f99ec1e55f644a420a764109ec8c2227663182e43c986956"
+      "sha256": "817f1e7ce1ee85bde01b0a668286cb4c27a3128d5445391c476b0a870dfa7fc1"
     },
     {
       "path": "VERSION",
       "kind": "file",
       "bytes": 6,
-      "sha256": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9"
+      "sha256": "71015c979ccb0fc8a0be7ca0ae83046ab045cdc2c8faa09fb2f0f7e440f9b4a6"
     },
     {
       "path": "adrs/0001-product-boundary.md",
@@ -198,13 +198,13 @@
       "path": "dashboard/package-lock.json",
       "kind": "file",
       "bytes": 25302,
-      "sha256": "d1267b04ea3204b91554782561406112a207f7f79249ef08c56b5d6c3e0f1a57"
+      "sha256": "b228906e57606bbb96c4c21d1fd492fcbe4e868ac5a6f5c21097c711a9e2b391"
     },
     {
       "path": "dashboard/package.json",
       "kind": "file",
       "bytes": 469,
-      "sha256": "f7b4947104808a0a099a607980b0170dbb86e7b146896affc5f0053e577dbd11"
+      "sha256": "744e85dbf7378f2fe9250a3c788d6476cdb65a45765e8d38678ce05065b8e111"
     },
     {
       "path": "dashboard/src/Audits.jsx",
@@ -360,7 +360,7 @@
       "path": "docs/getting-started.md",
       "kind": "file",
       "bytes": 5965,
-      "sha256": "b1500b88dcb44231b441faaefacd47158a4447b84fea989fd2d4527b8b7cc17f"
+      "sha256": "051a731b497d062325558f7f7769fb9e0fc8b1c1ea3833f06ebfc25cf9e9a96b"
     },
     {
       "path": "docs/harness.md",
@@ -408,13 +408,13 @@
       "path": "docs/troubleshooting.md",
       "kind": "file",
       "bytes": 7126,
-      "sha256": "bba504640a9b90bc0f27afff5352259245aa0edcd66fa9367c64b2e095ce7e8d"
+      "sha256": "626e86a0f57e32634cd54e75f8e17d164744da26e1e70e4eed550ef39535f4d5"
     },
     {
       "path": "docs/user-guide.md",
       "kind": "file",
       "bytes": 26790,
-      "sha256": "de40b3f28c3ecc627f97879edd1a195090dc8857bbfa327573401d9953a1ab34"
+      "sha256": "e9fbc6661994063761f0eb7a72d0a642743a0fae3dfb22addbf8a84071541f84"
     },
     {
       "path": "environments/quality/requirements.txt",
@@ -828,13 +828,13 @@
       "path": "plugins/research-pods/.claude-plugin/plugin.json",
       "kind": "file",
       "bytes": 551,
-      "sha256": "8f6c5f03be4774ad1b1b1065e8532e14a0906321d250c75a0baa8b78824f1a57"
+      "sha256": "5e43e0b81feba061b5cd0e8ede03d4e4eb21fbf88217801a0425d429341567b4"
     },
     {
       "path": "plugins/research-pods/.codex-plugin/plugin.json",
       "kind": "file",
       "bytes": 1362,
-      "sha256": "e3f981467f98e87de3c98f4c9f30d2d64acebca1426288e89c4c578431c86f06"
+      "sha256": "a2e3f0f9ac85937c56f317c5c248bf4c09c968be8311936e18fe526f43aad891"
     },
     {
       "path": "plugins/research-pods/LICENSE",
@@ -870,7 +870,7 @@
       "path": "plugins/research-pods/skills/research-pod/references/runtime.md",
       "kind": "file",
       "bytes": 7242,
-      "sha256": "56fd7efd831c1852943097166a7431ed6326628a406dbefeb1d2cc496c4d9303"
+      "sha256": "bb7232ffda55ab12ba7f72addea87830789ea5418f196476f958954236b2e42d"
     },
     {
       "path": "pyproject.toml",
@@ -1092,7 +1092,7 @@
       "path": "src/research_pods/resources/VERSION",
       "kind": "file",
       "bytes": 6,
-      "sha256": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9"
+      "sha256": "71015c979ccb0fc8a0be7ca0ae83046ab045cdc2c8faa09fb2f0f7e440f9b4a6"
     },
     {
       "path": "src/research_pods/resources/templates/CHECKPOINT.json",

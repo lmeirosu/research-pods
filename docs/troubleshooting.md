@@ -9,7 +9,7 @@ a receipt, manifest or `pod.json`, stop and ask instead.
 
 **`research-pods: command not found`, or the wrong version answers.**
 Check: `"$PODS" --version` and `command -v research-pods`. Expected:
-`research-pods 0.2.0`.
+`research-pods 0.2.1`.
 Next: always call the absolute executable you installed, and record it in
 `POD.md`. An agent may find a different `research-pods` on its `PATH`, or a
 rejected `--version` from an older release. If the path is missing, the
