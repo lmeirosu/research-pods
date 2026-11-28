@@ -221,3 +221,32 @@ export function contactSides(a,b,others=[],size=CARD){
  const facing=r=>Object.keys(SIDES).reduce((pick,name)=>{const p=point(r,name),score=(w.x-p.x)*SIDES[name][2]+(w.y-p.y)*SIDES[name][3];return score>pick.score?{name,score}:pick;},{score:-Infinity}).name;
  return {from:facing(A),to:facing(B)};
 }
+export function sharedSignatures(snapshot){
+ const all=sharedWork(snapshot,'all'),entries=[
+  ...all.decisions.map(d=>['decisions:'+d.id,{category:'decisions',run_id:d.run_id,fingerprint:JSON.stringify([d.title,d.summary,[...d.agreed_by].sort(),[...d.evidence_ids].sort()])}]),
+  ...all.results.map(run=>['results:'+run.id,{category:'results',run_id:run.id,fingerprint:JSON.stringify([run.summary])}]),
+  ...all.outputs.map(file=>['outputs:'+file.id,{category:'outputs',run_id:file.run_id,fingerprint:JSON.stringify([file.path,file.label,file.state,file.registered_sha256??null])}]),
+ ];
+ return new Map(entries);
+}
+export function sharedChanges(baseline,current){
+ const changes=new Map();
+ for(const [key,entry] of current){
+  const seen=baseline.get(key);
+  if(seen!==entry.fingerprint)changes.set(key,{...entry,status:seen===undefined?'new':'updated'});
+ }
+ return changes;
+}
+const inScope=(entry,scope)=>scope==='all'||entry.run_id===scope;
+export function acknowledgeShared(baseline,current,category,scope){
+ const next=new Map(baseline);
+ for(const [key,entry] of current)if(entry.category===category&&inScope(entry,scope))next.set(key,entry.fingerprint);
+ return next;
+}
+export function updateBadge(changes,category,scope){
+ const items=[...changes.values()].filter(c=>c.category===category&&inScope(c,scope)),fresh=items.filter(c=>c.status==='new').length;
+ if(!items.length)return null;
+ const label=items.length===1?(fresh?'New':'Updated'):fresh===items.length?`${items.length} new`:fresh?`${items.length} changes`:`${items.length} updated`;
+ return {count:items.length,label};
+}
+export const sharedBaseline=current=>new Map([...current].map(([key,entry])=>[key,entry.fingerprint]));

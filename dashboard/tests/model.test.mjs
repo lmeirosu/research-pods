@@ -149,3 +149,35 @@ test('arrowheads sit on the recipient end and point along the recorded direction
  const s=at(lower,around.from),t=at(upper,around.to),[d]=contactPath({sourceX:s.x,sourceY:s.y,targetX:t.x,targetY:t.y,sourcePosition:around.from.toLowerCase(),targetPosition:around.to.toLowerCase()});
  assert(curve(d).every(p=>!inside(p,between)),'a clear route is preferred over passing under another card '+JSON.stringify(around));
 });
+
+test('shared-work signals come from record identity and content, not counts, order or scope',async()=>{
+ const {sharedSignatures,sharedBaseline,sharedChanges,acknowledgeShared,updateBadge}=await import('../src/model.js');
+ const decision=(id,run_id='r2')=>({id,run_id,title:'T '+id,summary:'S '+id,agreed_by:['a','b'],evidence_ids:['f2'],updated_at:'2026-11-28T00:00:00Z'});
+ const base={agents:[{id:'a'},{id:'b'}],runs:[{id:'r1',summary:'Baseline only',state:'complete',updated_at:'x'},{id:'r2',summary:'Target under review',state:'running',progress:{completed:1,total:8}}],
+  decisions:[decision('d1')],artifacts:[{id:'f1',run_id:'r1',path:'r1.json',state:'present',registered_sha256:'aa',sha256:'aa'},{id:'f2',run_id:'r2',path:'r2.json',state:'present',registered_sha256:'bb',sha256:'bb'}],activities:[],communications:[]};
+ const baseline=sharedBaseline(sharedSignatures(base)),changes=next=>sharedChanges(baseline,sharedSignatures(next));
+ assert.equal(changes(base).size,0,'first load and identical polls signal nothing');
+ const shuffled={...base,runs:[...base.runs].reverse(),artifacts:[...base.artifacts].reverse(),decisions:[{...base.decisions[0],agreed_by:['b','a']}]};
+ assert.equal(changes(shuffled).size,0,'reordering records signals nothing');
+ const noise={...base,runs:base.runs.map(r=>({...r,updated_at:'later',progress:{completed:5,total:8}})),artifacts:base.artifacts.map(f=>({...f,sha256:'growing',verified_at:'later'}))};
+ assert.equal(changes(noise).size,0,'timestamps, progress and observed draft hashes are not shared-record changes');
+ assert.equal(changes({...base,runs:[...base.runs,{id:'r3',state:'complete'}]}).size,0,'a completed run without a summary is not a result');
+ assert.equal(changes({...base,decisions:[...base.decisions,{...decision('pending'),agreed_by:[]}]}).size,0,'an unagreed decision is not shown or signaled');
+ const added={...base,decisions:[...base.decisions,decision('d2')]};
+ assert.deepEqual([...changes(added)].map(([k,c])=>[k,c.status]),[['decisions:d2','new']]);
+ const edited={...added,runs:[base.runs[0],{...base.runs[1],summary:'Target result revised'}],artifacts:[base.artifacts[0],{...base.artifacts[1],state:'changed'}]};
+ const all=changes(edited);
+ assert.deepEqual([...all].map(([k,c])=>[k,c.status]).sort(),[['decisions:d2','new'],['outputs:f2','updated'],['results:r2','updated']],'same-count content changes are updates');
+ assert.deepEqual(updateBadge(all,'decisions','r2'),{count:1,label:'New'});
+ assert.deepEqual(updateBadge(all,'results','all'),{count:1,label:'Updated'});
+ assert.equal(updateBadge(all,'decisions','r1'),null,'another run scope shows no signal for r2 records');
+ const many=changes({...edited,decisions:[...edited.decisions,decision('d3'),{...decision('d4','r1'),evidence_ids:['f1']}]});
+ assert.equal(updateBadge(many,'decisions','all').label,'3 new');assert.equal(updateBadge(many,'decisions','r2').label,'2 new');
+ const acked=acknowledgeShared(baseline,sharedSignatures(edited),'decisions','r1');
+ assert.equal(sharedChanges(acked,sharedSignatures(edited)).size,3,'acknowledging another scope leaves r2 signals');
+ const seen=acknowledgeShared(baseline,sharedSignatures(edited),'decisions','r2'),left=sharedChanges(seen,sharedSignatures(edited));
+ assert.deepEqual([...left.keys()].sort(),['outputs:f2','results:r2'],'acknowledging one category keeps the others');
+ assert.equal(updateBadge(sharedChanges(seen,sharedSignatures({...edited,decisions:[...edited.decisions,decision('d5')]})),'decisions','all').label,'New','a later addition signals again');
+ const mixed=sharedChanges(acknowledgeShared(acknowledgeShared(seen,sharedSignatures(edited),'results','all'),sharedSignatures(edited),'outputs','all'),sharedSignatures({...edited,artifacts:[...edited.artifacts.map(f=>f.id==='f1'?{...f,label:'Renamed'}:f),{id:'f3',run_id:'r2',path:'new.md',state:'planned'}]}));
+ assert.equal(updateBadge(mixed,'outputs','all').label,'2 changes');
+});

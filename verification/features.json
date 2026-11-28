@@ -332,6 +332,27 @@
       "limit": "Named agreement and evidence references do not establish correctness or scientific consensus."
     },
     {
+      "id": "shared-updates",
+      "name": "Signaled shared-record updates",
+      "reach": "While the dashboard is open, a newly added or changed decision, run summary or registered output marks its Decisions, Results or Outputs cell with a small New/Updated badge and one brief pulse; select the cell to inspect the marked records first.",
+      "sources": [
+        "dashboard/src/model.js",
+        "dashboard/src/SharedWork.jsx",
+        "dashboard/src/main.jsx"
+      ],
+      "evidence": [
+        {
+          "check": "frontend",
+          "path": "dashboard/tests/model.test.mjs"
+        },
+        {
+          "check": "browser",
+          "path": "dashboard/tests/browser-check.mjs"
+        }
+      ],
+      "limit": "Signals compare record content seen by this open page since it loaded; they are not stored, shared between viewers or replayed after a reload, and a signal is not acceptance or agreement."
+    },
+    {
       "id": "outputs",
       "name": "Per-run results and outputs",
       "reach": "Select Results or Outputs; inspect or download a registered file.",

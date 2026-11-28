@@ -9,16 +9,17 @@ const modulePath=process.env.PLAYWRIGHT_MODULE||'playwright';
 const {chromium}=await import(modulePath);
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),artifacts=process.env.DASHBOARD_QA_DIR||resolve(root,'qa');
 await mkdir(artifacts,{recursive:true});
-let visualScale={},stage='setup',failed=false,stale=false,reads=0,historyReads=0,historyCursor=1,historyFailures=0,communications=[],agentLimit=3,extraCount=0,reversed=false;
+let sharedExtra={decisions:[],artifacts:[],summary:null,shuffle:false},visualScale={},stage='setup',failed=false,stale=false,reads=0,historyReads=0,historyCursor=1,historyFailures=0,communications=[],agentLimit=3,extraCount=0,reversed=false;
 const native=(id,from,to,age=0)=>({id,at:new Date(Date.now()-age).toISOString(),from_agent_id:from,to_agent_id:to,kind:'message',source:'codex.local_collaboration',evidence_basis:'observed_local_message'});
 const runtime=state=>({state,freshness:'fresh',source:'browser-test-fixture',observed_at:new Date().toISOString()});
+const order=list=>sharedExtra.shuffle?[...list].reverse():list;
 const snapshot=()=>({schema_version:1,revision:stage==='setup'?1:2,history_revision:historyCursor,generated_at:new Date(Date.now()-(stale?60000:0)).toISOString(),pod:{id:'qa-pod',name:'Browser contract test',question:'Can each run retain its own evidence?',framework_version:'test'},status:{state:stage==='setup'?'setup':'active',label:stage==='setup'?'Setting up':'Active · 2 agents'},observer:{state:'connected',source:'test'},
  agents:stage==='setup'?[]:[{id:'methods',name:'Methods',role:'Question and measurement',runtime:runtime('active'),reported:{state:'working',assignment:'Reviewing the measurement',run_id:'r2',activity_id:'a2'}},{id:'builder',name:'Builder',runtime:runtime('active'),reported:{state:'working',assignment:'Running the second experiment',run_id:'r2',activity_id:'a2'}},{id:'checker',name:'Checker',runtime:runtime('idle'),reported:{state:'done',assignment:'Baseline checks saved',run_id:'r1',activity_id:'a1'}},...Array.from({length:extraCount},(_,i)=>({id:'peer-'+i,name:'Researcher '+(i+1),runtime:runtime('idle'),reported:{assignment:'Separate supporting check'}}))].slice(0,agentLimit).reduce((list,agent)=>reversed?[agent,...list]:[...list,agent],[]),
- runs:stage==='setup'?[]:[{id:'r1',title:'Baseline',goal:'Establish the original baseline',state:'complete',summary:'Baseline result, with a limited scope.',decision:'Continue with the target contrast.'},{id:'r2',title:'Target experiment',goal:'Measure the target contrast separately',state:stage==='updated'?'complete':'running',summary:'Target result remains under review.',progress:{completed:stage==='updated'?8:3,total:8}}],
- decisions:stage==='setup'?[]:[{id:'d1',run_id:'r2',title:'Use the separate contrast',summary:'Keep target evidence separate.',agreed_by:['methods','builder'],evidence_ids:['f2']},{id:'d2',run_id:'r2',title:'Require a separate check',summary:'Check the target before acceptance.',agreed_by:['methods','checker'],evidence_ids:['f2']}],
+ runs:stage==='setup'?[]:order([{id:'r1',title:'Baseline',goal:'Establish the original baseline',state:'complete',summary:'Baseline result, with a limited scope.',decision:'Continue with the target contrast.'},{id:'r2',title:'Target experiment',goal:'Measure the target contrast separately',state:stage==='updated'?'complete':'running',summary:sharedExtra.summary||'Target result remains under review.',progress:{completed:stage==='updated'?8:3,total:8}}]),
+ decisions:stage==='setup'?[]:order([{id:'d1',run_id:'r2',title:'Use the separate contrast',summary:'Keep target evidence separate.',agreed_by:['methods','builder'],evidence_ids:['f2']},{id:'d2',run_id:'r2',title:'Require a separate check',summary:'Check the target before acceptance.',agreed_by:['methods','checker'],evidence_ids:['f2']},...sharedExtra.decisions]),
  activities:stage==='setup'?[]:[{id:'a1',run_id:'r1',title:'Baseline analysis',kind:'analysis',state:'done',owner:'checker'},{id:'a2',run_id:'r2',title:'Target analysis',kind:'analysis',state:stage==='updated'?'done':'working',owner:'builder'},...(stage==='updated'?[{id:'a3',run_id:'r2',title:'Separate check',kind:'check',state:'done',owner:'checker'}]:[])],
  links:stage==='setup'?[]:[{id:'l1',run_id:'r1',source:'agent:checker',target:'activity:a1',kind:'assignment',label:'checked',updated_at:'2026-11-14T00:00:00Z'},{id:'l2',run_id:'r2',source:'agent:builder',target:'activity:a2',kind:'assignment',label:'runs',updated_at:'2026-11-14T00:00:00Z'}],
- artifacts:stage==='setup'?[]:[{id:'f1',run_id:'r1',activity_id:'a1',path:'runs/r1/results.json',label:'Baseline result',state:'present',sha256:'abc',updated_at:'2026-11-14T00:00:00Z'},{id:'f2',run_id:'r2',activity_id:'a2',path:'runs/r2/results.json',label:'Target result',state:'present',sha256:'def',updated_at:'2026-11-14T00:00:00Z'},{id:'missing',run_id:'r2',activity_id:'a2',path:'runs/r2/report.md',label:'Missing report',state:'missing'}],
+ artifacts:stage==='setup'?[]:order([{id:'f1',run_id:'r1',activity_id:'a1',path:'runs/r1/results.json',label:'Baseline result',state:'present',sha256:'abc',updated_at:'2026-11-14T00:00:00Z'},{id:'f2',run_id:'r2',activity_id:'a2',path:'runs/r2/results.json',label:'Target result',state:'present',sha256:'def',updated_at:'2026-11-14T00:00:00Z'},{id:'missing',run_id:'r2',activity_id:'a2',path:'runs/r2/report.md',label:'Missing report',state:'missing'},...sharedExtra.artifacts]),
  communications,communication_observer:{state:'available',source:'browser-test-fixture',diagnostics:[]},
  events:[{seq:historyCursor,at:new Date().toISOString(),kind:'setup',summary:historyCursor===1?'Observer started during setup.':'A new recorded finding.'}],issues:[]});
 const server=createServer(async(req,res)=>{
@@ -380,6 +381,55 @@ try{
   await settle('1440px after Center restores fitting',{width:1440,height:1000});
   assert.deepEqual(resizeErrors,[]);
  }finally{await resize.close();}
+ const view=await browser.newPage({viewport:{width:1060,height:1500}}),viewErrors=[];view.on('pageerror',error=>viewErrors.push(error.message));
+ try{
+  const polls=async n=>{const start=reads;while(reads<start+n)await new Promise(r=>setTimeout(r,50));await view.waitForTimeout(250);};
+  const badges=()=>view.locator('.hub-update').allInnerTexts(),badge=cell=>view.locator(`.hub-tile.${cell} .hub-update`);
+  const pulses=()=>view.evaluate(()=>window.__pulses.slice());
+  const runBar=view.getByRole('navigation',{name:'Runs in this pod'}),panel=view.getByRole('complementary',{name:'Selected record'});
+  await view.goto(origin+'/#token=contract-token');await view.locator('.hub-tile.decisions').waitFor({timeout:10000});
+  await view.evaluate(()=>{window.__pulses=[];const live=new Set();new MutationObserver(()=>{for(const tile of document.querySelectorAll('.hub-tile')){const cell=tile.classList[3];if(tile.classList.contains('signal')){if(!live.has(cell)){live.add(cell);window.__pulses.push(cell);}}else live.delete(cell);}}).observe(document.querySelector('.react-flow__nodes'),{attributes:true,attributeFilter:['class'],subtree:true});});
+  await polls(2);assert.deepEqual(await badges(),[],'Existing records must not be signaled on first load or identical polls');
+  sharedExtra.shuffle=true;await polls(2);assert.deepEqual(await badges(),[],'Reordered records must not be signaled');
+  await runBar.getByRole('button',{name:/r2/}).click();await polls(1);assert.deepEqual(await badges(),[],'Choosing a scope must not create signals');
+  sharedExtra.decisions.push({id:'d3',run_id:'r2',title:'Report the bounded contrast',summary:'Report only the target contrast with its interval.',agreed_by:['methods','checker'],evidence_ids:['f2'],created_at:new Date().toISOString()});
+  await badge('decisions').filter({hasText:'New'}).waitFor({timeout:6000});
+  assert.equal(await view.locator('.hub-tile.decisions').getAttribute('data-update'),'1');assert.match(await view.locator('.hub-tile.decisions').getAttribute('title'),/New/);
+  await polls(2);assert.deepEqual(await pulses(),['decisions'],'One bounded pulse per real addition; identical polls do not replay it');
+  sharedExtra.summary='Target result revised after the separate check.';
+  await badge('results').filter({hasText:'Updated'}).waitFor({timeout:6000});
+  assert.deepEqual((await badges()).sort(),['New','Updated'],'Multiple categories keep separate signals');assert.equal(await badge('outputs').count(),0);
+  await runBar.getByRole('button',{name:/r1/}).click();await polls(1);assert.deepEqual(await badges(),[],'Another run scope shows no signal for r2 records');
+  await runBar.getByRole('button',{name:/All runs/}).click();await badge('decisions').waitFor({timeout:3000});assert.deepEqual((await badges()).sort(),['New','Updated']);
+  assert.deepEqual(await pulses(),['decisions','results'],'Scope switches do not fabricate pulses');
+  await view.locator('.hub-tile.decisions').focus();await view.keyboard.press('Enter');
+  const first=panel.locator('.shared-record').first();
+  assert.equal(await first.getAttribute('data-update'),'new');assert.match(await first.innerText(),/New[\s\S]*Report the bounded contrast[\s\S]*Report only the target contrast with its interval[\s\S]*Methods, Checker[\s\S]*Target result/);
+  assert.equal(await badge('decisions').count(),0,'Opening the cell acknowledges what it shows');assert.equal(await badge('results').count(),1);
+  const focused=await view.evaluate(()=>document.activeElement?.dataset.cell);
+  sharedExtra.decisions.push({id:'d4',run_id:'r2',title:'Hold the population claim',summary:'Hold any population claim until a second sample.',agreed_by:['builder'],evidence_ids:['f2']});
+  await panel.locator('.shared-record[data-update="new"]').nth(1).waitFor({timeout:6000});
+  assert.match(await panel.innerText(),/Hold the population claim/);assert.equal(await badge('decisions').innerText(),'New','A change while the panel is open stays apparent');
+  assert.equal(await view.evaluate(()=>document.activeElement?.dataset.cell),focused,'Updates must not move focus');assert.match(await panel.innerText(),/Decisions/);
+  await panel.getByRole('button',{name:'Close',exact:true}).click();assert.equal(await badge('decisions').count(),0,'Closing acknowledges the records that were shown');
+  await view.locator('.hub-tile.results').click();
+  const result=panel.locator('.shared-record[data-update="updated"]');assert.match(await result.innerText(),/Updated[\s\S]*Target result revised after the separate check/);
+  assert.equal(await panel.locator('.shared-record').first().getAttribute('data-update'),'updated','Changed records are listed first');
+  await panel.getByRole('button',{name:'Close',exact:true}).click();assert.deepEqual(await badges(),[]);
+  await view.emulateMedia({reducedMotion:'reduce'});
+  sharedExtra.artifacts.push({id:'f4',run_id:'r2',activity_id:'a2',path:'runs/r2/interval.md',label:'Interval note',state:'present',sha256:'ghi'});
+  await badge('outputs').filter({hasText:'New'}).waitFor({timeout:6000});
+  assert.equal(await view.locator('.hub-tile.outputs polygon').evaluate(el=>getComputedStyle(el).animationName),'none','Reduced motion keeps only the static badge');
+  await view.locator('.canvas-area').screenshot({path:resolve(artifacts,'shared-update-badge.png')});
+  await view.locator('.hub-tile.outputs').click();assert.match(await panel.locator('.shared-record').first().innerText(),/New[\s\S]*Interval note/);
+  await panel.getByRole('button',{name:'Close',exact:true}).click();await view.emulateMedia({reducedMotion:'no-preference'});
+  const before=(await pulses()).length;stale=true;await view.getByRole('status',{name:'Pod status'}).filter({hasText:'Observation stale'}).waitFor({timeout:10000});
+  sharedExtra.decisions.push({id:'d5',run_id:'r2',title:'Recorded while stale',summary:'Only shown once observation is current.',agreed_by:['methods'],evidence_ids:['f2']});
+  await polls(2);assert.equal(await badge('decisions').count(),0,'A stale observation adds no signals');
+  stale=false;await badge('decisions').filter({hasText:'New'}).waitFor({timeout:6000});
+  assert.equal(await view.locator('.hub-tile.decisions').getAttribute('data-update'),'1','Recovery shows only the genuine change, not a replay');assert.equal((await pulses()).length,before+1);
+  assert.deepEqual(viewErrors,[]);
+ }finally{sharedExtra.shuffle=false;stale=false;await view.close();}
  communications=[native('nearly-expired','methods','builder',87000)];
  await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===1,undefined,{timeout:10000});
  await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===0,undefined,{timeout:7000});
@@ -402,5 +452,5 @@ try{
  assert.equal(await page.locator('.contact-arrow,.message-particle').count(),0);
  await page.screenshot({path:resolve(artifacts,'disconnected.png'),fullPage:true});
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert(reads>=3);
- console.log(JSON.stringify({passed:true,reads,historyReads,hiddenPollingChecked:true,directionalMotionChecked:true,resizeViewChecked:true,backgroundPageScrollChecked:true,visualScale,errors,externalRequests:external,scope:'Browser contract fixtures, not scientific or real-agent validation'}));
+ console.log(JSON.stringify({passed:true,reads,historyReads,hiddenPollingChecked:true,directionalMotionChecked:true,resizeViewChecked:true,sharedUpdatesChecked:true,backgroundPageScrollChecked:true,visualScale,errors,externalRequests:external,scope:'Browser contract fixtures, not scientific or real-agent validation'}));
 }catch(error){console.error(error);console.error(JSON.stringify({reads,errors,warnings,contacts:communications.map(e=>({id:e.id,ageMs:Date.now()-Date.parse(e.at)})),edges:await page.locator('.react-flow__edge').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-id')))}));await page.screenshot({path:resolve(artifacts,'failure.png'),fullPage:true}).catch(()=>{});console.error(await page.locator('.graph').innerText().catch(()=>''));throw error;}finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
