@@ -191,15 +191,12 @@ decisions, results and outputs. In this recording of a real run, six sessions jo
 one by one, two cards are dragged outward and the pod grows, and a saved decision
 is opened:
 
-<p align="center">
-  <a href="assets/research-pods-dashboard.mp4">
-    <img src="assets/research-pods-dashboard.jpg" width="640" alt="The Research Pods viewer with six session cards around the shared-work cells; the pod boundary has grown around cards dragged outward.">
-  </a>
-</p>
+https://github.com/user-attachments/assets/7d87dfef-a28f-43d9-999d-7a5173697544
 
-*Select the picture to open the recording (MP4, 30 seconds, no sound; three parts
-in order, sped up about five times; the pointer was drawn for the recording). In a
-local copy, [the player page](assets/research-pods-dashboard.html) plays it with
+*Play the 30-second recording above (no sound; three parts in order, sped up about
+five times; the pointer was drawn for the recording). Offline or in a local copy,
+open [the MP4](assets/research-pods-dashboard.mp4) or
+[the player page](assets/research-pods-dashboard.html), which plays it with
 controls.*
 
 ### What this did and did not establish

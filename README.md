@@ -95,15 +95,11 @@ research run with six Claude Code sessions:
 - a saved decision is marked New and opened to see who agreed and on what
   evidence.
 
-<p align="center">
-  <a href="docs/assets/research-pods-dashboard.mp4">
-    <img src="docs/assets/research-pods-dashboard.jpg" width="640" alt="The Research Pods viewer with six session cards around the shared-work cells; the pod boundary has grown around cards dragged outward.">
-  </a>
-</p>
+https://github.com/user-attachments/assets/7d87dfef-a28f-43d9-999d-7a5173697544
 
-*Select the picture to open the recording (MP4, 30 seconds, no sound). It shows
-three parts of the run in order, sped up about five times. The pointer was drawn
-for the recording and follows the real mouse.*
+*Play the 30-second recording above (no sound). It shows three parts of the run in
+order, sped up about five times. The pointer was drawn for the recording and
+follows the real mouse.*
 
 ## What you can do with a pod
 
