@@ -11,5 +11,9 @@
   "repository": "https://github.com/lmeirosu/research-pods",
   "license": "MIT",
   "keywords": ["research", "measurement", "evidence", "task-harness"],
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://github.com/lmeirosu/research-pods/blob/main/docs/getting-started.md#use-the-agent-plugins",
+  "supportUrl": "https://github.com/lmeirosu/research-pods/issues",
+  "privacyPolicyUrl": "https://github.com/lmeirosu/research-pods/blob/main/docs/privacy.md",
   "hooks": "./hooks/claude-hooks.json"
 }

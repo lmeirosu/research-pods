@@ -31,7 +31,7 @@ const guides = [_][]const u8{
     "docs/architecture.md", "docs/development.md", "docs/getting-started.md", "docs/harness.md",
     "docs/observer.md",     "docs/practice.md",    "docs/records.md",         "docs/science.md",
     "docs/feature-map.md",  "docs/index.md",       "docs/user-guide.md",      "docs/troubleshooting.md",
-    "docs/team-memory.md",
+    "docs/team-memory.md",  "docs/publishing.md",  "docs/privacy.md",
 };
 /// The reviewed brand artwork, the dashboard recording and their record; any other asset is unreviewed.
 const brand_assets = [_][]const u8{
@@ -72,6 +72,8 @@ const agent_surfaces = [_][]const u8{
     "plugins/research-pods/.claude-plugin/plugin.json",
     "plugins/research-pods/.codex-plugin/plugin.json",
     "plugins/research-pods/LICENSE",
+    "plugins/research-pods/README.md",
+    "plugins/research-pods/assets/icon.png",
     "plugins/research-pods/hooks/claude-hooks.json",
     "plugins/research-pods/hooks/claude-observe.sh",
     "plugins/research-pods/skills/research-pod/SKILL.md",

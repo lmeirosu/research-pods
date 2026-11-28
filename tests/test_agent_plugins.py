@@ -325,6 +325,143 @@ class PortableSkill(unittest.TestCase):
                     self.assertTrue(any(expected in fault for fault in found), found)
 
 
+class DirectoryUpload(unittest.TestCase):
+    def test_upload_is_reproducible_codex_only_and_the_marketplace_keeps_claude_hooks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            first = bundle.build_directory(base / "one")
+            second = bundle.build_directory(base / "two")
+            self.assertEqual(first["sha256"], second["sha256"], "upload is not reproducible")
+            archive = base / "one" / first["archive"]
+            self.assertEqual(bundle.verify_directory(archive)["status"], "passed")
+            with zipfile.ZipFile(archive) as upload:
+                names = sorted(upload.namelist())
+            plugin = ROOT / bundle.PLUGIN
+            expected = sorted(
+                p.relative_to(plugin).as_posix()
+                for p in plugin.rglob("*")
+                if p.is_file()
+                and not p.relative_to(plugin).as_posix().startswith(bundle.CLAUDE_ONLY)
+            )
+            self.assertEqual(names, expected)
+            self.assertIn(".codex-plugin/plugin.json", names)
+            self.assertIn(bundle.ICON, names)
+            self.assertFalse([n for n in names if n.startswith(("hooks/", ".claude-plugin/"))])
+            for name in names:
+                with zipfile.ZipFile(archive) as upload:
+                    self.assertEqual(upload.read(name), (plugin / name).read_bytes())
+            market = bundle.build(base / "market")
+            paths = [item["path"] for item in market["files"]]
+            for kept in (bundle.HOOK_FILE, bundle.WRAPPER, ".claude-plugin/plugin.json"):
+                self.assertIn(f"{bundle.PLUGIN}/{kept}", paths)
+
+    def test_altered_wrapped_or_claude_bearing_upload_is_refused(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            archive = base / "good" / bundle.build_directory(base / "good")["archive"]
+
+            def hooks(info, data):
+                yield info, data
+                if info.filename == "LICENSE":
+                    yield "hooks/claude-hooks.json", b"{}"
+
+            def wrapped(info, data):
+                info.filename = "research-pods/" + info.filename
+                yield info, data
+
+            def edited(info, data):
+                yield info, data.replace(b"Desktop only", b"Works anywhere")
+
+            for label, change in {"hooks": hooks, "wrapped": wrapped, "edited": edited}.items():
+                with self.subTest(label):
+                    variant = base / f"{label}.zip"
+                    rewrite(archive, variant, change)
+                    with patch.object(bundle, "restore", side_effect=AssertionError("extracted")):
+                        result = bundle.verify_directory(variant)
+                    self.assertEqual((result["status"], result["restored"]), ("failed", False))
+        codex = json.loads((ROOT / bundle.MANIFESTS[1]).read_text())
+        listed = ["LICENSE", "README.md", bundle.ICON, "skills/research-pod/SKILL.md"]
+        self.assertEqual(bundle.upload_problems([*listed, ".codex-plugin/plugin.json"], codex), [])
+        faults = bundle.upload_problems([*listed, "hooks/claude-hooks.json", ".mcp.json"], codex)
+        for expected in (
+            ".codex-plugin/plugin.json: required",
+            "hooks/claude-hooks.json: not accepted",
+            ".mcp.json: not accepted",
+        ):
+            self.assertTrue(any(expected in fault for fault in faults), faults)
+
+    def test_listing_omissions_limits_and_icon_faults_are_named(self):
+        claude, codex = bundle.MANIFESTS
+
+        def json_edit(name, change):
+            def apply(root):
+                value = json.loads((root / name).read_text())
+                change(value)
+                (root / name).write_text(json.dumps(value))
+
+            return apply
+
+        def interface(change):
+            return json_edit(codex, lambda v: change(v["interface"]))
+
+        def icon(width, height, size=0):
+            header = b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR"
+            data = header + width.to_bytes(4, "big") + height.to_bytes(4, "big")
+            return lambda root: (root / bundle.PLUGIN / bundle.ICON).write_bytes(
+                data + b"\0" * size
+            )
+
+        cases = {
+            "interface.shortDescription must be text of at most 30": interface(
+                lambda i: i.update(shortDescription="Measurement-first research pods")
+            ),
+            "interface.privacyPolicyURL must be a credential-free https": interface(
+                lambda i: i.update(privacyPolicyURL="http://example.com/privacy")
+            ),
+            "interface.supportURL must be a credential-free https": interface(
+                lambda i: i.update(supportURL="https://user:secret@example.com/support")
+            ),
+            "supportUrl differs from Codex interface.supportURL": json_edit(
+                claude, lambda v: v.update(supportUrl="https://example.com/elsewhere")
+            ),
+            "interface.logo must be ./assets/icon.png": interface(
+                lambda i: i.update(logo="../outside.png")
+            ),
+            "interface.composerIcon is missing": interface(lambda i: i.pop("composerIcon")),
+            "interface.brandColor is unreviewed": interface(
+                lambda i: i.update(brandColor="#10A37F")
+            ),
+            "interface.defaultPrompt needs 1-3 unique": interface(
+                lambda i: i.update(defaultPrompt=["a", "b", "c", "d"])
+            ),
+            "requires_local_executor must be true": json_edit(
+                codex, lambda v: v.pop("requires_local_executor")
+            ),
+            "icon is not a reviewed manifest field": json_edit(
+                codex, lambda v: v.update(icon="./assets/icon.png")
+            ),
+            "icon must be ./assets/icon.png": json_edit(claude, lambda v: v.pop("icon")),
+            "not square": icon(600, 400),
+            "outside 512-2048": icon(48, 48),
+            "exceeds": icon(600, 600, bundle.ICON_BYTES),
+            "is not a PNG": lambda root: (root / bundle.PLUGIN / bundle.ICON).write_bytes(b"GIF8"),
+            "README.md: needs at least 40 words": lambda root: (
+                root / bundle.PLUGIN / bundle.README
+            ).write_text("# Plugin\n\n```sh\n" + "word " * 80 + "\n```\nToo short.\n"),
+            "assets/extra.png: not a reviewed plugin file": lambda root: (
+                root / bundle.PLUGIN / "assets/extra.png"
+            ).write_bytes(b"x"),
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            self.assertEqual(bundle.problems(marketplace(Path(temporary) / "clean"), VERSION), [])
+            for number, (expected, change) in enumerate(cases.items()):
+                with self.subTest(expected):
+                    root = marketplace(Path(temporary) / str(number))
+                    change(root)
+                    found = bundle.problems(root, VERSION)
+                    self.assertTrue(any(expected in fault for fault in found), found)
+
+
 class RuntimeGuidance(unittest.TestCase):
     def test_runtime_reference_matches_the_real_command(self):
         reference = (SKILL / "references/runtime.md").read_text()
