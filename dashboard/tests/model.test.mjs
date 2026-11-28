@@ -181,3 +181,22 @@ test('shared-work signals come from record identity and content, not counts, ord
  const mixed=sharedChanges(acknowledgeShared(acknowledgeShared(seen,sharedSignatures(edited),'results','all'),sharedSignatures(edited),'outputs','all'),sharedSignatures({...edited,artifacts:[...edited.artifacts.map(f=>f.id==='f1'?{...f,label:'Renamed'}:f),{id:'f3',run_id:'r2',path:'new.md',state:'planned'}]}));
  assert.equal(updateBadge(mixed,'outputs','all').label,'2 changes');
 });
+
+test('the live map keeps a recorded message for 12 s: 8 s of motion, then a 4 s fade, then removal',async()=>{
+ const {recentContacts,liveOpacity,messageInMotion,LIVE_CONTACT_MS,MESSAGE_MOTION_MS}=await import('../src/model.js');
+ assert.equal(LIVE_CONTACT_MS,12000);assert.equal(MESSAGE_MOTION_MS,8000);
+ const now=Date.parse('2026-11-28T12:00:00Z'),event={id:'e',at:new Date(now).toISOString(),from_agent_id:'a',to_agent_id:'b',source:'pod.reported_handoff',evidence_basis:'reported_handoff'};
+ const snapshot={agents:[{id:'a'},{id:'b'}],communications:[event]};
+ for(const [age,shown,moving,opacity] of [[0,1,true,1],[7999,1,true,1],[8000,1,false,1],[10000,1,false,.5],[11999,1,false,.00025],[12000,0,false,0],[60000,0,false,0]]){
+  assert.equal(recentContacts(snapshot,now+age).length,shown,'shown at '+age);
+  assert.equal(messageInMotion(event,age),moving,'motion at '+age);
+  assert(Math.abs(liveOpacity(age)-opacity)<1e-9,'opacity at '+age);
+ }
+ assert.equal(recentContacts(snapshot,now-1).length,0,'a future timestamp is not live');
+ assert.equal(recentContacts(snapshot,now+1000,false).length,0,'unavailable observation shows no live line');
+ assert.equal(recentContacts({...snapshot,communications:[{...event,to_agent_id:'unknown'}]},now+1000).length,0);
+ const reverse={...event,id:'r',at:new Date(now+3000).toISOString(),from_agent_id:'b',to_agent_id:'a'};
+ const [pair]=recentContacts({...snapshot,communications:[event,reverse]},now+4000);
+ assert.deepEqual([pair.latest.from_agent_id,pair.latest.to_agent_id],['b','a'],'a real reverse message flips the live direction');
+ assert.equal(recentContacts({...snapshot,communications:[event,reverse]},now+14000)[0].latest.id,'r','an older message leaves first');
+});

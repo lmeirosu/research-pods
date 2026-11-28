@@ -200,10 +200,11 @@
     {
       "id": "freshness",
       "name": "Honest active, idle and unknown states",
-      "reach": "Read the pod indicator and agent runtime labels.",
+      "reach": "Read the pod indicator and agent runtime labels; a fresh runtime-active bee waggles gently on its visible card, while other and unverified states stay still.",
       "sources": [
         "src/research_pods/pod/registry.py",
         "dashboard/src/model.js",
+        "dashboard/src/main.jsx",
         "src/research_pods/observer/claude.py"
       ],
       "evidence": [
@@ -415,7 +416,7 @@
     {
       "id": "communication",
       "name": "Directional recent communication",
-      "reach": "Follow each line's arrowhead from sender to recipient; for 8 s after a recorded event a marker travels that way (static arrow under reduced motion). Click a line for its direction, evidence type and age.",
+      "reach": "Follow each line's arrowhead from sender to recipient; for 8 s after a recorded event a dot travels that way (static arrow under reduced motion), then the line fades and leaves the live map at 12 s. Click a line for its direction, evidence type and age; all messages stay in history.",
       "sources": [
         "dashboard/src/model.js",
         "dashboard/src/main.jsx"

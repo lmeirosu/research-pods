@@ -1,11 +1,15 @@
 export const POLL_MS=2000;
 export const REQUEST_TIMEOUT_MS=5000;
-export const COMMUNICATION_WINDOW_MS=90000;
 export const MESSAGE_MOTION_MS=8000;
+export const LIVE_CONTACT_MS=12000;
 export const PACKET_TRIP_S=1.1;
 
 export function messageInMotion(event,age){
  return communicationBasis(event)!=='unknown'&&Number.isFinite(age)&&age>=0&&age<MESSAGE_MOTION_MS;
+}
+export function liveOpacity(age){
+ if(!Number.isFinite(age)||age<0||age>=LIVE_CONTACT_MS)return 0;
+ return age<MESSAGE_MOTION_MS?1:(LIVE_CONTACT_MS-age)/(LIVE_CONTACT_MS-MESSAGE_MOTION_MS);
 }
 
 export function communicationBasis(event){
@@ -30,7 +34,7 @@ export function recentContacts(snapshot,now=Date.now(),available=true){
  const pairs=new Map();
  for(const event of communicationHistory(snapshot)){
   const age=now-Date.parse(event.at);
-  if(age<0||age>=COMMUNICATION_WINDOW_MS)continue;
+  if(age<0||age>=LIVE_CONTACT_MS)continue;
   const ids=[event.from_agent_id,event.to_agent_id].sort();
   const id=ids.map(encodeURIComponent).join('/');
   if(!pairs.has(id))pairs.set(id,{id,latest:event,events:[],age});

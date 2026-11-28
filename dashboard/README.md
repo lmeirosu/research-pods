@@ -90,8 +90,11 @@ Previous directions and sources remain available in the inspector; a selected
 line is labelled sender → recipient with its evidence type and age. For 8
 seconds after the source timestamp a marker travels the line from sender to
 recipient; it marks that recorded event, not continuous traffic. Reduced motion
-shows the static arrow without the marker. Lines fade slightly and disappear 90
-seconds after the source timestamp, independent of subsequent polls. A
+shows the static arrow without the marker. The map is live: after the marker
+stops, the line fades and leaves the map 12 seconds after the source timestamp,
+even when later polls return the same records, so lines appear and change only
+as messages are recorded. A real message in the other direction turns the arrow
+around while it is live. Every message stays in Event history and agent History. A
 genuinely new event may also outline the two cards briefly; opening the page or
 polling old events does not replay that outline. Future
 timestamps, unknown endpoints and unsupported evidence never create a live edge.
@@ -126,7 +129,12 @@ evidence. Changes arriving while the panel is open are marked there and on the
 cell until it is selected again or closed. Reduced motion keeps the badge
 without the pulse. Signals are per page: they are not stored or shared.
 
-Fresh observed active state adds a gentle bee wiggle and card glow; new message
+Fresh observed runtime activity is the only cause of bee motion: the bee inside
+the avatar lifts and waggles gently, the status chip takes the active colour and
+the card keeps a soft ring. Card text, status and ports stay still. The bee pauses
+while the card is hovered or focused, and stops when the card is off screen or
+the page is hidden; idle, ended, error, unknown, stale and disconnected agents do
+not move. It shows runtime activity, not thinking or progress. New message
 metadata briefly highlights both endpoints. An idle recipient stays idle. Initial
 load and repeated polls do not replay contact highlights. Stale/disconnected
 observations suppress live feedback. Reduced-motion users retain static state
