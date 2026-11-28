@@ -35,6 +35,8 @@ GUIDES = [
         "user-guide",
         "troubleshooting",
         "team-memory",
+        "publishing",
+        "privacy",
     )
 ]
 BRAND_ASSETS = [
@@ -92,6 +94,8 @@ REQUIRED = [
 PLUGIN_SURFACES = [
     ".agents/skills/research-pod",
     "plugins/research-pods/LICENSE",
+    "plugins/research-pods/README.md",
+    "plugins/research-pods/assets/icon.png",
     "plugins/research-pods/hooks/claude-hooks.json",
     "plugins/research-pods/hooks/claude-observe.sh",
     "plugins/research-pods/skills/research-pod/references/harness.md",
@@ -209,6 +213,9 @@ class CompiledLinter(unittest.TestCase):
             },
             "agent surface: plugins/research-pods/hooks/hooks.json": {
                 "files": [*REQUIRED, "plugins/research-pods/hooks/hooks.json"]
+            },
+            "agent surface: plugins/research-pods/assets/banner.png": {
+                "files": [*REQUIRED, "plugins/research-pods/assets/banner.png"]
             },
             "agent surface: plugins/research-pods/.mcp.json": {
                 "files": [*REQUIRED, "plugins/research-pods/.mcp.json"]

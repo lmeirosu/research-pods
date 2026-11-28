@@ -10,6 +10,7 @@ reference for what you are doing now.
 | Understand what a pod is and what it is not | [User guide §1](user-guide.md#1-how-a-pod-fits-your-research) |
 | Install the runtime | [User guide §2](user-guide.md#2-install) |
 | Install the skill in Claude Code or Codex | [Agent plugins](getting-started.md#use-the-agent-plugins) |
+| Know what Research Pods stores and sends | [Privacy](privacy.md) |
 | Try a first pod with a checked task | [Your first pod in ten minutes](user-guide.md#3-your-first-pod-in-ten-minutes) |
 | Brief sessions on my own question | [Start a real inquiry](user-guide.md#4-start-a-real-inquiry) |
 | Know what to ask sessions during the work | [What to ask during the work](user-guide.md#what-to-ask-during-the-work) |
@@ -32,6 +33,7 @@ reference for what you are doing now.
 | --- | --- |
 | Package owners and vocabulary | [Architecture](architecture.md) |
 | Local checks, verification and releases | [Development](development.md) |
+| Publish to PyPI and the plugin directories | [Publishing](publishing.md) |
 | Which checks cover which feature | [Feature map](feature-map.md) |
 | Decisions and their alternatives | [ADRs](../adrs/) |
 | Contribution and security process | [CONTRIBUTING](../CONTRIBUTING.md) · [SECURITY](../SECURITY.md) |

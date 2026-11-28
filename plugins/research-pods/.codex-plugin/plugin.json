@@ -11,17 +11,22 @@
   "license": "MIT",
   "keywords": ["research", "measurement", "evidence", "task-harness"],
   "skills": "./skills/",
+  "requires_local_executor": true,
   "interface": {
     "displayName": "Research Pods",
-    "shortDescription": "Measurement-first research coordination",
-    "longDescription": "Guides consequential research work: state the quantity and strongest rival, define checks before the next run, use pinned task harnesses and keep failures, peer responses and limits. Commands run through the separately installed research-pods runtime; the plugin installs no runtime or servers, and Codex loads no hooks from it.",
+    "shortDescription": "Measurement-first research",
+    "longDescription": "Guides consequential research work: state the quantity and strongest rival, define checks before the next run, use pinned task harnesses and keep failures, peer responses and limits. Desktop only: commands run through the separately installed research-pods runtime on your own computer, which keeps pod records in the folder you choose. The plugin installs no runtime or servers, has no hosted service or telemetry, and Codex loads no hooks from it.",
     "developerName": "Laurentiu Meirosu",
-    "category": "Research",
+    "category": "Developer Tools",
     "capabilities": ["Interactive", "Read", "Write"],
     "websiteURL": "https://github.com/lmeirosu/research-pods",
+    "supportURL": "https://github.com/lmeirosu/research-pods/issues",
+    "privacyPolicyURL": "https://github.com/lmeirosu/research-pods/blob/main/docs/privacy.md",
     "defaultPrompt": [
       "Set up a research pod for my question and check the installed runtime",
       "Define the measurement and a known-answer check before the next analysis run"
-    ]
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
   }
 }
