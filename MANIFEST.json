@@ -53,8 +53,8 @@
     {
       "path": ".github/dependabot.yml",
       "kind": "file",
-      "bytes": 680,
-      "sha256": "bfe16d8f0fc07b68252c537230211ed4fb7562a358d3095106ee6f28ccd1bea3"
+      "bytes": 799,
+      "sha256": "b4c975a83d6e7f3bd93600a978cce1d3e0d5da431335a79bce08f93f2c8c99c2"
     },
     {
       "path": ".github/workflows/verify.yml",
@@ -95,8 +95,8 @@
     {
       "path": "README.md",
       "kind": "file",
-      "bytes": 15690,
-      "sha256": "24891d3ec56f435f2b92be11da159f14a5e77d70ef426a0cf34c3ad24b0903df"
+      "bytes": 15524,
+      "sha256": "0850b092a560b7084944ef979d29df690cc4bb31320f6085322e4666108a0a05"
     },
     {
       "path": "SECURITY.md",
@@ -185,14 +185,14 @@
     {
       "path": "dashboard/package-lock.json",
       "kind": "file",
-      "bytes": 26179,
-      "sha256": "680162421a3b9372cf969a221a9766cffd3531c3fedc4dfd9140129405c35a98"
+      "bytes": 25302,
+      "sha256": "d1267b04ea3204b91554782561406112a207f7f79249ef08c56b5d6c3e0f1a57"
     },
     {
       "path": "dashboard/package.json",
       "kind": "file",
       "bytes": 469,
-      "sha256": "7b8a21b689e70c1341f287132f676b01e096af33a87eede05b0e66f416c3e3d1"
+      "sha256": "f7b4947104808a0a099a607980b0170dbb86e7b146896affc5f0053e577dbd11"
     },
     {
       "path": "dashboard/src/Audits.jsx",
@@ -408,7 +408,7 @@
       "path": "environments/quality/requirements.txt",
       "kind": "file",
       "bytes": 224,
-      "sha256": "08bf24b61d24c2291f76c3199e66262ac80aa548e0dc5a97a0d266dcd26ee032"
+      "sha256": "bb25142317eb58ba3cd4dd6aa12d4149ace6b744d2cca5632dc75af75d052346"
     },
     {
       "path": "environments/science/requirements.txt",
@@ -858,7 +858,7 @@
       "path": "pyproject.toml",
       "kind": "file",
       "bytes": 1642,
-      "sha256": "2173e3e281645de983269ccd8295f41d1e1fab25a052ca1a76ddb918d7e5aca1"
+      "sha256": "2064d6f6fd067d11009937aefd5b40b2cd32a0d571a40518454dda657a9a7549"
     },
     {
       "path": "src/research_pods/__init__.py",
@@ -1139,8 +1139,8 @@
     {
       "path": "src/research_pods/web/assets/THIRD-PARTY-LICENSES.txt",
       "kind": "file",
-      "bytes": 25672,
-      "sha256": "f849b012e84f9445d2b2dda5b8dd1a1b4a69111bd900c3071e20d4a3519d252d"
+      "bytes": 23428,
+      "sha256": "8443847e7c25cb0865f45eaacf1b94a01d4a55d16e26e26933f6500dc3ca81e6"
     },
     {
       "path": "src/research_pods/web/assets/assets/app.css",
@@ -1151,8 +1151,8 @@
     {
       "path": "src/research_pods/web/assets/assets/app.js",
       "kind": "file",
-      "bytes": 390548,
-      "sha256": "a821bbe5d05398e601e98d1d22049428563b5152ace7576374d4697add272a4f"
+      "bytes": 471050,
+      "sha256": "f2fc0703663b1ab78b283a33b7331710e2a68e8c6c328352b4474297e40b5870"
     },
     {
       "path": "src/research_pods/web/assets/index.html",

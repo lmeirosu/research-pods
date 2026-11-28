@@ -6,8 +6,6 @@
   <a href="docs/assets/research-pods-collaboration.mp4">
     <img src="docs/assets/research-pods-collaboration.gif" width="640" alt="Research collaborators work on separate questions, exchange findings and preserve shared evidence.">
   </a>
-  <br>
-  <sub><a href="docs/assets/research-pods-collaboration.mp4">Full-resolution video</a> · <a href="docs/assets/research-pods-poster.png">Still image</a></sub>
 </p>
 
 *The hive is your project and a cluster of cells is one pod. The bees are your
