@@ -1,7 +1,7 @@
 # Validated exact environment; optional scientific dependencies.
 cloudpickle==3.1.3
 joblib==1.6.0
-numpy==2.2.6
+numpy==2.5.5
 pandas==2.3.3
 python-dateutil==4.0.0
 pytz==2026.6
