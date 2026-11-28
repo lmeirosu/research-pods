@@ -53,3 +53,11 @@
 .bottom-disclosure>summary::-webkit-details-marker{display:none}.bottom-disclosure>summary::before{content:'▸';color:var(--muted);font-size:13px}.bottom-disclosure[open]>summary::before{transform:rotate(90deg)}
 .bottom-disclosure>summary strong{white-space:nowrap;font-weight:600}.bottom-disclosure>summary small{margin-left:auto;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%}
 @media(max-width:760px){.bottom-disclosure>summary{padding:13px 16px}.bottom-disclosure>summary small{max-width:45%}}
+.canvas-area{--contact-observed:var(--brown);--contact-reported:light-dark(#6a5390,#cdb9e6)}
+.contact-casing{stroke:var(--paper);stroke-opacity:.92}
+.contact-arrow{stroke:var(--paper);stroke-width:2.5;stroke-linejoin:round;paint-order:stroke}
+.message-particle .packet-body{stroke:var(--paper);stroke-width:3.5}
+.message-particle .packet-chevron{stroke:var(--paper);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.graph-foot .line{width:24px;border-top-width:3px}.graph-foot .line.exchange{border-color:var(--contact-observed)}.graph-foot .line.reported{border-color:var(--contact-reported)}
+.edge-label{max-width:340px;color:var(--text)}
+.edge-label{z-index:10}

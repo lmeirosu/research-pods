@@ -1,14 +1,14 @@
 import {Research} from './Research.jsx';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {ReactFlow,ReactFlowProvider,Handle,Position,BaseEdge,EdgeLabelRenderer,getBezierPath,applyNodeChanges,MarkerType,useStore,useUpdateNodeInternals} from '@xyflow/react';
+import {ReactFlow,ReactFlowProvider,Handle,Position,BaseEdge,EdgeLabelRenderer,applyNodeChanges,useStore,useUpdateNodeInternals} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import './style.css';
 import './map.css';
 import {History} from './History.jsx';
 import {startPolling} from './polling.js';
 import {HoneycombBackground,PodBoundary,WorkHub,WorkInspector} from './SharedWork.jsx';
-import {POLL_MS,REQUEST_TIMEOUT_MS,HUB,podLayout,podBounds,contactDetour,activityHint,agentOutputs,artifactURL,communicationBasis,communicationHistory,communicationKey,messageInMotion,podState,progressText,recentContacts,providerLabel,recordIndex,runtimeState,safeThreadUrl,snapshotFresh,validateSnapshot} from './model.js';
+import {POLL_MS,REQUEST_TIMEOUT_MS,COMMUNICATION_WINDOW_MS,PACKET_TRIP_S,HUB,placeAgents,pathEnd,arrowHead,podBounds,contactPath,contactSides,activityHint,agentOutputs,artifactURL,communicationBasis,communicationHistory,communicationKey,messageInMotion,podState,progressText,recentContacts,providerLabel,recordIndex,runtimeState,safeThreadUrl,snapshotFresh,validateSnapshot} from './model.js';
 
 const tones=['honey','teal','lavender','sage','blue','peach'];
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61,14 +61,19 @@ function AgentNode({data,selected}){
  </div>;
 }
 function ContactEdge(props){
- const [path,x,y]=contactDetour(props)||getBezierPath(props),{event,age,pulse}=props.data,reported=communicationBasis(event)==='reported';
- const color=reported?'var(--lavender)':'var(--brown)',opacity=Math.max(.2,1-age/110000);
- return <><BaseEdge path={path} markerEnd={props.markerEnd} interactionWidth={24} style={{stroke:pulse?'var(--honey)':color,strokeWidth:props.selected||pulse?2.5:1.7,opacity,strokeDasharray:reported?'5 6':undefined}}/>
- {(props.selected||pulse)&&<EdgeLabelRenderer><div className={`edge-label ${reported?'reported':'exchange'}`} style={{transform:`translate(-50%,-50%) translate(${x}px,${y}px)`}}>{reported?'Reported handoff':'Local receipt'} · {Math.floor(age/1000)}s ago</div></EdgeLabelRenderer>}
- {messageInMotion(event,age)&&!reduced()&&<g className="message-particle" key={communicationKey(event)} data-from={event.from_agent_id} data-to={event.to_agent_id} pointerEvents="none" aria-hidden="true">
-  <circle r="10" fill={reported?'var(--lavender)':'var(--honey)'} opacity=".2"/>
-  <circle r="5" fill={reported?'var(--paper)':'var(--honey)'} stroke={color} strokeWidth="2"/>
-  <animateMotion dur="1.1s" repeatCount="indefinite" path={path}/>
+ const [path,x,y]=contactPath(props),{event,age,pulse,fromName,toName}=props.data,reported=communicationBasis(event)==='reported';
+ const moving=messageInMotion(event,age),color=reported?'var(--contact-reported)':'var(--contact-observed)',width=props.selected||moving||pulse?5:3.5;
+ const opacity=1-.4*Math.min(1,Math.max(0,age)/COMMUNICATION_WINDOW_MS),end=pathEnd(path);
+ return <><g className={`contact ${reported?'reported':'observed'}${moving?' moving':''}`} data-from={event.from_agent_id} data-to={event.to_agent_id} style={{opacity}}>
+  <path className="contact-casing" d={path} fill="none" strokeWidth={width+5} pointerEvents="none"/>
+  <BaseEdge path={path} interactionWidth={28} style={{stroke:color,strokeWidth:width,strokeDasharray:reported?'11 8':undefined,strokeLinecap:'butt'}}/>
+  {end&&<path className="contact-arrow" d={arrowHead(end,width>4?30:26,width>4?15:13)} fill={color} data-tip-x={end.x} data-tip-y={end.y} pointerEvents="none"/>}
+ </g>
+ {(props.selected||pulse)&&<EdgeLabelRenderer><div className={`edge-label ${reported?'reported':'exchange'}`} style={{transform:`translate(-50%,-50%) translate(${x}px,${y}px)`}}>{fromName} → {toName} · {reported?'Reported handoff':'Local receipt'} · {Math.floor(age/1000)}s ago</div></EdgeLabelRenderer>}
+ {moving&&!reduced()&&<g className="message-particle" key={communicationKey(event)} data-from={event.from_agent_id} data-to={event.to_agent_id} pointerEvents="none" aria-hidden="true">
+  <circle r="15" fill={color} className="packet-body"/>
+  <path d="M -5,-7 L 4,0 L -5,7" fill="none" className="packet-chevron"/>
+  <animateMotion dur={`${PACKET_TRIP_S}s`} repeatCount="indefinite" rotate="auto" path={path}/>
  </g>}</>;
 }
 const nodeTypes={agent:AgentNode,pod:PodBoundary,hub:WorkHub},edgeTypes={contact:ContactEdge};
@@ -82,8 +87,8 @@ function AgentGraph({snapshot,scope,selected,onSelect,available,now}){
  const contacts=useMemo(()=>recentContacts(snapshot,now,available),[snapshot,now,available]);
  const communicationObserver=snapshot.communication_observer;
  useEffect(()=>{
-  const signature=JSON.stringify(snapshot.agents.map(a=>a.id));
-  if(roster.current!==signature){roster.current=signature;positions.current=podLayout(snapshot.agents.map(a=>'agent:'+a.id));}
+  const signature=JSON.stringify(snapshot.agents.map(a=>a.id).sort());
+  if(roster.current!==signature){roster.current=signature;positions.current=placeAgents(snapshot.agents.map(a=>'agent:'+a.id),positions.current);}
   const agents=snapshot.agents.map((agent,index)=>{
    const id='agent:'+agent.id;
    if(!colors.current.has(id))colors.current.set(id,tones[colors.current.size%tones.length]);
@@ -130,8 +135,9 @@ function AgentGraph({snapshot,scope,selected,onSelect,available,now}){
   return contacts.flatMap(contact=>{
    const event=contact.latest,source='agent:'+event.from_agent_id,target='agent:'+event.to_agent_id,a=byId.get(source),b=byId.get(target);
    if(!a||!b)return [];
-   const dx=b.position.x-a.position.x,dy=b.position.y-a.position.y,horizontal=Math.abs(dx)>Math.abs(dy),from=horizontal?(dx>=0?'Right':'Left'):(dy>=0?'Bottom':'Top'),to=horizontal?(dx>=0?'Left':'Right'):(dy>=0?'Top':'Bottom');
-   return [{id:contact.id,source,target,sourceHandle:'s'+from,targetHandle:'t'+to,type:'contact',selected:selected==='communication:'+communicationKey(event),ariaLabel:`Latest contact: ${a.data.value.name||event.from_agent_id} to ${b.data.value.name||event.to_agent_id}`,markerEnd:{type:MarkerType.ArrowClosed,width:12,height:12,color:communicationBasis(event)==='reported'?'var(--lavender)':'var(--brown)'},data:{event,age:contact.age,pulse:flash.has(communicationKey(event))}}];
+   const {from,to}=contactSides({...a.position,...a.measured},{...b.position,...b.measured},nodes.filter(node=>node.type==='agent'&&node!==a&&node!==b).map(node=>({...node.position,...node.measured})));
+   const fromName=a.data.value.name||event.from_agent_id,toName=b.data.value.name||event.to_agent_id;
+   return [{id:contact.id,source,target,sourceHandle:'s'+from,targetHandle:'t'+to,type:'contact',selected:selected==='communication:'+communicationKey(event),ariaLabel:`Latest contact: ${fromName} to ${toName}`,data:{event,age:contact.age,pulse:flash.has(communicationKey(event)),fromName,toName}}];
   });
  },[nodes,contacts,selected,flash]);
  const observerLabel=!available?'Communication observation paused':communicationObserver?.state==='available'?'Communication metadata available':communicationObserver?.state==='partial'?'Partial communication coverage':'Communication observation unavailable';
@@ -142,7 +148,7 @@ function AgentGraph({snapshot,scope,selected,onSelect,available,now}){
    {!nodes.length&&<div className="graph-empty"><div className="avatar"><Bee/></div><h3>The pod is being set up</h3><p>Registered agents will appear here as the team takes shape.</p></div>}
    {nodes.length>0&&!edges.length&&<p className="contact-empty">{available&&communicationObserver?.state==='available'?'No recent contacts recorded':'No recent verified contacts to display'}</p>}
   </div>
-  <div className="graph-foot"><div className="key"><span><i className="line exchange"/>Local receipt</span><span><i className="line reported"/>Reported handoff</span></div><span>Moving dots follow recent messages · select a line to inspect</span></div>
+  <div className="graph-foot"><div className="key"><span><i className="line exchange"/>Local receipt</span><span><i className="line reported"/>Reported handoff</span></div><span>Arrows point from sender to recipient · a moving marker shows a message recorded in the last 8s · select a line to inspect</span></div>
   <div className="communication-coverage">{observerLabel}<span>{countLabel(snapshot.agents.length,'agent')} · connections fade after 90s</span></div>
  </section>;
 }

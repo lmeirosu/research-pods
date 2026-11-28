@@ -9,11 +9,11 @@ const modulePath=process.env.PLAYWRIGHT_MODULE||'playwright';
 const {chromium}=await import(modulePath);
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),artifacts=process.env.DASHBOARD_QA_DIR||resolve(root,'qa');
 await mkdir(artifacts,{recursive:true});
-let stage='setup',failed=false,stale=false,reads=0,historyReads=0,historyCursor=1,historyFailures=0,communications=[],agentLimit=3,extraCount=0;
+let stage='setup',failed=false,stale=false,reads=0,historyReads=0,historyCursor=1,historyFailures=0,communications=[],agentLimit=3,extraCount=0,reversed=false;
 const native=(id,from,to,age=0)=>({id,at:new Date(Date.now()-age).toISOString(),from_agent_id:from,to_agent_id:to,kind:'message',source:'codex.local_collaboration',evidence_basis:'observed_local_message'});
 const runtime=state=>({state,freshness:'fresh',source:'browser-test-fixture',observed_at:new Date().toISOString()});
 const snapshot=()=>({schema_version:1,revision:stage==='setup'?1:2,history_revision:historyCursor,generated_at:new Date(Date.now()-(stale?60000:0)).toISOString(),pod:{id:'qa-pod',name:'Browser contract test',question:'Can each run retain its own evidence?',framework_version:'test'},status:{state:stage==='setup'?'setup':'active',label:stage==='setup'?'Setting up':'Active · 2 agents'},observer:{state:'connected',source:'test'},
- agents:stage==='setup'?[]:[{id:'methods',name:'Methods',role:'Question and measurement',runtime:runtime('active'),reported:{state:'working',assignment:'Reviewing the measurement',run_id:'r2',activity_id:'a2'}},{id:'builder',name:'Builder',runtime:runtime('active'),reported:{state:'working',assignment:'Running the second experiment',run_id:'r2',activity_id:'a2'}},{id:'checker',name:'Checker',runtime:runtime('idle'),reported:{state:'done',assignment:'Baseline checks saved',run_id:'r1',activity_id:'a1'}},...Array.from({length:extraCount},(_,i)=>({id:'peer-'+i,name:'Researcher '+(i+1),runtime:runtime('idle'),reported:{assignment:'Separate supporting check'}}))].slice(0,agentLimit),
+ agents:stage==='setup'?[]:[{id:'methods',name:'Methods',role:'Question and measurement',runtime:runtime('active'),reported:{state:'working',assignment:'Reviewing the measurement',run_id:'r2',activity_id:'a2'}},{id:'builder',name:'Builder',runtime:runtime('active'),reported:{state:'working',assignment:'Running the second experiment',run_id:'r2',activity_id:'a2'}},{id:'checker',name:'Checker',runtime:runtime('idle'),reported:{state:'done',assignment:'Baseline checks saved',run_id:'r1',activity_id:'a1'}},...Array.from({length:extraCount},(_,i)=>({id:'peer-'+i,name:'Researcher '+(i+1),runtime:runtime('idle'),reported:{assignment:'Separate supporting check'}}))].slice(0,agentLimit).reduce((list,agent)=>reversed?[agent,...list]:[...list,agent],[]),
  runs:stage==='setup'?[]:[{id:'r1',title:'Baseline',goal:'Establish the original baseline',state:'complete',summary:'Baseline result, with a limited scope.',decision:'Continue with the target contrast.'},{id:'r2',title:'Target experiment',goal:'Measure the target contrast separately',state:stage==='updated'?'complete':'running',summary:'Target result remains under review.',progress:{completed:stage==='updated'?8:3,total:8}}],
  decisions:stage==='setup'?[]:[{id:'d1',run_id:'r2',title:'Use the separate contrast',summary:'Keep target evidence separate.',agreed_by:['methods','builder'],evidence_ids:['f2']},{id:'d2',run_id:'r2',title:'Require a separate check',summary:'Check the target before acceptance.',agreed_by:['methods','checker'],evidence_ids:['f2']}],
  activities:stage==='setup'?[]:[{id:'a1',run_id:'r1',title:'Baseline analysis',kind:'analysis',state:'done',owner:'checker'},{id:'a2',run_id:'r2',title:'Target analysis',kind:'analysis',state:stage==='updated'?'done':'working',owner:'builder'},...(stage==='updated'?[{id:'a3',run_id:'r2',title:'Separate check',kind:'check',state:'done',owner:'checker'}]:[])],
@@ -41,6 +41,38 @@ const origin=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const page=await browser.newPage({viewport:{width:1060,height:1500}}),errors=[],external=[],warnings=[];
 page.on('console',message=>{if(['warning','error'].includes(message.type()))warnings.push(message.text());});
+const geometry=(from,to)=>page.evaluate(([from,to])=>{
+ const rect=id=>{const n=document.querySelector(`.react-flow__node[data-id="agent:${id}"]`),[x,y]=n.style.transform.match(/-?[\d.]+/g).map(Number);return {x,y,width:n.offsetWidth,height:n.offsetHeight};};
+ const gap=(p,r)=>Math.hypot(Math.max(r.x-p.x,0,p.x-r.x-r.width),Math.max(r.y-p.y,0,p.y-r.y-r.height)),mid=r=>({x:r.x+r.width/2,y:r.y+r.height/2}),far=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+ const contact=[...document.querySelectorAll('.react-flow__edge .contact')].find(g=>g.dataset.from===from&&g.dataset.to===to);
+ if(!contact)return null;
+ const arrow=contact.querySelector('.contact-arrow'),line=contact.querySelector('.react-flow__edge-path'),n=arrow.getAttribute('d').match(/-?[\d.]+/g).map(Number);
+ const tip={x:+arrow.dataset.tipX,y:+arrow.dataset.tipY},base={x:(n[2]+n[6])/2,y:(n[3]+n[7])/2},start=line.getPointAtLength(0),source=rect(from),target=rect(to);
+ const zoom=Number(document.querySelector('.react-flow__viewport').style.transform.match(/scale\(([\d.]+)/)[1]),box=arrow.getBoundingClientRect();
+ return {source,target,tipToTarget:gap(tip,target),tipToSource:gap(tip,source),startToSource:gap(start,source),startToTarget:gap(start,target),pointsInward:far(base,mid(target))>far(tip,mid(target)),
+  arrowPx:Math.max(box.width,box.height),strokePx:parseFloat(getComputedStyle(line).strokeWidth)*zoom,dashed:getComputedStyle(line).strokeDasharray!=='none',particles:document.querySelectorAll('.message-particle').length};
+},[from,to]);
+const directed=(g,label)=>{assert(g,label+': edge missing');assert(g.tipToTarget<3&&g.tipToSource>40&&g.startToSource<3&&g.startToTarget>40&&g.pointsInward,label+': arrow must run from sender to recipient '+JSON.stringify(g));};
+// Seek only the native SVG animation clock to verify geometric travel, not fake messages.
+const sampleTravel=particle=>particle.evaluate(group=>{
+ const motion=group.querySelector('animateMotion'),svg=motion.ownerSVGElement;
+ const path=group.closest('.react-flow__edge').querySelector('.react-flow__edge-path');
+ const start=motion.getStartTime(),length=path.getTotalLength(),duration=parseFloat(motion.getAttribute('dur'));
+ svg.pauseAnimations();
+ const sample=fraction=>{
+  svg.setCurrentTime(start+duration*fraction);
+  const point=new DOMPoint(0,0).matrixTransform(group.getCTM()).matrixTransform(path.getCTM().inverse());
+  const expected=path.getPointAtLength(length*fraction),box=group.getBoundingClientRect();
+  let progress=0,nearest=Infinity;for(let i=0;i<=400;i++){const p=path.getPointAtLength(length*i/400),d=Math.hypot(p.x-point.x,p.y-point.y);if(d<nearest){nearest=d;progress=i/400;}}
+  return {x:point.x,y:point.y,progress,error:Math.hypot(point.x-expected.x,point.y-expected.y),px:Math.min(box.width,box.height)};
+ };
+ const first=sample(.1),second=sample(.6);svg.unpauseAnimations();
+ return {first,second,duration,samePath:motion.getAttribute('path')===path.getAttribute('d')};
+});
+const approaches=(travel,g,label)=>{
+ assert(travel.samePath&&travel.first.error<3&&travel.second.error<3,label+JSON.stringify(travel));
+ assert(Math.hypot(travel.second.x-travel.first.x,travel.second.y-travel.first.y)>20,label+': packet must move between frames');
+ assert(travel.second.progress>travel.first.progress+.3,label+': packet must advance from the sender end toward the recipient end '+JSON.stringify({travel,g}));};
 page.on('pageerror',error=>errors.push(error.message));page.on('request',req=>{if(!req.url().startsWith(origin)&&!req.url().startsWith('blob:'))external.push(req.url());});
 try{
  await page.goto(origin+'/#token=contract-token');
@@ -138,29 +170,23 @@ try{
  assert.equal(await page.locator('[data-agent=methods].message-in').count(),1);
  const particle=page.locator('.message-particle[data-from="builder"][data-to="methods"]');
  assert.equal(await particle.count(),1);
- // Seek only the native SVG animation clock to verify geometric travel, not fake messages.
- const travel=await particle.evaluate(group=>{
-  const motion=group.querySelector('animateMotion'),svg=motion.ownerSVGElement;
-  const path=group.closest('.react-flow__edge').querySelector('.react-flow__edge-path');
-  const start=motion.getStartTime(),length=path.getTotalLength();
-  svg.pauseAnimations();
-  const sample=fraction=>{
-   svg.setCurrentTime(start+1.1*fraction);
-   const point=new DOMPoint(0,0).matrixTransform(group.getCTM()).matrixTransform(path.getCTM().inverse());
-   const expected=path.getPointAtLength(length*fraction);
-   return {x:point.x,y:point.y,error:Math.hypot(point.x-expected.x,point.y-expected.y)};
-  };
-  const first=sample(.1),second=sample(.6);svg.unpauseAnimations();
-  return {first,second,samePath:motion.getAttribute('path')===path.getAttribute('d')};
- });
- assert(travel.samePath);assert(travel.first.error<3&&travel.second.error<3,JSON.stringify(travel));
- assert(Math.hypot(travel.second.x-travel.first.x,travel.second.y-travel.first.y)>20);
+ const travel=await sampleTravel(particle),forward=await geometry('builder','methods');
+ directed(forward,'forward');approaches(travel,forward,'forward');
+ assert(travel.duration>=1.2&&travel.first.px>=18,'Packet must be large and slow enough to follow '+JSON.stringify(travel));
+ assert(forward.strokePx>=2.5&&forward.arrowPx>=16&&!forward.dashed,'Observed contact must be a thick solid line with a large arrow '+JSON.stringify(forward));
  await page.locator('.canvas-area').screenshot({path:resolve(artifacts,'message-direction.png')});
  await page.waitForFunction(()=>document.querySelectorAll('animateMotion').length===0,undefined,{timeout:10000});
- communications.push(native('reverse-contact','methods','builder'));
+ const reverseAt=Date.now();communications.push(native('reverse-contact','methods','builder'));
  await page.locator('.message-particle[data-from="methods"][data-to="builder"]').waitFor({timeout:5000});
  assert.equal(await page.locator('.message-particle[data-from="builder"][data-to="methods"]').count(),0);
+ const reverse=await geometry('methods','builder');directed(reverse,'reverse');approaches(await sampleTravel(page.locator('.message-particle[data-from="methods"][data-to="builder"]')),reverse,'reverse');
+ assert.equal(await geometry('builder','methods'),null,'The pair shows only its latest direction');
  await page.waitForFunction(()=>document.querySelectorAll('animateMotion').length===0,undefined,{timeout:10000});
+ assert(Date.now()-reverseAt>=7500,'Motion must last for the 8 s recent-message window, not a brief flash');
+ const settled=await geometry('methods','builder');directed(settled,'static after motion');assert.equal(settled.particles,0);
+ const handoff=await geometry('builder','checker');directed(handoff,'reported handoff');assert(handoff.dashed,'Reported handoffs stay dashed');
+ await page.waitForTimeout(1200);assert.equal(await page.locator('animateMotion').count(),0,'A static arrow must not restart its animation');
+ await page.locator('.canvas-area').screenshot({path:resolve(artifacts,'static-arrows.png')});
  await page.locator('.react-flow__edge').first().focus();await page.keyboard.press('Enter');
  await page.getByRole('complementary',{name:'Selected record'}).waitFor();
  assert.match(await page.getByRole('complementary',{name:'Selected record'}).innerText(),/Timestamp|Evidence basis/i);
@@ -194,8 +220,16 @@ try{
  await page.screenshot({path:resolve(artifacts,'mobile.png'),fullPage:true});
  await page.setViewportSize({width:1060,height:1500});
  // Explicit layout and accessibility fixtures, not real extra researchers.
+ communications.push({...native('theme-reported','builder','checker',9000),source:'pod.reported_handoff',evidence_basis:'reported_handoff'},native('theme-observed','methods','builder',9000));
+ await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===2,undefined,{timeout:8000});
  for(const theme of ['light','dark']){
   await page.emulateMedia({colorScheme:theme});
+  const lines=await page.locator('.contact').evaluateAll(groups=>{
+   const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(n=>n/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+   const ratio=(a,b)=>{a=lum(a);b=lum(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)},cell=getComputedStyle(document.querySelector('.pod-cell')).fill;
+   return groups.map(g=>({basis:g.classList[1],line:ratio(getComputedStyle(g.querySelector('.react-flow__edge-path')).stroke,cell),arrow:ratio(getComputedStyle(g.querySelector('.contact-arrow')).fill,cell),opacity:+g.style.opacity}));
+  });
+  assert(lines.length===2&&lines.every(l=>l.line>=3&&l.arrow>=3&&l.opacity>=.6),theme+' contact lines must contrast with the pod: '+JSON.stringify(lines));
   const minimum=await page.locator('.bee-node').evaluateAll(nodes=>{
    const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(n=>n/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
    const ratio=(a,b)=>{a=lum(a);b=lum(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
@@ -214,6 +248,7 @@ try{
  communications.push(native('reduced-motion-contact','builder','methods'));
  await page.locator('[data-agent=builder].message-out').waitFor({timeout:10000});
  assert.equal(await page.locator('animateMotion').count(),0);
+ const still=await geometry('builder','methods');directed(still,'reduced motion');assert.equal(still.particles,0);
  await page.locator('.canvas-area').screenshot({path:resolve(artifacts,'dark-reduced-motion.png')});
  await page.emulateMedia({reducedMotion:'no-preference',colorScheme:'light'});
  extraCount=9;agentLimit=12;
@@ -225,6 +260,34 @@ try{
  },undefined,{timeout:6000});
  await page.locator('.canvas-area').screenshot({path:resolve(artifacts,'twelve-agent-layout.png')});
  extraCount=0;agentLimit=3;await page.waitForFunction(()=>document.querySelectorAll('.bee-node').length===3,undefined,{timeout:10000});
+ extraCount=1;agentLimit=4;await page.locator('[data-agent=peer-0]').waitFor({timeout:10000});
+ const flow=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.react-flow__node-agent')].map(n=>[n.dataset.id,n.style.transform])));
+ const drag=async(id,dx,dy)=>{const header=page.locator(`[data-agent="${id}"] .bee-header`);await header.scrollIntoViewIfNeeded();const box=await header.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+dx,box.y+box.height/2+dy,{steps:8});await page.mouse.up();};
+ await page.getByRole('button',{name:'Center',exact:true}).click();await page.waitForTimeout(400);
+ const ring=await flow();
+ await drag('methods',-110,-45);await drag('peer-0',40,70);
+ const dragged=await flow();
+ assert(dragged['agent:methods']!==ring['agent:methods']&&dragged['agent:peer-0']!==ring['agent:peer-0'],'Cards must follow a user drag '+JSON.stringify({ring,dragged}));
+ if(await page.getByRole('button',{name:'Close',exact:true}).count())await page.getByRole('button',{name:'Close',exact:true}).click();
+ communications.push(native('join-contact','peer-2','peer-1'));
+ extraCount=3;agentLimit=6;reversed=true;
+ await page.locator('[data-agent=peer-2]').waitFor({timeout:10000});
+ await page.waitForFunction(()=>document.querySelectorAll('.contact[data-from="peer-2"][data-to="peer-1"]').length===1,undefined,{timeout:8000});
+ const joined=await flow();
+ for(const id of Object.keys(dragged))assert.equal(joined[id],dragged[id],`Joining and reordering must not move ${id}`);
+ const overlapFree=await page.evaluate(()=>{const r=[...document.querySelectorAll('.react-flow__node-agent,.react-flow__node-hub')].map(n=>{const [x,y]=n.style.transform.match(/-?[\d.]+/g).map(Number);return {id:n.dataset.id,x,y,w:n.offsetWidth,h:n.offsetHeight};});const apart=(a,b)=>a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y;return {ok:r.length===7&&r.filter(a=>['agent:peer-1','agent:peer-2'].includes(a.id)).every(a=>r.every(b=>a===b||apart(a,b)))&&r.every((a,i)=>r.slice(i+1).every(b=>apart(a,b))),r};});
+ assert(overlapFree.ok,'Newcomers must not overlap existing cards or shared work '+JSON.stringify({overlapFree,ring,dragged}));
+ const arrival=await geometry('peer-2','peer-1');directed(arrival,'six-agent arrival');
+ const arrivalTravel=await sampleTravel(page.locator('.message-particle[data-from="peer-2"][data-to="peer-1"]'));approaches(arrivalTravel,arrival,'six-agent arrival');
+ assert(arrivalTravel.first.px>=14&&arrival.arrowPx>=12&&arrival.strokePx>=2,'A new event must stay visible at the fitted six-agent scale '+JSON.stringify({arrivalTravel,arrival}));
+ await page.locator('.canvas-area').screenshot({path:resolve(artifacts,'drag-then-join.png')});
+ await page.locator('[data-agent=peer-2]').click();assert.match(await page.getByRole('complementary',{name:'Selected record'}).innerText(),/Researcher 3/);
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ await page.locator('[data-agent=methods]').click();assert.match(await page.getByRole('complementary',{name:'Selected record'}).innerText(),/Methods/);
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ await page.locator('.hub-tile.goal').click();assert.match(await page.getByRole('complementary',{name:'Selected record'}).innerText(),/Goal/);
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ reversed=false;extraCount=0;agentLimit=3;await page.waitForFunction(()=>document.querySelectorAll('.bee-node').length===3,undefined,{timeout:10000});
  const resizeErrors=[],frame=view=>view.evaluate(()=>{
   const box=r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}),graph=document.querySelector('.graph').getBoundingClientRect();
   const [x,y,zoom]=document.querySelector('.react-flow__viewport').style.transform.match(/-?[\d.]+(e-?\d+)?/g).map(Number);
@@ -288,6 +351,9 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===1,undefined,{timeout:10000});
  await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===0,undefined,{timeout:7000});
  assert.match(await page.getByRole('status',{name:'Pod status'}).innerText(),/Active/);
+ await page.locator('[data-section=history]>summary').click();
+ await page.getByLabel('Pod event history').getByText('Methods → Builder · local receipt').first().waitFor({timeout:5000});
+ await page.locator('[data-section=history]>summary').click();
  communications=[native('before-stale','methods','builder')];
  await page.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===1,undefined,{timeout:10000});
  stale=true;await page.getByRole('status',{name:'Pod status'}).filter({hasText:'Observation stale'}).waitFor({timeout:10000});
@@ -300,6 +366,7 @@ try{
  assert.equal(await page.locator('.react-flow__edge').count(),0);
  assert.equal(await page.locator('animateMotion').count(),0);
  assert.equal(await page.locator('.bee-node.is-live,.message-out,.message-in').count(),0);
+ assert.equal(await page.locator('.contact-arrow,.message-particle').count(),0);
  await page.screenshot({path:resolve(artifacts,'disconnected.png'),fullPage:true});
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert(reads>=3);
  console.log(JSON.stringify({passed:true,reads,historyReads,hiddenPollingChecked:true,directionalMotionChecked:true,resizeViewChecked:true,backgroundPageScrollChecked:true,errors,externalRequests:external,scope:'Browser contract fixtures, not scientific or real-agent validation'}));

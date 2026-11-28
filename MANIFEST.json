@@ -179,8 +179,8 @@
     {
       "path": "dashboard/README.md",
       "kind": "file",
-      "bytes": 6916,
-      "sha256": "024b9872645f743e8bcc4e5e66819674a64405bcc7ab84be900cc07ee8df395a"
+      "bytes": 7567,
+      "sha256": "3bafac88574bd84e9b6b5040a1b9c583ba1d0dcd82ceaee336abf092a4987526"
     },
     {
       "path": "dashboard/build.mjs",
@@ -251,20 +251,20 @@
     {
       "path": "dashboard/src/main.jsx",
       "kind": "file",
-      "bytes": 31051,
-      "sha256": "ae882bba453b218b6c40ea059fe1e0d483a88e62926cf400149a79d735b5dd7b"
+      "bytes": 31587,
+      "sha256": "5354311d670a1b58a2d2a0ddf9a770eb7ddccf417841977234183e3c9b14642f"
     },
     {
       "path": "dashboard/src/map.css",
       "kind": "file",
-      "bytes": 6396,
-      "sha256": "6ed75000697de323c320cc5017044a3a0f1cbc19bb6d8c4c775517771d655704"
+      "bytes": 7073,
+      "sha256": "6c4ddab60b07a762b35edc9d4fd0af350266133a66b009d0e41e605c1843a4eb"
     },
     {
       "path": "dashboard/src/model.js",
       "kind": "file",
-      "bytes": 10459,
-      "sha256": "186a5de6cef4a9a79049819a92a631f1235c5ca77f74fc4db9a90d074716512e"
+      "bytes": 14452,
+      "sha256": "929d1fa5f3399b0855bedce37053e7e7771734f2a59a597704a1e3885ffdd601"
     },
     {
       "path": "dashboard/src/polling.js",
@@ -281,8 +281,8 @@
     {
       "path": "dashboard/tests/browser-check.mjs",
       "kind": "file",
-      "bytes": 32029,
-      "sha256": "5f879c96aa76e5434b5e865fd0801c183df0e34136e90b34afc3d97052ea7e8d"
+      "bytes": 40920,
+      "sha256": "9644eb7b77db777791a08902bb4c39bb3ad4792c7958add874e6607b8b7c88e6"
     },
     {
       "path": "dashboard/tests/live-browser-check.mjs",
@@ -293,8 +293,8 @@
     {
       "path": "dashboard/tests/model.test.mjs",
       "kind": "file",
-      "bytes": 9019,
-      "sha256": "267ed716d8e451e4711d5d11e8bafcf69a294684f1a62cac0f4ad47497629bdd"
+      "bytes": 13813,
+      "sha256": "e993b21b529ff0ed98c7999edc7b4008040da16d716093e83a2ce40dfd3c77db"
     },
     {
       "path": "dashboard/tests/polling.test.mjs",
@@ -353,8 +353,8 @@
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 33287,
-      "sha256": "52d59fa93b6558814ef37799f1875d25e4c59421b619522df5d3e4ed8d2310cc"
+      "bytes": 33664,
+      "sha256": "857b1411f496d76373196691555d50ef8ffd0b4aaa2a985693b5fb0b2876d4f9"
     },
     {
       "path": "docs/getting-started.md",
@@ -1163,14 +1163,14 @@
     {
       "path": "src/research_pods/web/assets/assets/app.css",
       "kind": "file",
-      "bytes": 42113,
-      "sha256": "7ca0e79fbd67f8032ee5aadb8f9d9a5cbb7561192c6162ee25d4302dd50c6003"
+      "bytes": 42782,
+      "sha256": "6a5283f6aede179c7ea1ca12c1097b5dc0f19d624b400977167b301ae617a91a"
     },
     {
       "path": "src/research_pods/web/assets/assets/app.js",
       "kind": "file",
-      "bytes": 471050,
-      "sha256": "f2fc0703663b1ab78b283a33b7331710e2a68e8c6c328352b4474297e40b5870"
+      "bytes": 474305,
+      "sha256": "e2282bf9d382594904737a89248ff1eb37b2d1ceb80ff63201fbd696378d4e83"
     },
     {
       "path": "src/research_pods/web/assets/index.html",
@@ -1625,8 +1625,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 43707,
-      "sha256": "be8eccae5864baf49112c3da681021608a9cbd1a18d6e54686d740aa2a6b2d25"
+      "bytes": 44084,
+      "sha256": "809719055d0ab40d68adb18b5aa1bd2635934e43d33b3ef3bc59f9d8ec25b3e1"
     },
     {
       "path": "verification/formal.mjs",
