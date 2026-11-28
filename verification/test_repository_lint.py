@@ -47,6 +47,9 @@ BRAND_ASSETS = [
             "poster.png",
             "question-to-plan.png",
             "evidence-to-decision.png",
+            "dashboard.mp4",
+            "dashboard.jpg",
+            "dashboard.html",
         )
     ),
 ]

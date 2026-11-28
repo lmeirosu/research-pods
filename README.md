@@ -4,10 +4,9 @@
 
 <p align="center">
   <a href="docs/assets/research-pods-collaboration.mp4">
-    <img src="docs/assets/research-pods-collaboration.gif" width="640" alt="The Research Pods dashboard during a real research run with six Claude Code sessions: the sessions exchange handoffs, register outputs and record a decision, which is then opened and inspected.">
+    <img src="docs/assets/research-pods-collaboration.gif" width="640" alt="Research collaborators work on separate questions, exchange findings and preserve shared evidence.">
   </a>
 </p>
-<p align="center"><em>30 seconds from a real six-session Claude Code run, three chronological excerpts at 3× speed.</em></p>
 
 *The hive is your project and a cluster of cells is one pod. The bees are your
 sessions: each works on its own part, helps a peer when asked, and saves what it
@@ -83,6 +82,28 @@ one plan before anything consequential runs.*
 A passed check confirms the conditions it tests. Whether the result answers your
 question is the judgment you and your collaborators make; the pod keeps the
 record of how you made it.
+
+### See it in the viewer
+
+The bees above are an illustration. This is the real read-only viewer during one
+research run with six Claude Code sessions:
+
+- four sessions join one at a time, and two more join later;
+- cards are dragged outward, and the pod grows around them;
+- sessions exchange findings, and a session's history and the shared outputs and
+  results are opened;
+- a saved decision is marked New and opened to see who agreed and on what
+  evidence.
+
+<p align="center">
+  <a href="docs/assets/research-pods-dashboard.mp4">
+    <img src="docs/assets/research-pods-dashboard.jpg" width="640" alt="The Research Pods viewer with six session cards around the shared-work cells; the pod boundary has grown around cards dragged outward.">
+  </a>
+</p>
+
+*Select the picture to open the recording (MP4, 30 seconds, no sound). It shows
+three parts of the run in order, sped up about five times. The pointer was drawn
+for the recording and follows the real mouse.*
 
 ## What you can do with a pod
 

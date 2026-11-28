@@ -10,6 +10,19 @@ write the task's code and the checks that could prove it wrong, run it, challeng
 the interpretation and choose the next step. Each step leaves evidence that a
 later session, or a colleague, can inspect and continue.
 
+## See it in the viewer
+
+The bees above are an illustration. This still comes from a recording of the real
+read-only viewer during one research run with six Claude Code sessions: sessions
+join one at a time, exchange findings, and a saved decision is opened to see who
+agreed and on what evidence.
+
+[![The Research Pods viewer with six session cards around the shared-work cells; the pod boundary has grown around cards dragged outward.](https://raw.githubusercontent.com/lmeirosu/research-pods/v0.2.1/docs/assets/research-pods-dashboard.jpg)](https://github.com/lmeirosu/research-pods/blob/v0.2.1/README.md#see-it-in-the-viewer)
+
+Select the picture to open the README section with the recording (MP4, 30 seconds,
+no sound; three parts in order, sped up about five times; the pointer was drawn for
+the recording and follows the real mouse).
+
 This package is the local runtime: the `research-pods` command for task harnesses
 and tracked runs, optional research records and a read-only viewer. The
 `research-pod` skill for Codex and Claude Code is installed separately as a host
