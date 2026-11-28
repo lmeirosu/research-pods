@@ -54,7 +54,8 @@ const geometry=(from,to)=>page.evaluate(([from,to])=>{
 },[from,to]);
 const directed=(g,label)=>{assert(g,label+': edge missing');assert(g.tipToTarget<3&&g.tipToSource>40&&g.startToSource<3&&g.startToTarget>40&&g.pointsInward,label+': arrow must run from sender to recipient '+JSON.stringify(g));};
 // Seek only the native SVG animation clock to verify geometric travel, not fake messages.
-const sampleTravel=particle=>particle.evaluate(group=>{
+const sampleTravel=particle=>particle.evaluate(async group=>{
+ while(group.getAttribute('visibility')==='hidden')await new Promise(r=>requestAnimationFrame(r));
  const motion=group.querySelector('animateMotion'),svg=motion.ownerSVGElement;
  const path=group.closest('.react-flow__edge').querySelector('.react-flow__edge-path');
  const start=motion.getStartTime(),length=path.getTotalLength(),duration=parseFloat(motion.getAttribute('dur'));
@@ -69,6 +70,27 @@ const sampleTravel=particle=>particle.evaluate(group=>{
  const first=sample(.1),second=sample(.6);svg.unpauseAnimations();
  return {first,second,duration,samePath:motion.getAttribute('path')===path.getAttribute('d')};
 });
+// Natural elapsed time only: animation frames and real waits, never SVG clock seeking.
+const naturalTravel=selectors=>page.evaluate(async selectors=>{
+ const groups=selectors.map(selector=>document.querySelector(selector));
+ while(groups.some(g=>g.getAttribute('visibility')==='hidden'))await new Promise(r=>requestAnimationFrame(r));
+ const start=performance.now(),frames=[];
+ for(const offset of [0,200,500,900]){
+  while(performance.now()-start<offset)await new Promise(r=>requestAnimationFrame(r));
+  frames.push({hidden:document.hidden,pulse:document.querySelectorAll('.message-out').length>0,particles:groups.map(g=>{
+   g.__tag??=Math.random().toString(36).slice(2);
+   const motion=g.querySelector('animateMotion'),path=g.closest('.react-flow__edge').querySelector('.react-flow__edge-path'),length=path.getTotalLength(),r=g.getBoundingClientRect();
+   const p=new DOMPoint(0,0).matrixTransform(g.getCTM()).matrixTransform(path.getCTM().inverse());
+   let progress=0,best=Infinity;for(let i=0;i<=400;i++){const q=path.getPointAtLength(length*i/400),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<best){best=d;progress=i/400;}}
+   return {tag:g.__tag,began:motion.getStartTime(),visible:g.getAttribute('visibility')!=='hidden',rect:`${r.x.toFixed(1)},${r.y.toFixed(1)}`,progress};
+  })});
+ }
+ return frames;
+},selectors);
+const naturallyMoving=(frames,label)=>{for(const i of frames[0].particles.keys()){
+ const series=frames.map(f=>f.particles[i]),steps=series.slice(1).map((p,j)=>((p.progress-series[j].progress)%1+1)%1);
+ assert(frames.every(f=>!f.hidden)&&new Set(series.map(p=>p.rect)).size>=3&&steps.filter(a=>a>.02&&a<.9).length>=2&&steps.reduce((a,b)=>a+b,0)>.2,label+': packet must advance along its path in natural time '+JSON.stringify(frames));
+}};
 const approaches=(travel,g,label)=>{
  assert(travel.samePath&&travel.first.error<3&&travel.second.error<3,label+JSON.stringify(travel));
  assert(Math.hypot(travel.second.x-travel.first.x,travel.second.y-travel.first.y)>20,label+': packet must move between frames');
@@ -170,6 +192,8 @@ try{
  assert.equal(await page.locator('[data-agent=methods].message-in').count(),1);
  const particle=page.locator('.message-particle[data-from="builder"][data-to="methods"]');
  assert.equal(await particle.count(),1);
+ const onset=await naturalTravel(['.message-particle[data-from="builder"][data-to="methods"]']);
+ naturallyMoving(onset,'single new contact');assert(onset.at(-1).pulse,'Natural motion must start before the new-event pulse ends '+JSON.stringify(onset));
  const travel=await sampleTravel(particle),forward=await geometry('builder','methods');
  directed(forward,'forward');approaches(travel,forward,'forward');
  assert(travel.duration>=1.2&&travel.first.px>=18,'Packet must be large and slow enough to follow '+JSON.stringify(travel));
@@ -277,6 +301,7 @@ try{
  for(const id of Object.keys(dragged))assert.equal(joined[id],dragged[id],`Joining and reordering must not move ${id}`);
  const overlapFree=await page.evaluate(()=>{const r=[...document.querySelectorAll('.react-flow__node-agent,.react-flow__node-hub')].map(n=>{const [x,y]=n.style.transform.match(/-?[\d.]+/g).map(Number);return {id:n.dataset.id,x,y,w:n.offsetWidth,h:n.offsetHeight};});const apart=(a,b)=>a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y;return {ok:r.length===7&&r.filter(a=>['agent:peer-1','agent:peer-2'].includes(a.id)).every(a=>r.every(b=>a===b||apart(a,b)))&&r.every((a,i)=>r.slice(i+1).every(b=>apart(a,b))),r};});
  assert(overlapFree.ok,'Newcomers must not overlap existing cards or shared work '+JSON.stringify({overlapFree,ring,dragged}));
+ naturallyMoving(await naturalTravel(['.message-particle[data-from="peer-2"][data-to="peer-1"]']),'new pair after a join');
  const arrival=await geometry('peer-2','peer-1');directed(arrival,'six-agent arrival');
  const arrivalTravel=await sampleTravel(page.locator('.message-particle[data-from="peer-2"][data-to="peer-1"]'));approaches(arrivalTravel,arrival,'six-agent arrival');
  assert(arrivalTravel.first.px>=14&&arrival.arrowPx>=12&&arrival.strokePx>=2,'A new event must stay visible at the fitted six-agent scale '+JSON.stringify({arrivalTravel,arrival}));
@@ -287,6 +312,14 @@ try{
  await page.getByRole('button',{name:'Close',exact:true}).click();
  await page.locator('.hub-tile.goal').click();assert.match(await page.getByRole('complementary',{name:'Selected record'}).innerText(),/Goal/);
  await page.getByRole('button',{name:'Close',exact:true}).click();
+ communications.push({...native('pair-a','peer-0','peer-2'),source:'pod.reported_handoff',evidence_basis:'reported_handoff'},{...native('pair-b','peer-0','methods'),source:'pod.reported_handoff',evidence_basis:'reported_handoff'});
+ const pair=['.message-particle[data-from="peer-0"][data-to="peer-2"]','.message-particle[data-from="peer-0"][data-to="methods"]'];
+ await page.waitForFunction(selectors=>selectors.every(s=>document.querySelector(s)),pair,{timeout:5000});
+ const pairOnset=await naturalTravel(pair);naturallyMoving(pairOnset,'simultaneous new contacts');assert(pairOnset.at(-1).pulse,'Simultaneous packets must move before the pulse ends '+JSON.stringify(pairOnset));
+ const readsBefore=reads;while(reads===readsBefore)await new Promise(r=>setTimeout(r,50));await page.waitForTimeout(150);
+ const afterPoll=await naturalTravel(pair);naturallyMoving(afterPoll,'simultaneous contacts after a poll');
+ for(const i of [0,1])assert(afterPoll[0].particles[i].tag===pairOnset[0].particles[i].tag&&afterPoll[0].particles[i].began===pairOnset[0].particles[i].began,'A normal poll must not restart a packet '+JSON.stringify({pairOnset,afterPoll}));
+ await page.waitForFunction(()=>document.querySelectorAll('animateMotion').length===0,undefined,{timeout:10000});
  reversed=false;extraCount=0;agentLimit=3;await page.waitForFunction(()=>document.querySelectorAll('.bee-node').length===3,undefined,{timeout:10000});
  const resizeErrors=[],frame=view=>view.evaluate(()=>{
   const box=r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}),graph=document.querySelector('.graph').getBoundingClientRect();

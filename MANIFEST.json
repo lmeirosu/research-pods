@@ -251,8 +251,8 @@
     {
       "path": "dashboard/src/main.jsx",
       "kind": "file",
-      "bytes": 31587,
-      "sha256": "5354311d670a1b58a2d2a0ddf9a770eb7ddccf417841977234183e3c9b14642f"
+      "bytes": 31975,
+      "sha256": "dc5237beaf5e09c94a1ece97df1a443da517b626efd4ebceb65fd804ec81d2b8"
     },
     {
       "path": "dashboard/src/map.css",
@@ -281,8 +281,8 @@
     {
       "path": "dashboard/tests/browser-check.mjs",
       "kind": "file",
-      "bytes": 40920,
-      "sha256": "9644eb7b77db777791a08902bb4c39bb3ad4792c7958add874e6607b8b7c88e6"
+      "bytes": 44426,
+      "sha256": "0207a1b37ed3cd2df34821aa1ef3ba00c3b62b56309da5060a568308bf0cb981"
     },
     {
       "path": "dashboard/tests/live-browser-check.mjs",
@@ -1169,8 +1169,8 @@
     {
       "path": "src/research_pods/web/assets/assets/app.js",
       "kind": "file",
-      "bytes": 474305,
-      "sha256": "e2282bf9d382594904737a89248ff1eb37b2d1ceb80ff63201fbd696378d4e83"
+      "bytes": 474635,
+      "sha256": "3fbb8b9b1728fe344d502dda87fbda7688b1d6cd60b590a5c4b51414e97dc189"
     },
     {
       "path": "src/research_pods/web/assets/index.html",
