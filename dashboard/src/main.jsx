@@ -70,11 +70,16 @@ function ContactEdge(props){
   {end&&<path className="contact-arrow" d={arrowHead(end,width>4?30:26,width>4?15:13)} fill={color} data-tip-x={end.x} data-tip-y={end.y} pointerEvents="none"/>}
  </g>
  {(props.selected||pulse)&&<EdgeLabelRenderer><div className={`edge-label ${reported?'reported':'exchange'}`} style={{transform:`translate(-50%,-50%) translate(${x}px,${y}px)`}}>{fromName} → {toName} · {reported?'Reported handoff':'Local receipt'} · {Math.floor(age/1000)}s ago</div></EdgeLabelRenderer>}
- {moving&&!reduced()&&<g className="message-particle" key={communicationKey(event)} data-from={event.from_agent_id} data-to={event.to_agent_id} pointerEvents="none" aria-hidden="true">
+ {moving&&!reduced()&&<Packet key={communicationKey(event)} event={event} color={color} path={path}/>}</>;
+}
+function Packet({event,color,path}){
+ const motion=useRef(null),[started,setStarted]=useState(false);
+ useEffect(()=>{const frame=requestAnimationFrame(()=>{motion.current?.beginElement?.();setStarted(true);});return()=>cancelAnimationFrame(frame);},[]);
+ return <g className="message-particle" data-from={event.from_agent_id} data-to={event.to_agent_id} visibility={started?undefined:'hidden'} pointerEvents="none" aria-hidden="true">
   <circle r="15" fill={color} className="packet-body"/>
   <path d="M -5,-7 L 4,0 L -5,7" fill="none" className="packet-chevron"/>
-  <animateMotion dur={`${PACKET_TRIP_S}s`} repeatCount="indefinite" rotate="auto" path={path}/>
- </g>}</>;
+  <animateMotion ref={motion} begin="indefinite" dur={`${PACKET_TRIP_S}s`} repeatCount="indefinite" rotate="auto" path={path}/>
+ </g>;
 }
 const nodeTypes={agent:AgentNode,pod:PodBoundary,hub:WorkHub},edgeTypes={contact:ContactEdge};
 
