@@ -65,6 +65,7 @@ CHECKS = {
     ),
     "tla": ([sys.executable, "verification/tla/verify.py"], 600),
     "distribution": ([sys.executable, "tools/verify_distribution.py", "--sdist"], 900),
+    "package-index": ([sys.executable, "tools/verify_package_index.py"], 180),
 }
 QUICK = {
     "python",
@@ -80,6 +81,7 @@ DEPENDENCIES = {
     "research-browser": ["bundle"],
     "browser": ["bundle"],
     "integration-browser": ["bundle"],
+    "package-index": ["distribution"],
 }
 OUTPUT_FILE = {
     "formal",
@@ -88,6 +90,7 @@ OUTPUT_FILE = {
     "integration-browser",
     "research-runtime",
     "research-browser",
+    "package-index",
 }
 OUTPUT_DIRECTORY = {
     "science",

@@ -1,7 +1,7 @@
 {
   "name": "research-pods",
   "displayName": "Research Pods",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Research-pod skill for measurement-first inquiry with the separately installed research-pods runtime",
   "author": {
     "name": "Laurentiu Meirosu",

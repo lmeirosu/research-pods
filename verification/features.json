@@ -661,6 +661,62 @@
       "limit": "Content, version and workflow checks apply to the artifacts built in that run, on its platform. Building an artifact does not authorize publication or a visibility change."
     },
     {
+      "id": "package-release",
+      "name": "Guarded package-index release of the tested artifacts",
+      "reach": "After the owner authorizes publication, a maintainer dispatches `.github/workflows/release.yml` on tag `v<VERSION>` with the typed version and `testpypi` or `pypi`; it runs the complete verification, then `tools/release_preflight.py`, then publishes only the tested wheel and sdist through Trusted Publishing. `python3 tools/verify_features.py --check package-index` checks metadata, the PYPI.md description and `twine check --strict` locally without uploading.",
+      "sources": [
+        ".github/workflows/release.yml",
+        "tools/release_preflight.py",
+        "tools/verify_package_index.py",
+        "PYPI.md",
+        "environments/release/requirements.txt",
+        "verification/repository-settings.json",
+        "docs/development.md"
+      ],
+      "evidence": [
+        {
+          "check": "python",
+          "path": "tests/test_release_workflow.py",
+          "symbol": "test_settings_require_public_visibility_and_explicit_authorization"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_release_workflow.py",
+          "symbol": "test_each_wrong_origin_or_intent_is_refused"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_release_workflow.py",
+          "symbol": "test_failed_absent_or_foreign_evidence_is_refused"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_release_workflow.py",
+          "symbol": "test_publishing_tokens_exist_only_in_index_specific_environments"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_release_workflow.py",
+          "symbol": "test_environment_policy_gates_exactly_the_publishing_jobs"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_release_workflow.py",
+          "symbol": "test_links_that_break_or_drift_on_the_index_are_named"
+        },
+        {
+          "check": "package-index",
+          "path": "tools/verify_package_index.py",
+          "symbol": "tested_artifacts"
+        },
+        {
+          "check": "workflow-security",
+          "path": ".github/workflows/release.yml"
+        }
+      ],
+      "limit": "Structural, guard and local artifact checks only. No upload, token exchange, environment approval or rendering on the live index has been exercised. Publication stays refused while the repository is private or `package_publication_authorized` is false, and it needs the owner's trusted-publisher and environment setup. A name that is free today is not reserved."
+    },
+    {
       "id": "verification",
       "name": "Repeatable feature and release verification",
       "reach": "Run `python3 tools/verify_features.py`; select `--feature ID`, `--check NAME` or `--profile release`.",

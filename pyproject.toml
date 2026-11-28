@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "research-pods"
 dynamic = ["version"]
 description = "Research coordination, task-specific harnesses and inspectable evidence"
-readme = "README.md"
+readme = {file = "PYPI.md", content-type = "text/markdown"}
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -22,6 +22,8 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/lmeirosu/research-pods"
 Issues = "https://github.com/lmeirosu/research-pods/issues"
+Documentation = "https://github.com/lmeirosu/research-pods/blob/main/docs/index.md"
+Security = "https://github.com/lmeirosu/research-pods/blob/main/SECURITY.md"
 
 [project.scripts]
 research-pods = "research_pods.cli:main"

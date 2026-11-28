@@ -1,4 +1,4 @@
-include LICENSE README.md VERSION pyproject.toml MANIFEST.json
+include LICENSE README.md PYPI.md VERSION pyproject.toml MANIFEST.json
 include AGENTS.md CONTRIBUTING.md SECURITY.md
 recursive-include src *.py *.json *.md *.html *.js *.css *.txt VERSION
 recursive-include tests *.py

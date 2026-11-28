@@ -64,7 +64,7 @@ prefer another location, but do not reassign `HOME`.
 
 ```sh
 PODS_WORK="$HOME/research-pods-work"
-PODS_VERSION="0.2.0"
+PODS_VERSION="0.2.1"
 PODS_SRC="$PODS_WORK/src/research-pods-$PODS_VERSION"
 PODS_ENV="$PODS_WORK/environments/pods-$PODS_VERSION"
 PODS="$PODS_ENV/bin/research-pods"
@@ -86,9 +86,9 @@ python3 -m venv "$PODS_ENV"
 "$PODS" --version
 ```
 
-Expected: `research-pods 0.2.0`. Git prints a "detached HEAD" note for the tag;
+Expected: `research-pods 0.2.1`. Git prints a "detached HEAD" note for the tag;
 that is normal. With a supplied wheel instead, install its file path, for example
-`"$PODS_ENV/bin/python" -m pip install "$PODS_WORK/downloads/research_pods-0.2.0-py3-none-any.whl"`.
+`"$PODS_ENV/bin/python" -m pip install "$PODS_WORK/downloads/research_pods-0.2.1-py3-none-any.whl"`.
 The editable examples and templates below come from the checkout or source
 distribution, not the wheel.
 

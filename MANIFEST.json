@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -57,10 +57,16 @@
       "sha256": "b4c975a83d6e7f3bd93600a978cce1d3e0d5da431335a79bce08f93f2c8c99c2"
     },
     {
+      "path": ".github/workflows/release.yml",
+      "kind": "file",
+      "bytes": 4474,
+      "sha256": "5985f020888159d35503499db28a09a87b89f3a2149a2dc5f1fc189be3ccbddf"
+    },
+    {
       "path": ".github/workflows/verify.yml",
       "kind": "file",
-      "bytes": 10815,
-      "sha256": "62ba547716ce63d6d43970fe58b6ee655bc1170057356f0b7e65f636d1d2c289"
+      "bytes": 11016,
+      "sha256": "5a6128c3d1cb96342b53dad438b66848097dd02f8977663987f990d7a85f9b9c"
     },
     {
       "path": ".gitignore",
@@ -89,26 +95,32 @@
     {
       "path": "MANIFEST.in",
       "kind": "file",
-      "bytes": 1441,
-      "sha256": "eee6345bdbaf0140bf91344e95a5b85f46ef86701f87d13eb35b4672912a118f"
+      "bytes": 1449,
+      "sha256": "ec513c3c1d353700e69d76e3e30708217b8a885d6a092e68d8a12adb4d86f398"
+    },
+    {
+      "path": "PYPI.md",
+      "kind": "file",
+      "bytes": 3403,
+      "sha256": "5204718449994061673f6e0488134d8d3336d769ec1beee5d2750ce60aff10e8"
     },
     {
       "path": "README.md",
       "kind": "file",
       "bytes": 16490,
-      "sha256": "d65410f7e7a0811cbb8553461cfbbe0e6228c978698c723acb168e7d936161b9"
+      "sha256": "afda57c0210324a41b0e5587726c662d2cc2cc51e8ed560cb82d328f86527830"
     },
     {
       "path": "SECURITY.md",
       "kind": "file",
-      "bytes": 6071,
-      "sha256": "dfcc563ca9f06c42b68f83b600b4ef15fdcd8bc7ee4b52e49c985b611081203e"
+      "bytes": 6204,
+      "sha256": "817f1e7ce1ee85bde01b0a668286cb4c27a3128d5445391c476b0a870dfa7fc1"
     },
     {
       "path": "VERSION",
       "kind": "file",
       "bytes": 6,
-      "sha256": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9"
+      "sha256": "71015c979ccb0fc8a0be7ca0ae83046ab045cdc2c8faa09fb2f0f7e440f9b4a6"
     },
     {
       "path": "adrs/0001-product-boundary.md",
@@ -186,13 +198,13 @@
       "path": "dashboard/package-lock.json",
       "kind": "file",
       "bytes": 25302,
-      "sha256": "d1267b04ea3204b91554782561406112a207f7f79249ef08c56b5d6c3e0f1a57"
+      "sha256": "b228906e57606bbb96c4c21d1fd492fcbe4e868ac5a6f5c21097c711a9e2b391"
     },
     {
       "path": "dashboard/package.json",
       "kind": "file",
       "bytes": 469,
-      "sha256": "f7b4947104808a0a099a607980b0170dbb86e7b146896affc5f0053e577dbd11"
+      "sha256": "744e85dbf7378f2fe9250a3c788d6476cdb65a45765e8d38678ce05065b8e111"
     },
     {
       "path": "dashboard/src/Audits.jsx",
@@ -353,20 +365,20 @@
     {
       "path": "docs/development.md",
       "kind": "file",
-      "bytes": 15187,
-      "sha256": "e35c088058ae600d4f9bebec82a1b9a2f49d3bc72e66c550587b6162d1688c95"
+      "bytes": 26925,
+      "sha256": "b03a75ed76eb012d0e5af398e64886209f9ec18c3647b0a9c90ccb003e1e8f0d"
     },
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 32725,
-      "sha256": "7fcdcc27632adf3cd9492b4c4c7f70148d3e72223d7d0ac578a5fb44e7ba3298"
+      "bytes": 34776,
+      "sha256": "7465b8c6e421d9998bf631cda8b3c4d9230163dfc629492d34a57b48d849be3a"
     },
     {
       "path": "docs/getting-started.md",
       "kind": "file",
       "bytes": 5965,
-      "sha256": "b1500b88dcb44231b441faaefacd47158a4447b84fea989fd2d4527b8b7cc17f"
+      "sha256": "051a731b497d062325558f7f7769fb9e0fc8b1c1ea3833f06ebfc25cf9e9a96b"
     },
     {
       "path": "docs/harness.md",
@@ -414,19 +426,25 @@
       "path": "docs/troubleshooting.md",
       "kind": "file",
       "bytes": 7126,
-      "sha256": "bba504640a9b90bc0f27afff5352259245aa0edcd66fa9367c64b2e095ce7e8d"
+      "sha256": "626e86a0f57e32634cd54e75f8e17d164744da26e1e70e4eed550ef39535f4d5"
     },
     {
       "path": "docs/user-guide.md",
       "kind": "file",
       "bytes": 27737,
-      "sha256": "e211888993b3bad597ca80738a9e57bec753a3f3d73ac2fbcfdfc3096d5268ed"
+      "sha256": "99497fd2479c72c8d8de28562beb52c6dbb8a4ad2785b42cde8eda2dbc8de180"
     },
     {
       "path": "environments/quality/requirements.txt",
       "kind": "file",
       "bytes": 224,
       "sha256": "bb25142317eb58ba3cd4dd6aa12d4149ace6b744d2cca5632dc75af75d052346"
+    },
+    {
+      "path": "environments/release/requirements.txt",
+      "kind": "file",
+      "bytes": 43534,
+      "sha256": "e0da2ef63b2ec887aa4edc3d12491d37eb7f27a9f1defb374a5368092d5cf43b"
     },
     {
       "path": "environments/science/requirements.txt",
@@ -828,13 +846,13 @@
       "path": "plugins/research-pods/.claude-plugin/plugin.json",
       "kind": "file",
       "bytes": 551,
-      "sha256": "8f6c5f03be4774ad1b1b1065e8532e14a0906321d250c75a0baa8b78824f1a57"
+      "sha256": "5e43e0b81feba061b5cd0e8ede03d4e4eb21fbf88217801a0425d429341567b4"
     },
     {
       "path": "plugins/research-pods/.codex-plugin/plugin.json",
       "kind": "file",
       "bytes": 1362,
-      "sha256": "e3f981467f98e87de3c98f4c9f30d2d64acebca1426288e89c4c578431c86f06"
+      "sha256": "a2e3f0f9ac85937c56f317c5c248bf4c09c968be8311936e18fe526f43aad891"
     },
     {
       "path": "plugins/research-pods/LICENSE",
@@ -870,13 +888,13 @@
       "path": "plugins/research-pods/skills/research-pod/references/runtime.md",
       "kind": "file",
       "bytes": 7242,
-      "sha256": "56fd7efd831c1852943097166a7431ed6326628a406dbefeb1d2cc496c4d9303"
+      "sha256": "bb7232ffda55ab12ba7f72addea87830789ea5418f196476f958954236b2e42d"
     },
     {
       "path": "pyproject.toml",
       "kind": "file",
-      "bytes": 1642,
-      "sha256": "2064d6f6fd067d11009937aefd5b40b2cd32a0d571a40518454dda657a9a7549"
+      "bytes": 1842,
+      "sha256": "f510ff011ae8fe581c0c9c704007c80c8c6aaf5ea226722b494f9b2240d73f9c"
     },
     {
       "path": "src/research_pods/__init__.py",
@@ -1092,7 +1110,7 @@
       "path": "src/research_pods/resources/VERSION",
       "kind": "file",
       "bytes": 6,
-      "sha256": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9"
+      "sha256": "71015c979ccb0fc8a0be7ca0ae83046ab045cdc2c8faa09fb2f0f7e440f9b4a6"
     },
     {
       "path": "src/research_pods/resources/templates/CHECKPOINT.json",
@@ -1437,6 +1455,12 @@
       "sha256": "512b668d56be857c09138e8830facaba0e1d27f564a1153b9b210b57fb34d1a9"
     },
     {
+      "path": "tests/test_release_workflow.py",
+      "kind": "file",
+      "bytes": 17777,
+      "sha256": "07d4301cd52e6ab6a03a71c766ac4fad697f3d81ccd9fe0831424e48781b5d04"
+    },
+    {
       "path": "tests/test_research.py",
       "kind": "file",
       "bytes": 19805,
@@ -1551,6 +1575,12 @@
       "sha256": "034d8db36ec19c6b2869e2aefb4f2664be55905cb76529105d24226dc947d824"
     },
     {
+      "path": "tools/release_preflight.py",
+      "kind": "file",
+      "bytes": 6890,
+      "sha256": "706ed3790238851e6861f1a8197ddcc85b42e9f3f08cd7800f6c3975ebf3e43d"
+    },
+    {
       "path": "tools/repository_facts.py",
       "kind": "file",
       "bytes": 6708,
@@ -1577,8 +1607,14 @@
     {
       "path": "tools/verify_features.py",
       "kind": "file",
-      "bytes": 12981,
-      "sha256": "014a8f9918824a766501e5c3d693a02abbd1eec1d1ec0205276683907799065a"
+      "bytes": 13120,
+      "sha256": "614f62f4c3720129e8494d2244c88e6e3fba78fc5c94b9fced713aeb36b10038"
+    },
+    {
+      "path": "tools/verify_package_index.py",
+      "kind": "file",
+      "bytes": 8473,
+      "sha256": "f5a27c2d54700c6df9127d44043d7c52cab8fd228186407a9ba8f3e49c903fee"
     },
     {
       "path": "tools/verify_repository.py",
@@ -1607,8 +1643,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 42794,
-      "sha256": "6af1dcf11288eec46d72aa041ed4ab9c43f15098168d62fb0eb95cadcc6003fd"
+      "bytes": 45431,
+      "sha256": "eb8766b59f594c5754aa1ceb4d7853b0f5a8bb83c6d10529a6726dc2ae3f9bed"
     },
     {
       "path": "verification/formal.mjs",
@@ -1625,8 +1661,8 @@
     {
       "path": "verification/repository-settings.json",
       "kind": "file",
-      "bytes": 4294,
-      "sha256": "e2eb293dff9050d17e9adda4efd4db1d04c269daf206c884d8c9575f2631ad07"
+      "bytes": 8840,
+      "sha256": "c76c57ba087e344dc58ea22657450d6f000fbcdff6df794f96524bb2db32fb88"
     },
     {
       "path": "verification/repository.zig",
