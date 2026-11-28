@@ -25,22 +25,25 @@ The plugin does not install the runtime, a server or any other program.
 
 ## What it runs, stores and sends
 
-- **Skill.** Instructions only. Commands it suggests (`research-pods ...`) run
-  through the host's normal permission prompts, as your own user.
+- **Skill.** Instructions only. Commands it suggests (`research-pods ...`) run as
+  your own user under the host's configured permissions.
 - **Claude Code hooks.** Seven lifecycle hooks run the bundled
   `hooks/claude-observe.sh` through `/bin/sh`. Without `RESEARCH_PODS_POD` in the
   environment that launched Claude Code, it exits at once and does nothing. With
   that opt-in it passes the event to `research-pods dashboard hook claude`, which
   appends a receipt to that pod: event kind, session and prompt IDs, documented
   reason values and the local time. Prompts, tool data, messages, paths and titles
-  are not stored. A hook never blocks Claude Code.
-- **Storage.** Pod records, registered outputs and task logs stay in the pod folder
-  you choose, on your computer. The optional viewer listens only on `127.0.0.1`
-  behind a per-launch credential.
-- **Network.** Neither the plugin nor the runtime contacts any server, collects
-  telemetry or calls a model. Claude Code and Codex send your conversation,
-  including this skill's text, to their model provider under that host's terms,
-  and any task tools you choose to run have their own network behaviour.
+  are not stored. Hooks are time-limited (5 seconds, 1 second at session end, tool
+  events in the background) and report errors without denying the action.
+- **Storage.** Pod records, run receipts and task logs stay in the pod folder you
+  choose, on your computer. Registered outputs are references to files where your
+  tasks wrote them.
+- **Network.** No hosted service, telemetry or model calls of its own. The
+  optional viewer listens only on `127.0.0.1` behind a per-launch credential, and
+  observing a registered Codex thread talks to the local Codex app-server. Claude
+  Code and Codex send your conversation, including this skill's text, to their
+  model provider under that host's terms; task tools you choose to run have their
+  own network behaviour.
 
 Full details: [privacy](https://github.com/lmeirosu/research-pods/blob/main/docs/privacy.md)
 and [security](https://github.com/lmeirosu/research-pods/blob/main/SECURITY.md).

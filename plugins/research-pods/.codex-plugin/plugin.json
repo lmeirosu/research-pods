@@ -15,9 +15,9 @@
   "interface": {
     "displayName": "Research Pods",
     "shortDescription": "Measurement-first research",
-    "longDescription": "Guides consequential research work: state the quantity and strongest rival, define checks before the next run, use pinned task harnesses and keep failures, peer responses and limits. Desktop only: commands run through the separately installed research-pods runtime on your own computer, which keeps pod records in the folder you choose. The plugin installs no runtime or servers, sends nothing itself, and Codex loads no hooks from it.",
+    "longDescription": "Guides consequential research work: state the quantity and strongest rival, define checks before the next run, use pinned task harnesses and keep failures, peer responses and limits. Desktop only: commands run through the separately installed research-pods runtime on your own computer, which keeps pod records in the folder you choose. The plugin installs no runtime or servers, has no hosted service or telemetry, and Codex loads no hooks from it.",
     "developerName": "Laurentiu Meirosu",
-    "category": "Research",
+    "category": "Developer Tools",
     "capabilities": ["Interactive", "Read", "Write"],
     "websiteURL": "https://github.com/lmeirosu/research-pods",
     "supportURL": "https://github.com/lmeirosu/research-pods/issues",

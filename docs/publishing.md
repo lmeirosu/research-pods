@@ -1,44 +1,53 @@
 # Publish the package and agent plugins
 
-This guide is for the owner. It covers the three channels in their required
-order: the PyPI package, the plugin installed straight from GitHub, and the two
-official plugin directories (Anthropic's and OpenAI's). Nothing here has been done
-yet: no repository visibility change, PyPI upload, account set-up, portal upload or
-submission. Steps that only the owner can take are marked **Owner**.
+This guide is for the owner. It puts the release targets in order: the
+`research-pods` runtime on PyPI, the plugin installed from GitHub (straight from
+the repository or from archives attached to a GitHub release), Anthropic's
+plugin directory and OpenAI's plugin directory.
 
-Nothing is automatic. Making the repository public does not list the plugin
-anywhere, owning the PyPI name does not publish a plugin, and listing in one
-directory does not list it in the other.
+The preparation is in the repository: listing metadata, the icon, these guides,
+the archive builder and its checks, and the PyPI release workflow and its guards.
+Version 0.2.1 has not been published or submitted: the repository is private,
+and this preparation has made no PyPI upload, publisher registration, release
+tag or directory submission. The earlier 0.2.0 GitHub release remains separate.
+Account access and publisher registration still need the owner's confirmation.
+Steps that only the owner can take are marked **Owner**.
 
-## Channels at a glance
+Nothing is automatic. Making the repository public lists the plugin nowhere,
+owning the PyPI name publishes no plugin, and a listing in one directory does not
+create one in the other.
 
-| Channel | What users get | Artifact | Who acts | Review |
+## Targets at a glance
+
+| Target | What users get | Artifact | Who acts | Review |
 | --- | --- | --- | --- | --- |
-| PyPI | The `research-pods` runtime (`pip install research-pods`) | Wheel and sdist built by `release.yml` | Owner + release workflow | None beyond the release gates |
-| GitHub marketplace | Plugin installed with `claude plugin` / `codex plugin` from `lmeirosu/research-pods` | The public repository itself | Nobody after it is public | None |
-| Anthropic directory | Listing on claude.ai; reaches Claude Code as a synced plugin | `plugins/research-pods` folder at a tracked tag | **Owner** in the developer portal | Automated scan + human review |
-| OpenAI directory | Listing in the ChatGPT/Codex plugin directory, marked Desktop only | Upload ZIP from `tools/plugin_bundle.py directory` | **Owner** in the OpenAI Platform portal | Automated checks + review; local-execution eligibility may need OpenAI approval |
+| PyPI | The runtime (`pip install research-pods`) | Wheel and sdist built and checked by `release.yml` | Owner + release workflow | Release gates only |
+| GitHub: repository marketplace | Plugin added with `claude plugin` / `codex plugin` from `lmeirosu/research-pods` | The public repository | Nobody once it is public | None |
+| GitHub: release archives | Plugin archives to download and verify, attached to the `v<VERSION>` release | Marketplace ZIP and directory ZIP from `tools/plugin_bundle.py` | Maintainer | None |
+| Anthropic directory | Listing on claude.ai; reaches Claude Code as a synced plugin | `plugins/research-pods` folder at a tracked tag | **Owner** in the developer portal | Automated validation and scan, human review of a new listing |
+| OpenAI directory | Listing in the ChatGPT/Codex plugin directory, marked Desktop only | Directory upload ZIP | **Owner** in the OpenAI Platform portal | Automated checks and review |
 
 ## Order
 
 1. **Owner: make the repository public**, after the review in the
    [public-launch checklist](development.md#public-launch-checklist).
 2. **Maintainer: protect the public repository** (branch protection, `v*` tag
-   ruleset, release environments, security settings) as that checklist describes.
-3. **Publish the runtime to PyPI first.** The plugin is guidance that drives the
-   separately installed `research-pods` command, so a listing published before
-   the package would send users to a runtime they cannot install. See
-   [package-index release](development.md#package-index-release) for every gate.
-4. **GitHub marketplace installs** work as soon as the repository is public.
-   Check them with the commands below on a clean host profile.
-5. **Submit to Anthropic's directory**, then **to OpenAI's directory**. They are
+   ruleset, release environments, security settings) as that checklist and
+   [setup order](development.md#setup-order) describe.
+3. **Publish the runtime to PyPI first**, through the gates in
+   [package-index release](development.md#package-index-release). The plugin
+   drives the separately installed `research-pods` command, so a listing published
+   earlier would send users to a runtime they cannot install.
+4. **Check the GitHub installs** below on clean host profiles, and attach the
+   verified plugin archives to the same GitHub release.
+5. **Submit to Anthropic's directory and to OpenAI's directory.** They are
    independent; either can go first.
 
 ### PyPI summary
 
-Full steps, gates and the setup order are in
-[package-index release](development.md#package-index-release). The trusted
-publisher fields that the owner enters on pypi.org (and test.pypi.org) are:
+All steps and gates are in
+[package-index release](development.md#package-index-release). The pending
+publisher fields the owner enters on pypi.org (and test.pypi.org) are:
 
 | Field | Value |
 | --- | --- |
@@ -49,16 +58,19 @@ publisher fields that the owner enters on pypi.org (and test.pypi.org) are:
 | Environment name | `pypi` (TestPyPI: `testpypi`) |
 
 Register a publisher only after the protected environments exist and have been
-read back; that guide explains why the order matters.
+read back; [setup order](development.md#setup-order) explains why.
 
 ## Install from GitHub
 
-Each host keeps its own login; neither plugin install signs anything in, and the
+Each host keeps its own login; installing the plugin signs nothing in, and the
 runtime needs no API key. Install the runtime first and check that the exact
 executable prints the plugin's version (`research-pods 0.2.1` for this release).
-These commands were checked against the `--help` of Claude Code 2.1.332 and Codex
-0.163.0, and the isolated install and removal ran through
-`tools/plugin_bundle.py native`.
+
+These commands follow the `--help` of Claude Code 2.1.332 and Codex 0.163.0.
+Installing, listing, updating and removing were exercised with
+`tools/plugin_bundle.py native` from local archives in isolated host homes.
+Adding the marketplace from public GitHub has **not been verified yet**: it needs
+the public repository. Run these on a clean profile after the launch.
 
 **Claude Code**
 
@@ -93,17 +105,17 @@ Codex copies the plugin to
 when the source changes. Update: `codex plugin marketplace upgrade research-pods`
 to refresh the GitHub snapshot, then `codex plugin add research-pods@research-pods
 --json` again; its output names the new version and cache folder, and the old
-folder is replaced. (Re-adding was checked with a local marketplace; the GitHub
-`upgrade` step follows OpenAI's documentation and was not run while the repository
-is private.) Remove: `codex plugin remove
-research-pods@research-pods`, then `codex plugin marketplace remove research-pods`.
+folder is replaced. Re-adding was checked with a local marketplace; the GitHub
+`upgrade` step follows OpenAI's documentation and has not run against the
+repository. Remove: `codex plugin remove research-pods@research-pods`, then
+`codex plugin marketplace remove research-pods`.
 
 Start a new session after any change; the skill appears as
 `research-pods:research-pod`. A marketplace name points at one source, so to move
 between the repository and a restored archive, remove and add again (see
 [agent plugins](getting-started.md#use-the-agent-plugins)).
 
-## Build the artifacts
+## Build the plugin archives
 
 ```sh
 python tools/plugin_bundle.py build --output NEWDIR              # dual-host marketplace ZIP
@@ -113,26 +125,63 @@ python tools/plugin_bundle.py verify-directory NEWDIR2/research-pods-codex-direc
 python tools/plugin_bundle.py native NEWDIR/research-pods-agent-plugins-0.2.1.zip --output NEWDIR3
 ```
 
-Both archives are deterministic: the same tree always gives the same SHA-256,
-which `report.json` records. The **marketplace archive** keeps both catalogs, both
-manifests and the Claude-only hooks. The **directory upload** puts the plugin root
-at the top of the ZIP (`.codex-plugin/plugin.json`, `skills/`, `assets/icon.png`,
-`README.md`, `LICENSE`) and leaves out `.claude-plugin/` and `hooks/`, because the
-OpenAI directory refuses lifecycle hooks. Both refuse a tree that differs from
-`MANIFEST.json`, an unreviewed file, a listing field over its limit, a non-HTTPS
-link or a wrong icon. `native` also runs Claude's local directory profile
+The two archives differ in layout:
+
+- The **marketplace archive** has one top folder holding both catalogs, both
+  manifests and the Claude-only hooks. It is a local marketplace for both hosts.
+- The **directory upload** puts the plugin root at the top of the ZIP
+  (`.codex-plugin/plugin.json`, `skills/`, `assets/icon.png`, `README.md`,
+  `LICENSE`) and leaves out `.claude-plugin/` and `hooks/`, because OpenAI's
+  directory does not accept lifecycle hooks.
+
+Both builds are deterministic: an unchanged tree gives the same bytes and
+SHA-256, recorded in `report.json`, so a release build can be compared with an
+earlier candidate. Both refuse a tree that differs from `MANIFEST.json`, an
+unreviewed file, a listing field over its limit, a non-HTTPS link or a wrong icon.
+`native` also runs Claude's local directory profile
 (`claude plugin validate --profile directory --strict`) and installs the directory
-upload through a local Codex marketplace in an isolated home. None of these checks
-is a portal validation.
+upload through a local Codex marketplace in an isolated home. None of this is a
+portal validation.
+
+### Attach the archives to the GitHub release
+
+Archives built before the final public-launch and authorization commit are
+candidates only. Build the released ones from the reviewed `v<VERSION>` tag, which
+is created only as described in
+[releasing a version](development.md#releasing-a-version), after the
+authorization pull request. Never create `v0.2.1` earlier.
+
+```sh
+git switch --detach "v$VERSION"
+OUT="$(mktemp -d)"
+python tools/plugin_bundle.py build --output "$OUT/marketplace"
+python tools/plugin_bundle.py directory --output "$OUT/directory"
+python tools/plugin_bundle.py verify "$OUT"/marketplace/*.zip
+python tools/plugin_bundle.py verify-directory "$OUT"/directory/*.zip
+python tools/plugin_bundle.py native "$OUT"/marketplace/*.zip --output "$OUT/native"
+(cd "$OUT" && shasum -a 256 marketplace/*.zip directory/*.zip > SHA256SUMS)
+gh release create "v$VERSION" --repo lmeirosu/research-pods --verify-tag \
+  --title "Research Pods $VERSION" --notes "Runtime on PyPI; plugin archives and SHA-256 below." \
+  "$OUT"/marketplace/*.zip "$OUT"/directory/*.zip "$OUT/SHA256SUMS"
+```
+
+If you also attach the runtime, attach the wheel and sdist that PyPI serves for
+that version after their hashes match the release run, not a local rebuild. The
+OpenAI upload is the directory ZIP from this same build. Each later version gets
+its own tag, release and archives with `VERSION` and both manifests in step.
 
 ## Anthropic directory
 
-**Prerequisites (Owner).** A paid claude.ai plan (Pro, Max or Ultra submits from
-your own account; on Team or Enterprise an Owner submits). Your GitHub account
+The **directory** (claude.ai, submitted through the developer portal) is not
+Anthropic's official marketplace `claude-plugins-official`. Anthropic's publishing
+page says that marketplace takes no submissions through the portal, and partners
+ask their Anthropic contact about it; the repository's README now points
+third-party submitters to the portal. This guide covers the directory only.
+
+**Prerequisites (Owner).** A paid claude.ai plan (on Pro, Max or Ultra you submit
+from your own account; on Team or Enterprise an Owner submits). Your GitHub account
 connected on claude.ai with push access to `lmeirosu/research-pods`. The
-repository must be public before the listing can go live; a private repository
-can be validated only after installing the Claude GitHub App and agreeing to the
-source upload.
+repository must be public before the listing goes live.
 
 **Local pre-check.**
 
@@ -144,90 +193,96 @@ claude plugin validate --profile directory --strict plugins/research-pods
 
 1. **Submit new** → **Plugin bundle**.
 2. **Source:** repository `lmeirosu/research-pods`, plugin path
-   `plugins/research-pods`, branch or tag `v0.2.1` (the reviewed release tag; the
-   `v*` ruleset keeps it fixed). Select **Validate** and fix every **Blocking**
-   finding.
-3. **Listing details** are read from `plugin.json` (name, description, `icon`,
-   links) and `plugins/research-pods/README.md`. The icon is taken only the first
-   time the plugin is saved.
-4. **Data handling:** answer from [privacy](privacy.md). Suggested answers: the
-   plugin itself reads or stores no personal data beyond what users write into
-   their own local pod; it sends data to no service; the runtime keeps data on the
-   user's computer until they delete it; not intended for people under 18.
-5. **Compliance:** use a contact email you control (not stored in this
-   repository) and accept the four acknowledgements.
-6. **Review and submit:** keep the GitHub push webhook if you want, leave
-   auto-publish off for the first release, and submit.
+   `plugins/research-pods`, tag `v<VERSION>` (the reviewed release tag, kept fixed
+   by the `v*` ruleset). Select **Validate** and fix every **Blocking** finding in
+   the repository; the portal reads only the repository.
+3. **Listing details** come from `plugin.json` (name, description, `icon`, links)
+   and `plugins/research-pods/README.md`. The icon is taken only the first time
+   the plugin is saved.
+4. **Data handling and compliance:** answer each question yourself, from what is
+   true for your listing. [Privacy](privacy.md) lists the technical facts: local
+   records can hold session, thread and prompt IDs, file paths and text that people
+   or sessions write; nothing is sent to the maintainer; the host's model provider
+   processes conversation context under its own terms. Enter a contact email you
+   control and review the acknowledgements and terms before accepting them.
+5. **Review and submit:** choose how new versions arrive and whether to
+   auto-publish, then submit.
 
-**Expect a reviewer hold.** The hook wrapper reads environment variables other
-than `${CLAUDE_PLUGIN_ROOT}` and calls the `research-pods` program, which the
-pre-submission checklist lists as *Scripts the validator couldn't follow*. That is
-a hold for human review, not a rejection. The README discloses exactly what the
-hooks run and record. Chat and Cowork users would get the skill without a local
-runtime, so the README says pods work only where the runtime is installed.
+**Possible reviewer follow-up.** The hook wrapper reads environment variables
+other than `${CLAUDE_PLUGIN_ROOT}` and runs the `research-pods` program. The
+pre-submission checklist lists scripts like this as ones that may be held for a
+reviewer (*Scripts the validator couldn't follow*). No portal has run on this
+plugin, so whether that happens is unknown. The plugin README discloses what the
+hooks run and record, and says the skill needs the local runtime, which chat and
+Cowork surfaces do not have.
 
-**After approval:** select **Publish**. Users who add the plugin on claude.ai get
+**After approval:** select **Publish**. People who add the plugin on claude.ai get
 it in Claude Code as `research-pods@synced`.
 
 ## OpenAI directory
 
 **Prerequisites (Owner).** An OpenAI Platform organization in which you are an
 owner or hold **Apps Management Write**; individual or business verification in
-organization settings; a verified **Developer identity**, whose name the
+the organization settings; a verified **Developer identity**, whose name the
 directory shows.
 
-**Eligibility.** The plugin is skills-only, but its skill runs a local program, so
-it is marked **Desktop only** with `"requires_local_executor": true` in
-`.codex-plugin/plugin.json`. OpenAI's desktop-only guide says that if the portal
-reports this field as not allowed, the submitting organization's ID must go to an
-OpenAI representative to confirm access, and its Claude-plugin guide asks plugins
-whose core value needs local execution to contact OpenAI first. If access is
-refused, the OpenAI directory route is blocked; the GitHub marketplace route above
-still works for Codex.
+**Desktop only.** The plugin has skills and no MCP server, but its skill runs a
+local program, so `.codex-plugin/plugin.json` sets
+`"requires_local_executor": true`. OpenAI's desktop-only guide says such plugins
+follow the standard submission flow, and that if the portal reports the field as
+not allowed, the submitting organization's ID goes to an OpenAI representative to
+confirm access. (Its allowlist for local MCP servers does not apply, as there is
+no MCP server. Its guide for Claude plugins also suggests contacting OpenAI first
+when the core value needs local execution.) If access is refused, the OpenAI
+directory is closed to this plugin; the GitHub routes still work for Codex.
+
+**Fix metadata before the first upload.** The portal reads listing metadata from
+the ZIP, and corrections mean editing the package and uploading again.
+`interface.category` is `Developer Tools`, a title OpenAI's submission page names.
+If you prefer another dashboard title, change it in the source, rebuild and verify
+the ZIP, then upload; do not upload a package you plan to correct.
 
 **Submit (Owner).** In [platform.openai.com/plugins](https://platform.openai.com/plugins):
 
 1. **Upload new or existing plugin**, choose the Developer identity, then
-   **Upload plugin** with `research-pods-codex-directory-0.2.1.zip`. Compare its
-   SHA-256 with the build report first.
-2. Wait for **Metadata & Skills** checks; fix findings by rebuilding the ZIP with a
-   corrected tree and uploading again.
-3. Check the **category**. The manifest says `Research`; if the dashboard has no
-   such title, pick the closest one there (for example Productivity) and change
-   `interface.category` in a later version.
-4. **Review details:** a skills-only plugin needs no MCP test cases, demo video or
+   **Upload plugin** with the directory ZIP after comparing its SHA-256 with the
+   release's `SHA256SUMS`.
+2. Wait for the **Metadata & Skills** checks. Fix any finding in the repository,
+   rebuild, verify and upload the new ZIP.
+3. **Review details:** a skills-only plugin needs no MCP test cases, demo video or
    reviewer account. Give reviewers the reproduction steps below.
-5. **Submit for review** and complete the policy attestations. Feedback arrives by
-   email; only one review can be active.
-6. After approval, select **Publish plugin** on the approved version.
+4. **Submit for review** and complete the policy attestations yourself. Feedback
+   arrives by email; only one review can be active.
+5. After approval, select **Publish plugin** on the approved version.
 
-**Reviewer reproduction.** On a desktop with Python 3.10 or later:
+**Reviewer reproduction.** On macOS or Linux with Python 3.10 or later:
 `pip install research-pods`, `research-pods --version`, install the plugin, start
 a local Codex thread and ask *"Set up a research pod for my question and check the
-installed runtime"*. The skill selects the executable, checks its version and runs
-`research-pods pod init POD --name NAME --no-dashboard`. The 30-second
-[dashboard recording](assets/research-pods-dashboard.mp4) shows the viewer during a
-real run; link it from the public repository when a demo is useful.
+installed runtime"*. The skill selects the executable, checks its version and
+creates a pod with `research-pods pod init POD --name NAME --no-dashboard`. The
+30-second [dashboard recording](assets/research-pods-dashboard.mp4) shows the
+viewer during one real run; link it from the public repository if a demo helps.
 
 ## Release, update and roll back
 
 1. Change `VERSION` and every copy the repository linter checks (both plugin
-   manifests and the skill's runtime reference), merge, and tag `v<VERSION>`.
-2. Publish the runtime to PyPI as in [package-index release](development.md#package-index-release).
-3. **GitHub marketplace:** nothing to upload. Users update with the commands above;
-   Claude Code users receive the new copy only because `version` changed.
-4. **Anthropic directory:** change the tracked tag to the new `v<VERSION>` in the
-   plugin's **Settings**, let the scan pass and select **Publish update**.
-5. **OpenAI directory:** build and verify a new directory ZIP and use **Upload
-   plugin to make changes**; each upload is checked and reviewed again.
+   manifests and the skill's runtime reference) in a reviewed pull request.
+2. Tag and publish the runtime as in [package-index release](development.md#package-index-release).
+3. Build, verify and attach the plugin archives to that release (above).
+4. **GitHub marketplace:** nothing to upload. Users update with the commands above;
+   Claude Code users get the new copy because `version` changed.
+5. **Anthropic directory:** change the tracked tag to the new `v<VERSION>` in the
+   plugin's **Settings**, let the checks pass and select **Publish update**.
+6. **OpenAI directory:** upload the new directory ZIP with **Upload plugin to make
+   changes**; every upload is checked and reviewed again.
 
 **Roll back.** Published versions are not edited in place. On PyPI, yank the bad
 release and publish a fixed higher version. For the plugin, release a higher
 version that restores the previous content. In Anthropic's portal you can set the
-tracked tag back to the earlier release tag (it is scanned and published again as a
-new version) or, in an emergency, **Delist plugin**. A user can pin a GitHub install to a tag with
-`claude plugin marketplace add lmeirosu/research-pods#v0.2.1` or
-`codex plugin marketplace add lmeirosu/research-pods --ref v0.2.1`.
+tracked tag back to the earlier release tag (it is checked and published again as
+a new version) or, in an emergency, **Delist plugin**. A user can pin a GitHub
+install to a tag with `claude plugin marketplace add lmeirosu/research-pods#v<VERSION>`
+or `codex plugin marketplace add lmeirosu/research-pods --ref v<VERSION>`.
 
 ## Limitations to state in listings
 
@@ -254,5 +309,5 @@ Official pages read on 28 November 2026:
   [Submit your plugin](https://claude.com/docs/plugins/submit),
   [Plugin pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist),
   [Plugin feature support across platforms](https://claude.com/docs/plugins/platform-support),
-  [claude-plugins-official](https://github.com/anthropics/claude-plugins-official)
-  (third-party submissions go through the portal, not pull requests).
+  [claude-plugins-official](https://github.com/anthropics/claude-plugins-official).
+- GitHub: [`gh release create`](https://cli.github.com/manual/gh_release_create).

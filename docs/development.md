@@ -246,70 +246,205 @@ After changing visibility, apply and then read back each setting:
 
 ## Package-index release
 
-Nothing has been published, no publisher is registered, and no release may run
-while the repository is private. A free name on PyPI is not a reservation: a
-pending publisher reserves nothing until its first successful upload, and someone
-else can register the name first.
+Publishing to PyPI is prepared but not enabled yet. It waits for the owner's
+public launch of the repository and the release gates below.
+`"package_publication_authorized"` stays `false` until then, and
+[`tools/release_preflight.py`](../tools/release_preflight.py) refuses every
+release while the repository is private or that flag is false. Nothing has been
+uploaded to PyPI or TestPyPI.
 
-**What is published.** The package description is [PYPI.md](../PYPI.md), not the
-README: a short summary whose links and image are absolute and pinned to the
-`v<VERSION>` tag, because relative README links break on the index. The
-`package-index` check (in the CI `distribution` job) reads only the wheel and sdist
-that the `distribution` check built and exercised. It requires their recorded
-SHA-256, the expected core metadata and pinned links that name existing files and
-headings, then renders the description with PyPI's renderer and runs
-`twine check --strict`. Its tools are hash-locked in
-`environments/release/requirements.txt`. Locally:
+### Current status
+
+Recorded in `observed` in
+[repository-settings.json](../verification/repository-settings.json), as read back
+on 2026-11-28:
+
+| Item | State |
+| --- | --- |
+| Release workflow, preflight guard and `package-index` check | In the repository, tested in CI; no real upload or token exchange has run |
+| Actions allowlist | Applied: GitHub-owned actions plus exactly `pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086` |
+| `testpypi` and `pypi` environments | None exist. Creating them with a required reviewer was rejected (HTTP 422): on GitHub Free, Pro and Team plans required reviewers exist only for public repositories. The empty, unprotected environments that attempt left were removed, and the final readback lists no environments |
+| `main` protection and the `v*` tag ruleset | Not applied (HTTP 403 while private) |
+| PyPI and TestPyPI project `research-pods` | Not listed (HTTP 404 from both JSON APIs). That is not a reservation |
+| Pending publishers | None registered or verified by this work. Maintainers cannot read the owner's PyPI account; only the owner can see them |
+| Visibility and publication | Private; publication is not enabled, pending the owner's public launch |
+
+**Order matters.** PyPI trusts a run because it comes from this repository's
+`release.yml` and names the environment. It does not check which branch or tag
+ran it. A run that references a missing environment creates it without any
+protection. So until both environments exist with a required reviewer and allow
+only `v*` tags, an edited copy of `release.yml` on any branch could publish once
+a publisher exists. Follow the setup order below and never register a publisher
+earlier.
+
+### How a release works
+
+`.github/workflows/release.yml` runs only when dispatched by hand, from the tag
+`v<VERSION>`, with the typed version and an index (`testpypi` or `pypi`):
+
+1. `verify` runs the complete verification workflow, including `release-checks`.
+   Its `distribution` job builds the wheel and sdist, installs and exercises them,
+   and runs the `package-index` check on those same files: core metadata, the
+   [PYPI.md](../PYPI.md) description with absolute `v<VERSION>` links, PyPI's
+   renderer and `twine check --strict`.
+2. `preflight` refuses:
+   - another repository, a fork, a private repository, or committed settings
+     without `"private": false` and `"package_publication_authorized": true`;
+   - a ref other than `refs/tags/v<VERSION>`, a tag commit outside `main`, or a
+     typed version other than `VERSION`;
+   - missing, failed, dirty or other-commit reports, and extra, renamed or altered
+     files.
+3. The publishing job for the chosen index waits in its environment. Only that
+   job can request an OIDC token. It has no checkout and builds nothing: it
+   re-downloads the run's tested files, checks their SHA-256 against the preflight
+   and uploads them with the pinned PyPA action, which also creates attestations.
+
+Each run verifies and uploads its own build. A TestPyPI run and a later PyPI
+run upload files with the same names, but byte identity between the two runs is
+not guaranteed. Nothing skips or replaces an existing file, and there is no API
+token, password or `.pypirc`. To repeat the index checks locally:
 
 ```sh
 python -m pip install --require-hashes -r environments/release/requirements.txt
 python tools/verify_features.py --output NEWDIR --check package-index
 ```
 
-**How a release runs.** `.github/workflows/release.yml` starts only by manual
-dispatch, with the exact version and `testpypi` or `pypi`. It calls the complete
-verification workflow, including `release-checks`. `tools/release_preflight.py`
-then refuses another repository, a fork, a private or non-public repository,
-committed settings without `"private": false` and
-`"package_publication_authorized": true`, a ref other than `refs/tags/v<VERSION>`,
-a tag commit outside `main`, a typed version other than `VERSION`, and failed,
-missing, dirty or other-commit evidence. It also refuses extra, renamed or altered
-artifacts. Only the publishing job for the chosen index gets `id-token: write`,
-inside the `testpypi` or `pypi` environment. That job has no checkout and no build:
-it downloads the same tested artifact, checks both files against the preflight's
-SHA-256 and uploads them with the SHA-pinned `pypa/gh-action-pypi-publish`, which
-also creates attestations. Existing files are never skipped or replaced: a rerun
-after a partial upload fails on the file already present and needs a deliberate
-owner decision. A published version can never be uploaded again.
+### Setup order
 
-**Owner prerequisites, in order.** Each is a separate, explicit decision; nothing
-here has been applied.
+Each step needs the previous one. Required reviewers are unavailable while the
+repository is private; do not weaken the design to work around that.
 
-1. Decide on publication after the [public launch](#public-launch-checklist).
-   Commit `"package_publication_authorized": true` and `"private": false` in
-   `repository-settings.json` through a reviewed pull request, together with the
-   version change.
-2. Allow exactly the publisher action listed in
-   `desired.selected_actions.patterns_allowed`, and change that entry and the
-   workflow pin together.
-3. Create the `testpypi` and `pypi` environments as in
-   `desired.release_environments`: custom deployment tags `v*`, the owner as
-   required reviewer, no secrets. Environment protection is unavailable for
-   private repositories on the current plan.
-4. Apply the `v*` tag ruleset, so release tags cannot be moved.
-5. On test.pypi.org and pypi.org, with separate accounts and 2FA, add a pending
-   GitHub publisher for each index:
+1. **Public launch and release gates (maintainer).** After the owner makes the
+   repository public, complete the [public-launch checklist](#public-launch-checklist),
+   including the `main` protection and the `v*` tag ruleset. Then create
+   `testpypi` and `pypi` as in `desired.release_environments`:
+   - required reviewer `lmeirosu`, with `prevent_self_review: false` so that the
+     only maintainer can approve;
+   - `can_admins_bypass: false`;
+   - deployment restricted to tags `v*`, with no branch rule;
+   - no secrets.
 
-   | Field | TestPyPI | PyPI |
-   | --- | --- | --- |
-   | PyPI project name | `research-pods` | `research-pods` |
-   | Owner | `lmeirosu` | `lmeirosu` |
-   | Repository name | `research-pods` | `research-pods` |
-   | Workflow name | `release.yml` | `release.yml` |
-   | Environment name | `testpypi` | `pypi` |
+   Add the tag rule with
+   `POST /repos/{owner}/{repo}/environments/{env}/deployment-branch-policies` and
+   `{"name": "v*", "type": "tag"}`. Read both environments back into `observed`.
+2. **Pending publishers (account owner).** Only after that readback, follow
+   [the account steps](#pypi-account-and-pending-publishers).
+3. **Authorization.** In a reviewed pull request, set `"private": false` and
+   `"package_publication_authorized": true` in `repository-settings.json`,
+   together with the version to release.
+4. **Release.** Tag that reviewed `main` commit, then run TestPyPI first and PyPI
+   after it, as in [releasing a version](#releasing-a-version).
 
-6. Tag the reviewed `main` commit `v<VERSION>`, dispatch with `testpypi`, and
-   inspect the TestPyPI page and an install from it. Then dispatch with `pypi`
-   and approve the environment.
-7. Read the settings back and record them in `observed`. Update the install
-   instructions, which still say there is no package-index release.
+### PyPI account and pending publishers
+
+The PyPI account is the owner's personal account `lmeirosu`; no PyPI
+organization is needed. TestPyPI is a separate site with its own account, and its
+username may differ (`lmeirosu` may not be available there). The account that
+publishes becomes the project owner on that index; that is separate from any
+author fields in the package metadata.
+
+Each account needs a verified primary email address and
+[two-factor authentication](https://docs.pypi.org/your-account/two-factor-authentication/),
+with the recovery codes kept private. Never send a password, token, recovery code
+or one-time code to a maintainer, an agent or an issue: no step here needs one.
+
+After step 1 of the setup order, add one **pending publisher** on each site,
+under GitHub:
+[pypi.org/manage/account/publishing](https://pypi.org/manage/account/publishing/)
+and [test.pypi.org/manage/account/publishing](https://test.pypi.org/manage/account/publishing/).
+The **Owner** field is the GitHub account that owns the repository, so it is
+`lmeirosu` on both sites, whatever the TestPyPI username is.
+
+| Field | PyPI | TestPyPI |
+| --- | --- | --- |
+| PyPI Project Name | `research-pods` | `research-pods` |
+| Owner (GitHub) | `lmeirosu` | `lmeirosu` |
+| Repository name | `research-pods` | `research-pods` |
+| Workflow name | `release.yml` (file name only) | `release.yml` |
+| Environment name | `pypi` | `testpypi` |
+
+A pending publisher creates the project on its first successful upload and then
+becomes a normal publisher. Until then it reserves nothing: if someone else
+registers `research-pods` first, it stops working. If the project already exists
+under this account, add the publisher on the project's own **Publishing** page
+instead.
+
+### Releasing a version
+
+From an up-to-date checkout of the reviewed `main` commit whose `release-checks`
+passed:
+
+```sh
+REPO=lmeirosu/research-pods
+VERSION="$(cat VERSION)"   # for example 0.2.1
+COMMIT="$(git rev-parse HEAD)"
+git tag -a "v$VERSION" -m "Research Pods $VERSION" "$COMMIT"
+git push origin "v$VERSION"   # never move or reuse a pushed tag
+gh workflow run release.yml --repo "$REPO" --ref "v$VERSION" \
+  -f version="$VERSION" -f target=testpypi
+gh run watch --repo "$REPO" "$(gh run list --repo "$REPO" --workflow release.yml \
+  --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+Approve the `testpypi` deployment in the run's **Review deployments** dialog once
+`verify` and `preflight` have passed. Then check what TestPyPI serves, in a fresh
+environment, from TestPyPI only and without dependencies (the core runtime has
+none):
+
+```sh
+PY_VERSION="$VERSION"      # Python form of a prerelease: 0.2.1-rc.1 is 0.2.1rc1
+CHECK="$(mktemp -d)/env"
+uv venv --python 3.12 "$CHECK"
+uv pip install --python "$CHECK/bin/python" --no-config --no-deps \
+  --default-index https://test.pypi.org/simple/ "research-pods==$PY_VERSION"
+"$CHECK/bin/research-pods" --version    # research-pods <VERSION>
+"$CHECK/bin/research-pods" --help
+```
+
+Never add PyPI as a second index for this check; mixing indexes invites
+dependency confusion. When the TestPyPI result is right, dispatch the same tag
+with `-f target=pypi` and approve the `pypi` deployment. That run builds and
+verifies its own files.
+
+After each upload:
+
+- Compare the hashes the index serves with the `wheel_sha256` and `sdist_sha256`
+  the run's `preflight` printed:
+
+  ```sh
+  curl -fsS "https://pypi.org/pypi/research-pods/$PY_VERSION/json" | python3 -c \
+    'import json,sys; [print(f["digests"]["sha256"], f["filename"]) for f in json.load(sys.stdin)["urls"]]'
+  ```
+
+  Use `https://test.pypi.org/pypi/...` for TestPyPI.
+- Check that the project page lists the owner's account (`lmeirosu` on PyPI) and
+  that the publisher on the project's **Publishing** page is now a normal one.
+- Verify the attestations, adding `--staging` for TestPyPI:
+
+  ```sh
+  uvx pypi-attestations@0.0.30 verify pypi \
+    --repository https://github.com/lmeirosu/research-pods \
+    "pypi:research_pods-$PY_VERSION-py3-none-any.whl"
+  ```
+
+- Record the run, the hashes and the readbacks with the release, and update the
+  install instructions, which still say there is no package-index release.
+
+### When a release fails
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `Release refused: …` in `preflight` | A publication condition does not hold: private repository, settings not authorized, wrong ref, typed version, tag outside `main`, or failed or changed evidence. Fix the cause; never edit the guard |
+| `invalid-publisher` from the index | No matching publisher. Owner, repository, `release.yml` and the environment name must match the table exactly, on the index being targeted |
+| Token exchange names another environment | The publisher's environment differs from the job's (`pypi` or `testpypi`) |
+| Action is not allowed, or must be pinned | The allowlist must contain the exact SHA used in `release.yml`; update both together |
+| No approval prompt appears | The environment is missing or unprotected; a run that references a missing environment creates one without rules. Stop, apply the reviewer and tag rule, and remove any publisher registered too early until then |
+| `File already exists` or `400` on upload | That version, or one of its files, is already on the index. A file name can never be reused, even after deletion, and nothing here skips existing files. After a partial upload, do not rerun: it would build different bytes. Decide deliberately, normally by releasing a new patch version |
+
+References: [PyPI trusted publishers](https://docs.pypi.org/trusted-publishers/) ·
+[creating a project with a pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) ·
+[security model](https://docs.pypi.org/trusted-publishers/security-model/) ·
+[troubleshooting](https://docs.pypi.org/trusted-publishers/troubleshooting/) ·
+[consuming attestations](https://docs.pypi.org/attestations/consuming-attestations/) ·
+[GitHub environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) ·
+[PyPA publishing guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/)

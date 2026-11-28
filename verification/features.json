@@ -696,7 +696,7 @@
         {
           "check": "python",
           "path": "tests/test_release_workflow.py",
-          "symbol": "test_committed_settings_refuse_publication_while_private"
+          "symbol": "test_settings_require_public_visibility_and_explicit_authorization"
         },
         {
           "check": "python",
@@ -712,6 +712,11 @@
           "check": "python",
           "path": "tests/test_release_workflow.py",
           "symbol": "test_publishing_tokens_exist_only_in_index_specific_environments"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_release_workflow.py",
+          "symbol": "test_environment_policy_gates_exactly_the_publishing_jobs"
         },
         {
           "check": "python",

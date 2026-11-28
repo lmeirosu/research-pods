@@ -284,6 +284,8 @@ viewer.
 - [Team memory](docs/team-memory.md): who worked out what, what depends on it, and
   how a new session joins work already under way
 - [Troubleshooting](docs/troubleshooting.md) · [Documentation map](docs/index.md)
+- [Publishing](docs/publishing.md): the owner's steps for PyPI, GitHub plugin
+  installs and the Anthropic and OpenAI plugin directories
 - References: [scientific practice](docs/practice.md) · [harness](docs/harness.md) ·
   [records](docs/records.md) · [observer](docs/observer.md) ·
   [science](docs/science.md) · [architecture](docs/architecture.md)
