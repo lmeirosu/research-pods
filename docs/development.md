@@ -70,8 +70,8 @@ owner-only `<report-stem>-private/` directory beside the report. If copying fail
 the original workspace is retained and its recovery path is reported. Startup
 errors omit raw logs and credential metadata; launch metadata is not copied.
 The preserved logs are unredacted diagnostic evidence, not a root-cause finding.
-CI uploads `.verification/`, including these logs, under the run's artifact access
-policy.
+They stay on the machine that ran the check: CI artifact uploads exclude every
+`*-private/` directory (see [CI artifacts](#ci-artifacts)).
 
 Use real subprocesses and inspect their saved outputs where that is the contract;
 do not replace a working pipeline test with a canned success record. Keep
@@ -174,7 +174,8 @@ any failed, cancelled, skipped or missing job. It is the intended required statu
 check, but branch protection is unavailable for this private repository on its
 current GitHub plan, so GitHub does not enforce it; reviewers must confirm it
 passed. [repository-settings.json](../verification/repository-settings.json)
-separates observed settings from desired ones.
+separates settings read back from the remote (`observed`, with the date) from
+desired ones and from those reserved for a public launch.
 
 The `security` job scans every commit with Gitleaks (redacted report, no
 allowlist), audits `environments/science` and `environments/quality` with
@@ -185,3 +186,58 @@ There is no publishing workflow: preparing an artifact does not authorize packag
 publication or a visibility change. Historical evidence keeps its own restoration obligations
 outside product CI. Engineering checks do not establish better science, complete
 security or valid interpretations.
+
+### CI artifacts
+
+Every job uploads its verification output with `if: always()`, so a failed run
+keeps its evidence. Artifacts are kept for 14 days. Anyone who can read the
+repository can download them; for a public repository that means everyone. A
+downloaded archive does not keep the runner's file permissions.
+
+The uploads contain each check's `report.json` and log, browser screenshots, the
+copied research workflow evidence (`*-evidence/`), the redacted Gitleaks report,
+the dependency audit reports, and, from `distribution`, the tested wheel and sdist.
+Every upload path ends with `!.verification/**/*-private/**`, so the unredacted
+`<report-stem>-private/` diagnostics described above are never uploaded; reproduce
+a failure locally to read them. The exclusion matches by path: a symlink to such a
+directory under another name, or a file whose own name ends in `-private`, is
+treated differently, and no check creates either. Check logs are kept as
+evidence. Rarely, a failure message can include a viewer launch token, which only
+works against a loopback viewer on the discarded runner. Review an artifact before
+passing it on.
+
+## Public-launch checklist
+
+The repository is private and no visibility change is authorized
+(`visibility_change_authorized: false` in
+[repository-settings.json](../verification/repository-settings.json)). Use this
+list only after the owner explicitly decides to make it public. Publishing a
+package is a separate decision.
+
+Before changing visibility:
+
+1. Confirm that `release-checks` passed on the `main` commit to be exposed, and that
+   the full-history Gitleaks scan in that run found nothing.
+2. Review retained artifacts and workflow logs from before the diagnostic exclusion.
+   Remove sensitive or unreviewed private material before publication; keep reviewed,
+   nonsensitive evidence and record the review's scope and findings. Making the
+   repository public also exposes existing issues, pull requests and their history;
+   review those for private material too.
+3. Check that tracked files contain no handovers, research data, credentials or
+   session material. The `repository` check enforces the product boundary but does
+   not replace this review.
+
+After changing visibility, apply and then read back each setting:
+
+1. Protect `main` as in `desired.main_protection`, requiring the `release-checks`
+   status check.
+2. Add the tag ruleset in `desired.release_tag_ruleset`, so published `v*` tags
+   cannot be moved or deleted.
+3. Apply everything in `after_owner_authorizes_public`: approval for workflow runs
+   from all external contributors' forks, secret scanning with push protection,
+   private vulnerability reporting, and CodeQL default setup for Python and
+   JavaScript/TypeScript.
+4. Update [SECURITY.md](../SECURITY.md) so that it names private vulnerability
+   reporting as the active route, and check that the form appears.
+5. Re-read every setting through the GitHub API and update `observed`, with the
+   date. Mark an entry `applied: true` only when the readback shows it enforced.

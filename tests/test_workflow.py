@@ -18,6 +18,7 @@ from verify_features import CHECKS
 
 WORKFLOW = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8")
 AGGREGATE = "release-checks"
+PRIVATE_EXCLUSION = "!.verification/**/*-private/**"
 
 
 def jobs(text):
@@ -25,6 +26,24 @@ def jobs(text):
     names = re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", body, re.MULTILINE)
     blocks = re.split(r"^  [A-Za-z0-9_-]+:\s*$", body, flags=re.MULTILINE)[1:]
     return dict(zip(names, blocks, strict=True))
+
+
+def upload_paths(block):
+    """Return the `path` lines of each upload-artifact step in one job, or None if unparsed."""
+    uploads = []
+    for step in re.split(r"^      - ", block, flags=re.MULTILINE)[1:]:
+        if not step.startswith("uses: actions/upload-artifact@"):
+            continue
+        match = re.search(
+            r"^          path: (?:\|\n((?:            \S.*\n)+)|(\S.*)\n)", step, re.MULTILINE
+        )
+        if match is None:
+            uploads.append(None)
+        elif match.group(1):
+            uploads.append([line.strip() for line in match.group(1).splitlines()])
+        else:
+            uploads.append([match.group(2).strip()])
+    return uploads
 
 
 class WorkflowContract(unittest.TestCase):
@@ -96,6 +115,27 @@ class WorkflowContract(unittest.TestCase):
         for weakening in ("--ignore-vuln", "--baseline-path", "continue-on-error", "|| true"):
             self.assertNotIn(weakening, WORKFLOW)
         self.assertFalse((ROOT / ".gitleaksignore").exists())
+
+    def test_every_artifact_upload_excludes_private_diagnostics(self):
+        found = jobs(WORKFLOW)
+        found.pop(AGGREGATE)
+        parsed = 0
+        for name, block in found.items():
+            uploads = upload_paths(block)
+            with self.subTest(job=name):
+                self.assertTrue(uploads, "a verification job no longer uploads its evidence")
+            for paths in uploads:
+                with self.subTest(job=name, paths=paths):
+                    self.assertIsNotNone(paths, "upload path is not in the reviewed format")
+                    parsed += 1
+                    *included, last = paths
+                    self.assertEqual(last, PRIVATE_EXCLUSION, "exclusion must be the last path")
+                    self.assertTrue(included, "upload selects nothing before the exclusion")
+                    self.assertTrue(
+                        all(p.startswith(".verification/") for p in included),
+                        "every path before the exclusion selects under .verification/",
+                    )
+        self.assertEqual(parsed, WORKFLOW.count("uses: actions/upload-artifact@"))
 
     def test_supported_python_matrix(self):
         core = jobs(WORKFLOW)["core"]

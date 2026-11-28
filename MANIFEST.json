@@ -59,8 +59,8 @@
     {
       "path": ".github/workflows/verify.yml",
       "kind": "file",
-      "bytes": 10430,
-      "sha256": "185cb45e210b23ef3307414ac42f5cf835faa10764c3db97abfd944845bf042d"
+      "bytes": 10815,
+      "sha256": "62ba547716ce63d6d43970fe58b6ee655bc1170057356f0b7e65f636d1d2c289"
     },
     {
       "path": ".gitignore",
@@ -95,14 +95,14 @@
     {
       "path": "README.md",
       "kind": "file",
-      "bytes": 7579,
-      "sha256": "07de4310fbbfce7042aeb09e2ecfd642ead9b1ceefc712c3c4e3f2463693b7fd"
+      "bytes": 15690,
+      "sha256": "24891d3ec56f435f2b92be11da159f14a5e77d70ef426a0cf34c3ad24b0903df"
     },
     {
       "path": "SECURITY.md",
       "kind": "file",
-      "bytes": 1492,
-      "sha256": "64a1ca6ee33275650702bfbefaabddf99c1937ef657dc67a87ee52333c1f1a47"
+      "bytes": 6071,
+      "sha256": "dfcc563ca9f06c42b68f83b600b4ef15fdcd8bc7ee4b52e49c985b611081203e"
     },
     {
       "path": "VERSION",
@@ -335,14 +335,14 @@
     {
       "path": "docs/development.md",
       "kind": "file",
-      "bytes": 11898,
-      "sha256": "27833e4f03aba276d9644b49c2cdba5b603d583c7552572756daa9eab36bb193"
+      "bytes": 15093,
+      "sha256": "28e69943cbe7db6edbeab29c40f474fca035e7c5ed9836366b316458c778fdf6"
     },
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 30977,
-      "sha256": "76875f40f6eb8a3a29854d0bdbde50dbfad9778d400118e0ae118890c34d55c8"
+      "bytes": 31353,
+      "sha256": "fec096a27e9c631e352705b446ba984b1f92d29c0b72df4531ac5067930f95d8"
     },
     {
       "path": "docs/getting-started.md",
@@ -359,8 +359,8 @@
     {
       "path": "docs/index.md",
       "kind": "file",
-      "bytes": 2123,
-      "sha256": "8e5f60b3d6a7d62135fa5fdeb31e957c741fb41d79ebeb392c596728d575c916"
+      "bytes": 2506,
+      "sha256": "b1b3713052b54539f054e608eb81fcaa5c9e1ec5823faaca076323713af70f62"
     },
     {
       "path": "docs/observer.md",
@@ -387,6 +387,12 @@
       "sha256": "459547db2c18800194cdbcd50d995bc7e36c555f3e568b3729b060f3078404dc"
     },
     {
+      "path": "docs/team-memory.md",
+      "kind": "file",
+      "bytes": 12265,
+      "sha256": "542f66d8324a359f7525b71b70df9970b33469f8a43be70e4c5177460bc8e4cb"
+    },
+    {
       "path": "docs/troubleshooting.md",
       "kind": "file",
       "bytes": 7126,
@@ -395,8 +401,8 @@
     {
       "path": "docs/user-guide.md",
       "kind": "file",
-      "bytes": 23609,
-      "sha256": "80d4a950980d1769ee86860da30dca40b0adf0a9cea3bf106c10a560c88c2607"
+      "bytes": 26790,
+      "sha256": "de40b3f28c3ecc627f97879edd1a195090dc8857bbfa327573401d9953a1ab34"
     },
     {
       "path": "environments/quality/requirements.txt",
@@ -1481,8 +1487,8 @@
     {
       "path": "tests/test_workflow.py",
       "kind": "file",
-      "bytes": 5543,
-      "sha256": "ff25ddb9757b42a798617632460aeeb0c8dbb69f3629a1fe6e8ae17bc71f1779"
+      "bytes": 7413,
+      "sha256": "eb888b5680a041ce0919b803b867005be8f7ddba11a1672b489890447c5862f3"
     },
     {
       "path": "tools/check_links.py",
@@ -1583,8 +1589,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 40822,
-      "sha256": "57f9505259e2217f7e23926ae4ad111532df127f33ea5be7d4f5a37260758c08"
+      "bytes": 41262,
+      "sha256": "16fa7f47e6b3002dbe06dd91ed15d3d2a126875f2b3bda9ef1a803674d7aa90d"
     },
     {
       "path": "verification/formal.mjs",
@@ -1601,14 +1607,14 @@
     {
       "path": "verification/repository-settings.json",
       "kind": "file",
-      "bytes": 2855,
-      "sha256": "7c1cd7e910ae4da79e1880040f2ac88bb39fed13efd50aeeda7e9c1425ed0171"
+      "bytes": 4294,
+      "sha256": "e2eb293dff9050d17e9adda4efd4db1d04c269daf206c884d8c9575f2631ad07"
     },
     {
       "path": "verification/repository.zig",
       "kind": "file",
-      "bytes": 17855,
-      "sha256": "997eed9a00b2eae5661e1a22381cdc070baa55e6294f85dc3c152f98ce5543a5"
+      "bytes": 17954,
+      "sha256": "5ce96fe1b64709cbe3552ed7907dd150df7291f2e62e3f0fc3494f7b037fa767"
     },
     {
       "path": "verification/research-browser.mjs",
@@ -1643,8 +1649,8 @@
     {
       "path": "verification/test_repository_lint.py",
       "kind": "file",
-      "bytes": 14778,
-      "sha256": "9707975e3a918bf45c13439c7d1615278811d6ac4dd2bb92ed51413c15229c6c"
+      "bytes": 14801,
+      "sha256": "a845727ea96fb7e1329a256ec23dfa99a630573a04ef42e101826e07e4a02606"
     },
     {
       "path": "verification/tla/README.md",

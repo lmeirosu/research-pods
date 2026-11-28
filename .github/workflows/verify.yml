@@ -41,7 +41,9 @@ jobs:
         if: always()
         with:
           name: quality
-          path: .verification/
+          path: |
+            .verification/
+            !.verification/**/*-private/**
           include-hidden-files: true
           retention-days: 14
 
@@ -74,7 +76,9 @@ jobs:
         if: always()
         with:
           name: core-${{ matrix.os }}-python-${{ matrix.python }}
-          path: .verification/
+          path: |
+            .verification/
+            !.verification/**/*-private/**
           include-hidden-files: true
           retention-days: 14
 
@@ -97,7 +101,9 @@ jobs:
         if: always()
         with:
           name: science
-          path: .verification/
+          path: |
+            .verification/
+            !.verification/**/*-private/**
           include-hidden-files: true
           retention-days: 14
 
@@ -125,7 +131,9 @@ jobs:
         if: always()
         with:
           name: interface
-          path: .verification/
+          path: |
+            .verification/
+            !.verification/**/*-private/**
           include-hidden-files: true
           retention-days: 14
 
@@ -155,7 +163,9 @@ jobs:
         if: always()
         with:
           name: formal
-          path: .verification/
+          path: |
+            .verification/
+            !.verification/**/*-private/**
           include-hidden-files: true
           retention-days: 14
 
@@ -183,6 +193,7 @@ jobs:
             .verification/distribution/distribution/*.log
             .verification/distribution/distribution/dist/*
             .verification/distribution/distribution/*/*.log
+            !.verification/**/*-private/**
           include-hidden-files: true
           retention-days: 14
 
@@ -228,7 +239,9 @@ jobs:
         if: always()
         with:
           name: security
-          path: .verification/
+          path: |
+            .verification/
+            !.verification/**/*-private/**
           include-hidden-files: true
           retention-days: 14
 

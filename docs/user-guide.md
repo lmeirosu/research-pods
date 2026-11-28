@@ -16,6 +16,9 @@ Exact field-level behavior lives in the focused references linked at each step.
 9. [Update and roll back](#9-update-and-roll-back)
 10. [Boundaries and help](#10-boundaries-and-help)
 
+Working with several sessions over a longer inquiry? [Team memory](team-memory.md)
+is a short companion on who worked out what and how a newcomer joins.
+
 ## 1. How a pod fits your research
 
 | Idea | What it means in practice |
@@ -38,6 +41,13 @@ host or certify scientific acceptance.
 unit, quantity and strongest rival before a consequential run, to write a check that
 could fail, to preserve failed attempts, and to send findings to whoever depends on
 them. Routine edits need no pod ceremony.
+
+**Small or larger.** A small pod is one session, `POD.md` and perhaps one harness;
+many questions need nothing more. A larger pod adds peers on one or both hosts,
+several harnesses and the optional records of [section 7](#7-customise-a-pod). When
+several sessions work on one question for a while, who worked out what and what
+depends on it becomes part of the work itself; [team memory](team-memory.md) shows
+how to keep that visible with existing commands.
 
 ## 2. Install
 
@@ -221,6 +231,21 @@ Report: supported conclusion, surviving rival, evidence paths, next step.
 
 The session records the runtime path and question in `POD.md`, builds task code
 and checks in your project, and runs them through the harness or `dashboard run`.
+Plain sentences work as well as the form; the [README](../README.md#get-started)
+shows a brief written that way.
+
+### What to ask during the work
+
+Short, specific requests keep the practice working after the first brief:
+
+| When | Ask |
+| --- | --- |
+| Before code exists | "Write down the unit, the quantity and the strongest rival in POD.md, and say what each result would change." |
+| Before the consequential run | "Show me the check. Which wrong implementation would it catch? Add a hand-made known answer if there is none." |
+| After a surprise | "Keep the failed run. Compare continuing, one alternative and stopping, and say which evidence decides." |
+| When a peer objects | "Answer peer-b's objection with a changed file, a reason to keep it, or a narrower claim, and record which." |
+| Before stopping for the day | "Update POD.md with the next dependency and exact revisions so a new session can resume." |
+| When resuming | "Read POD.md, check the pinned sources and running jobs, then tell me the next unfinished step before acting." |
 
 ### A realistic scenario: informative repeated measurements
 
@@ -255,7 +280,9 @@ What matters is consequential readback. A useful message names the finding, its
 implication, the exact file or revision and the response needed. A useful reply
 changes an artifact, keeps it with a reason, narrows the claim or holds it
 explicitly. Progress updates, heartbeats and summaries copied between chats are
-noise. [Scientific practice](practice.md) explains this in more depth.
+noise. [Scientific practice](practice.md) explains this in more depth, and
+[team memory](team-memory.md) shows how requests, replies, published outputs and
+`depends-on` links let a newcomer find whom to ask.
 
 ### Register the sessions
 
@@ -392,7 +419,9 @@ in your project's own agent instructions or a project-level skill.
 **Records.** Optional. Add them when something would otherwise be lost: a *finding*
 for a claim with its rival and limits, an *audit* for a bounded inspection, a
 *memory* for a position later sessions should reuse, a *reading* when a source
-changed a decision. Schemas: [records](records.md).
+changed a decision. Schemas: [records](records.md). For outputs published under
+their author, dependency links and direct requests between sessions, see
+[team memory](team-memory.md#the-carriers-you-already-have).
 
 ## 8. Read, resume, share and back up
 
@@ -413,7 +442,9 @@ not stop a process started elsewhere; check the actual job before restarting it.
 ```
 
 Verify source revisions and running jobs before acting; never restart data
-collection from a stale summary.
+collection from a stale summary. A session joining a team already at work also
+reads who owns what and which requests are open
+([join work already under way](team-memory.md#join-work-already-under-way)).
 
 **Reviewing and reproducing.** Rerun a check on a revision with a new ID, for
 example `--revision 2 --run-id check-r2-repeat` in the tutorial pod. A check
@@ -469,9 +500,22 @@ The runtime makes no model-provider calls, and its viewer listens only on loopba
 Codex, Claude Code and your task tools may send context and data they read to their
 providers under their own terms; use only data you are permitted to share. The harness runs code with your user
 permissions: file pinning is not a sandbox, and an agent with filesystem access can
-read evaluation labels, so keep a true holdout outside its reach.
+read evaluation labels, so keep a true holdout outside its reach. Receipts,
+seals and recorded agreements show what ran and what was declared; the runtime
+checks that referenced IDs exist, not who wrote a record, whether a peer
+understood or whether consent was given.
 
-- [Troubleshooting](troubleshooting.md) for common problems
+### When something goes wrong
+
+| Symptom | First check |
+| --- | --- |
+| Wrong version, or `research-pods` not found | `"$PODS" --version`; agents must use the absolute path recorded in `POD.md` ([fix](troubleshooting.md#installation-and-runtime)) |
+| The skill is missing in a session | Plugin installed *and* a new session started ([fix](troubleshooting.md#plugins-and-sessions)) |
+| A Claude Code session shows `unknown` | `claude` itself was launched with the three opt-in variables and the registered ID matches ([fix](troubleshooting.md#plugins-and-sessions)) |
+| `harness check` reports `"execution": "blocked"` | The failing `source:ID`, `project` or `environment` entry in the receipt ([fix](troubleshooting.md#runs-and-harnesses)) |
+| "use a new run ID" | Run IDs are permanent; choose the next one, such as `analysis-02` |
+
+- [Troubleshooting](troubleshooting.md) for these and other problems
 - [Scientific practice](practice.md), [harness](harness.md), [records](records.md),
   [observer](observer.md) and [science](science.md) for exact behavior
 - [Documentation map](index.md) for everything else

@@ -31,6 +31,7 @@ const guides = [_][]const u8{
     "docs/architecture.md", "docs/development.md", "docs/getting-started.md", "docs/harness.md",
     "docs/observer.md",     "docs/practice.md",    "docs/records.md",         "docs/science.md",
     "docs/feature-map.md",  "docs/index.md",       "docs/user-guide.md",      "docs/troubleshooting.md",
+    "docs/team-memory.md",
 };
 /// The reviewed brand artwork and its provenance record; any other asset is unreviewed.
 const brand_assets = [_][]const u8{
@@ -262,6 +263,7 @@ test "documentation admits exactly the maintained guides and reviewed brand asse
     try std.testing.expect(!unexpected_surface("docs/index.md"));
     try std.testing.expect(!unexpected_surface("docs/user-guide.md"));
     try std.testing.expect(!unexpected_surface("docs/troubleshooting.md"));
+    try std.testing.expect(!unexpected_surface("docs/team-memory.md"));
     try std.testing.expect(!unexpected_surface("docs/assets/README.md"));
     try std.testing.expect(!unexpected_surface("docs/assets/research-pods-collaboration.gif"));
     try std.testing.expect(!unexpected_surface("docs/assets/research-pods-evidence-to-decision.png"));
