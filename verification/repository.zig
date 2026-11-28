@@ -33,7 +33,7 @@ const guides = [_][]const u8{
     "docs/feature-map.md",  "docs/index.md",       "docs/user-guide.md",      "docs/troubleshooting.md",
     "docs/team-memory.md",
 };
-/// The reviewed brand artwork and its provenance record; any other asset is unreviewed.
+/// The reviewed brand artwork, the dashboard recording and their record; any other asset is unreviewed.
 const brand_assets = [_][]const u8{
     "docs/assets/README.md",
     "docs/assets/research-pods-collaboration.gif",
@@ -41,6 +41,9 @@ const brand_assets = [_][]const u8{
     "docs/assets/research-pods-poster.png",
     "docs/assets/research-pods-question-to-plan.png",
     "docs/assets/research-pods-evidence-to-decision.png",
+    "docs/assets/research-pods-dashboard.mp4",
+    "docs/assets/research-pods-dashboard.jpg",
+    "docs/assets/research-pods-dashboard.html",
 };
 const decisions = [_][]const u8{
     "adrs/0001-product-boundary.md",              "adrs/0002-state-and-authority.md",
@@ -267,6 +270,8 @@ test "documentation admits exactly the maintained guides and reviewed brand asse
     try std.testing.expect(!unexpected_surface("docs/assets/README.md"));
     try std.testing.expect(!unexpected_surface("docs/assets/research-pods-collaboration.gif"));
     try std.testing.expect(!unexpected_surface("docs/assets/research-pods-evidence-to-decision.png"));
+    try std.testing.expect(!unexpected_surface("docs/assets/research-pods-dashboard.mp4"));
+    try std.testing.expect(unexpected_surface("docs/assets/research-pods-dashboard.gif"));
     try std.testing.expect(unexpected_surface("docs/assets/research-pods-team.png"));
     try std.testing.expect(unexpected_surface("docs/assets/research-pods-poster.svg"));
     try std.testing.expect(unexpected_surface("docs/assets/render_hive.swift"));

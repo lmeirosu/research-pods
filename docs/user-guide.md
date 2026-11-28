@@ -184,6 +184,24 @@ chats. `"$PODS" dashboard url "$POD"` prints it again. When finished:
 The reply says the dashboard stopped and that agents and experiment processes are
 unchanged. The viewer only reads; stopping it never stops a computation.
 
+This first pod has no sessions yet. Once sessions are registered
+([Working with peers](#working-with-peers)), the same viewer shows them as cards
+around the pod's shared work, with lines for recorded messages and badges for new
+decisions, results and outputs. In this recording of a real run, six sessions join
+one by one, two cards are dragged outward and the pod grows, and a saved decision
+is opened:
+
+<p align="center">
+  <a href="assets/research-pods-dashboard.mp4">
+    <img src="assets/research-pods-dashboard.jpg" width="640" alt="The Research Pods viewer with six session cards around the shared-work cells; the pod boundary has grown around cards dragged outward.">
+  </a>
+</p>
+
+*Select the picture to open the recording (MP4, 30 seconds, no sound; three parts
+in order, sped up about five times; the pointer was drawn for the recording). In a
+local copy, [the player page](assets/research-pods-dashboard.html) plays it with
+controls.*
+
 ### What this did and did not establish
 
 The process completed, the inputs matched their pins, and the check's separately
