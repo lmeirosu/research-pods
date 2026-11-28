@@ -83,7 +83,7 @@ A passed check confirms the conditions it tests. Whether the result answers your
 question is the judgment you and your collaborators make; the pod keeps the
 record of how you made it.
 
-### See it in the viewer
+### Watch a pod at work
 
 The bees above are an illustration. This is the real read-only viewer during one
 research run with six Claude Code sessions:
