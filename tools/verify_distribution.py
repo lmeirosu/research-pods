@@ -59,6 +59,9 @@ DOCUMENTATION_MEDIA = tuple(
         "poster.png",
         "question-to-plan.png",
         "evidence-to-decision.png",
+        "dashboard.mp4",
+        "dashboard.jpg",
+        "dashboard.html",
     )
 )
 PRERELEASE = {"alpha": "a", "beta": "b", "rc": "rc"}

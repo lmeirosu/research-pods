@@ -102,11 +102,12 @@ people using Research Pods, while the other guides are focused references. Their
 statements must follow the commands, templates and contracts they describe. The
 linter admits exactly these guides; a new guide needs a reviewed rule change.
 
-[docs/assets](assets/README.md) holds only the original bee artwork and its
-record of meaning, alt text, provenance and SHA-256 hashes. The artwork is
-illustrative branding, not a screenshot, telemetry or research evidence. The
-linter admits exactly the five media files; any other image, renderer or file
-there is rejected. Do not edit the bytes: a replacement is a new reviewed asset,
+[docs/assets](assets/README.md) holds the original bee artwork, one real
+dashboard recording and their record of meaning, alt text, provenance and SHA-256
+hashes. The artwork is illustrative branding, not a screenshot, telemetry or
+research evidence; the recording shows the actual viewer, not evidence that
+research improved. The linter admits exactly these files; any other image,
+renderer or file there is rejected. Do not edit the bytes: a replacement is a new reviewed asset,
 recorded with its own hash and source-inventory entry.
 
 ### Agent plugins

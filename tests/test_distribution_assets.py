@@ -55,7 +55,9 @@ class DocumentationAssets(unittest.TestCase):
             return distribution.inspect_sdist(source, VERSION, None)
 
     def test_unchanged_listed_assets_pass(self):
-        self.assertEqual(self.inspect(self.files)["documentation_assets"], 5)
+        self.assertEqual(
+            self.inspect(self.files)["documentation_assets"], len(distribution.DOCUMENTATION_MEDIA)
+        )
 
     def test_missing_or_altered_shipped_asset_is_rejected(self):
         gif = "docs/assets/research-pods-collaboration.gif"
