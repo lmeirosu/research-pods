@@ -566,6 +566,7 @@
         "docs/index.md",
         "docs/user-guide.md",
         "docs/troubleshooting.md",
+        "docs/team-memory.md",
         "docs/getting-started.md",
         "docs/practice.md",
         "docs/harness.md",
@@ -1075,7 +1076,7 @@
     {
       "id": "workflow-security",
       "name": "Read-only CI, secret-history and dependency scans",
-      "reach": "GitHub Actions runs .github/workflows/verify.yml, including the `security` job (Gitleaks history scan, pip-audit, npm audit); `zizmor --offline .github` audits the workflow locally.",
+      "reach": "GitHub Actions runs .github/workflows/verify.yml, including the `security` job (Gitleaks history scan, pip-audit, npm audit), and every artifact upload excludes `*-private/` failure diagnostics; `zizmor --offline .github` audits the workflow locally.",
       "sources": [
         ".github/workflows/verify.yml",
         ".github/dependabot.yml",
@@ -1096,9 +1097,14 @@
           "check": "python",
           "path": "tests/test_workflow.py",
           "symbol": "test_security_scans_cover_history_and_locked_dependencies"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_workflow.py",
+          "symbol": "test_every_artifact_upload_excludes_private_diagnostics"
         }
       ],
-      "limit": "Static workflow checks and scans for known secret patterns and published advisories at scan time. Hosted runners and downloads are trusted only through pinned SHAs and checksums; no substitute for manual privacy review."
+      "limit": "Static workflow checks and scans for known secret patterns and published advisories at scan time. Hosted runners and downloads are trusted only through pinned SHAs and checksums. The artifact exclusion is a path filter, not a content sandbox: other logs are uploaded as written and a differently named link to private files would not be excluded. No substitute for manual privacy review."
     }
   ]
 }

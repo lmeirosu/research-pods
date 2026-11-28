@@ -10,40 +10,102 @@
   <sub><a href="docs/assets/research-pods-collaboration.mp4">Full-resolution video</a> · <a href="docs/assets/research-pods-poster.png">Still image</a></sub>
 </p>
 
-A pod gathers your Codex and Claude Code sessions around one research question and
-a shared local workspace. Collaborators read sources, propose a measurement, write
-task code and the checks that could prove it wrong, run it, challenge the
-interpretation and decide what to do next. Each step leaves evidence that a later
-session, or a colleague, can inspect.
+*The hive is your project and a cluster of cells is one pod. The bees are your
+sessions: each works on its own part, helps a peer when asked, and saves what it
+found where the others can use it.*
 
-You supply the question, data access and budget. Your agents do the work in their
-own hosts. Research Pods supplies the durable workspace: a short skill, task
-harnesses, optional research records and a read-only local viewer.
+A **pod** gathers your Codex and Claude Code sessions around one research question
+and a shared local workspace. In it they read sources, decide what to measure,
+write the task's code and the checks that could prove it wrong, run it, challenge
+the interpretation and choose the next step. Each step leaves evidence that a
+later session, or a colleague, can inspect and continue.
 
-## What a pod helps you do
+You bring the question, data access and budget. Your agents work in their own
+hosts. Research Pods supplies a short skill that guides their practice, a local
+runtime for task harnesses and tracked runs, optional research records and a
+read-only viewer.
 
-1. **Ask the right question.** Name the unit, the quantity and the strongest rival
-   before the consequential run. A peer can derive the quantity from the sources
-   first, so you see where interpretations differ.
-2. **Build the task's own experiment.** Write the computation and a separate check
-   with known answers and adverse cases. The harness pins the exact files and
-   environment each revision used.
-3. **Adapt without losing meaning.** Each revision says whether it changes tooling,
-   scientific meaning or authority. Failed attempts stay where they are.
-4. **Resolve the disagreement that matters.** A consequential objection goes to the
-   person whose work depends on it, and the response changes an artifact, keeps it
-   with a reason, or narrows the claim.
-5. **Leave work another session can use.** The note, receipts and optional sealed
-   snapshots let you resume without rereading every chat.
+[Why a pod](#why-a-pod) · [How research happens](#how-research-happens) ·
+[What you can do](#what-you-can-do-with-a-pod) · [Get started](#get-started) ·
+[Working as peers](#working-as-peers) · [Harnesses and science](#task-harnesses-and-science-tools) ·
+[Small or large](#small-pods-and-larger-ones) · [Keep it going](#customise-update-and-recover) ·
+[Boundaries](#boundaries) · [Documentation](#documentation)
 
-Good fits: choosing between competing explanations, building a measurement you
-need to trust, checking a model for leakage or the wrong unit of analysis,
-handing analysis between sessions or hosts, and work that must survive a pause.
-Small, routine edits need no pod.
+## Why a pod
 
-## Quick start
+An analysis can run correctly and still fail to answer your question. The
+measurement can count the wrong unit, a control can quietly stop working, a code
+change can alter what is being estimated, or the result can have another
+explanation. In a continuing inquiry, the assumptions behind those choices can be
+lost as the work is carried forward through successive summaries.
 
-On macOS or Linux with Python 3.10+, and access to this private repository:
+A pod gives the work a way to catch them:
+
+- **Make the question testable.** Name the unit, the quantity and the strongest
+  rival, and say what each possible result would change, before the run that
+  matters.
+- **Check the method separately.** Write known answers and adverse cases that a
+  wrong implementation would fail, ideally derived by someone other than the
+  author of the code.
+- **Keep the evidence.** Inputs, exact code, receipts, failed checks and
+  objections stay where they happened, so the work can be inspected or resumed.
+- **Let evidence decide the next step.** Continue, revise, narrow the claim, hold
+  or stop. A plan kept after a real challenge, or a justified stop, is a result.
+
+Use a pod when a result will inform a decision: choosing between explanations,
+building a measurement you need to trust, checking a model for leakage, handing
+analysis between sessions or hosts, or work that must survive a pause. Small,
+routine edits need no pod.
+
+## How research happens
+
+**Question → measurement and checks → harness run → evidence → next decision.**
+
+<p align="center">
+  <img src="docs/assets/research-pods-question-to-plan.png" width="560" alt="Four bees join complementary halves of a research plan around a shared question.">
+</p>
+
+*Design together: a measurement and a separately prepared check are joined into
+one plan before anything consequential runs.*
+
+1. **You set the question and the limits:** sources, data the agents may read or
+   send to their provider, time, compute and what the result should decide.
+2. **Sessions shape the plan.** One drafts the measurement; another can first
+   derive the quantity and a rival from the sources alone, so a disagreement shows
+   up before code exists. Either can challenge the question itself.
+3. **The task gets its own tooling.** A session writes the computation and a
+   separate check, then freezes both as a numbered **harness** revision that pins
+   the exact files, command and environment.
+4. **The runtime runs it.** It runs the checks fresh, refuses to start the task if
+   a required check fails, and saves receipts, logs and outputs.
+5. **Peers read the evidence, not summaries of it**, and the pod's `POD.md` records
+   the decision, the surviving rival and the next step.
+
+A passed check confirms the conditions it tests. Whether the result answers your
+question is the judgment you and your collaborators make; the pod keeps the
+record of how you made it.
+
+## What you can do with a pod
+
+| You want to… | What happens in the pod | See it in |
+| --- | --- | --- |
+| Investigate a question from complementary angles | Sessions derive the quantity separately, compare, and keep the first contributions | [Scientific framing](examples/scientific-framing/README.md): correct arithmetic for the wrong quantity, and a sound plan that rejects a bad challenge |
+| Build scientific tooling for this task | Task code, a check with known answers and the environment are frozen together; later revisions say whether they change tooling or meaning | [First pod tutorial](docs/user-guide.md#3-your-first-pod-in-ten-minutes) · [Harness impact](examples/harness-impact/README.md) |
+| Run computations and check them | Checks run fresh before the task; a failed required check blocks it; receipts pin what ran | [Research workflow](examples/research-workflow/README.md): a criterion that fails and is kept as the result |
+| Respond to evidence | A surprise is kept, compared with alternatives, and leads to a revision, a narrower claim or a stop | [Numerical inquiries](examples/live-inquiries/README.md): error versus variance, pooled versus per-species |
+| Exchange findings that matter | An objection goes to the contributor whose work depends on it; the reply changes an artifact, keeps it with a reason or narrows the claim | [Consequential handoff](examples/consequential-handoff/README.md): a seeded wrong quantity, its correction and a rejected challenge |
+| Avoid leakage and wrong units in prediction | Optional adapters audit grouped splits and fit a training-only baseline | [Scientific tasks](examples/science/README.md) |
+| Continue across sessions and hosts | A new session reads the note, checks pinned sources and actual jobs, and picks up the next dependency | [Resume a pod](docs/user-guide.md#8-read-resume-share-and-back-up) · [Team memory](docs/team-memory.md) |
+
+The examples are authored teaching fixtures with their answers exposed. They show
+the practice; they are not benchmarks.
+
+## Get started
+
+You need macOS or Linux, Python 3.10+, Git, access to this private repository and
+Codex and/or Claude Code. There is no package-index release.
+
+**1. Install the runtime** into its own environment:
 
 ```sh
 PODS_WORK="$HOME/research-pods-work"
@@ -58,91 +120,160 @@ python3 -m venv "$PODS_ENV"
 "$PODS" --version
 ```
 
-Expect `research-pods 0.2.0`. A supplied wheel installs the same way; there is no
-package-index release. In the same terminal, continue with
-[your first pod in ten minutes](docs/user-guide.md#3-your-first-pod-in-ten-minutes):
-it uses these variables to create a pod, run a small checked task and open the viewer.
+Expect `research-pods 0.2.0`. A supplied wheel installs the same way.
 
-## How research happens
+**2. Add the plugin to your host.** One plugin carries the same `research-pod`
+skill to both hosts:
 
-**Question → measurement and checks → harness run → evidence → next decision.**
+```sh
+claude plugin marketplace add lmeirosu/research-pods
+claude plugin install research-pods@research-pods
+codex plugin marketplace add lmeirosu/research-pods
+codex plugin add research-pods@research-pods
+```
 
-You write a short brief: question, sources, unit and quantity, rival, checks,
-budget and the decision the result should inform. A session records it in the
-pod's `POD.md`, builds task code and checks in your project, and runs them through
-the runtime, which saves receipts, logs and outputs. Peers read the evidence, not
-summaries of it. The next decision can be to continue, revise, narrow the claim,
-hold or stop; a retained plan or a justified stop is a real result.
+Run only the lines for the host you use, then start a **new** session; the skill
+appears as `research-pods:research-pod`. Details, offline archives and removal:
+[agent plugins](docs/getting-started.md#use-the-agent-plugins). Host
+documentation: [Claude Code plugins](https://code.claude.com/docs/en/discover-plugins) ·
+[Codex plugins](https://developers.openai.com/codex/plugins).
 
-Read the receipt to see what ran; a passed check confirms the conditions it
-tests. Whether the result answers your question is the scientific judgment you
-and your collaborators make.
+**3. Try the ten-minute tutorial.** In the same terminal, follow
+[your first pod](docs/user-guide.md#3-your-first-pod-in-ten-minutes): it creates a
+pod, runs a small checked task, shows every file the runtime writes and opens the
+viewer.
 
-## What is in the framework
+**4. Start on your own question.** Print the runtime path with `echo "$PODS"`, open
+your research project in Codex or Claude Code, and say what you want in plain
+words, for example:
 
-| Part | What it does |
-| --- | --- |
-| `research-pod` skill | Guides a session through measurement-first, peer-aware inquiry; ships as the `research-pods` plugin |
-| `research-pods` runtime | Local command for pods, tracked runs, harnesses, records and the viewer; standard library only |
-| Task harness | Frozen revisions of the task's files, command, checks and environment, with fresh checks before each run |
-| Viewer | Read-only browser view of sessions, reported work, runs and artifacts |
-| Research records | Optional questions, findings, audits, memories, readings and sealed work snapshots |
-| Science adapters | Optional pandas table audit, SciPy paired estimate and scikit-learn Ridge baseline |
+```text
+Use the research-pods:research-pod skill. The Research Pods runtime is
+<the path printed by echo "$PODS">.
+I want to know whether the drop in sensor error after the March firmware
+update holds per device, or only because a few devices report far more often.
+The readings are in data/readings.csv; read them, but do not copy or upload
+them anywhere else. Create a pod under pods/ in this project, write
+down the unit, the quantity and the strongest rival in POD.md, and build a
+check with a hand-made known answer before running the real analysis. Stay
+within an hour of work and install nothing without asking.
+Finish with what the evidence supports, what rival survives, the evidence
+paths and the next step you would take.
+```
 
-The runtime launches no agents, calls no model and needs no API key. It runs task
-code with your permissions; it is not a sandbox.
+The [user guide](docs/user-guide.md#4-start-a-real-inquiry) gives a fill-in
+version of this brief and shows how to bring in a second session.
 
-## Codex and Claude Code
+## Working as peers
 
-One plugin carries the same skill to both hosts; the runtime is installed
-separately. Install it with each host's plugin commands
-([agent plugins](docs/getting-started.md#use-the-agent-plugins)) and start a new
-session. Register only sessions that actually take part. Codex threads are observed
-by a running viewer. Claude Code sessions are observed only when launched with the
-pod's opt-in variables ([observer](docs/observer.md#observe-a-claude-code-session)).
-Model choice, login, permissions and costs stay with each host.
+<p align="center">
+  <img src="docs/assets/research-pods-evidence-to-decision.png" width="560" alt="Bees inspect an unexpected mismatch, record it and revise the test together.">
+</p>
 
-## Task harnesses and science
+*Let evidence lead: a mismatch is inspected, kept in the notebook and used to
+revise the next test.*
+
+A pod's work branches and loops back as the sessions learn. A finding can send one
+peer back to the sources, another to revise a check, and another to test a rival.
+Roles can be flat or rotate per task; no leader, worker or auditor hierarchy is
+required. Cooperation means keeping a few habits:
+
+- **Work in parallel where it helps.** Exploring sources, proposing methods and
+  preparing checks can happen at once. Work that needs a result waits for it.
+- **Send findings to the people who need them:** what changed, why it matters,
+  the exact file or revision, and the response needed. Progress updates,
+  heartbeats and copied summaries are noise.
+- **Answer with a change.** A consequential objection is resolved by a changed
+  artifact, a reasoned retention, a narrower claim or an explicit hold. An
+  absent reply stays pending.
+- **Keep how the team works.** Over a longer inquiry, who worked out which part,
+  what depends on it and which requests are open becomes the team's working
+  memory. It lives in the contributions themselves, the links between them, the
+  sessions' own histories and how the peers actually interact; the pod gives it
+  inspectable carriers, such as artifacts published under their author,
+  `depends-on` links, direct requests and replies, and arrangements recorded with
+  what would revise them. A shared folder of notes alone is not that.
+  [Team memory](docs/team-memory.md) shows a practical way to keep and rebuild it
+  with existing commands.
+
+Register only sessions that actually take part. A running viewer observes Codex
+threads; a registered Claude Code session is observed when it was launched with
+the pod's opt-in variables ([observer](docs/observer.md#observe-a-claude-code-session)). A pod can
+mix both hosts. Model choice, login, permissions and costs stay with each host.
+
+## Task harnesses and science tools
 
 There is no fixed experiment catalogue. Each task gets the smallest harness its
-question needs: the inputs, a command and checks written for that question. A
-revision that changes data or weighting is recorded as a scientific change; a
-stronger check or new environment as an operational one. The three science
-adapters cover narrow, well-tested operations. Other methods use established
-tools chosen for the task and get their own checks
-([harness](docs/harness.md) · [science](docs/science.md)).
+question needs: inputs, a command and checks written for that question. A revision
+that changes data, weighting or exclusions is recorded as *scientific*; a stronger
+check or a new environment as *operational*. `harness diff` reports the changes it
+can detect, and `revise` refuses a label that omits one. Earlier revisions and
+their receipts stay untouched ([harness](docs/harness.md)).
 
-## Examples
+Three optional science adapters cover narrow, well-tested operations: a pandas
+table audit for missing, duplicated or cross-split units, a SciPy paired estimate,
+and a scikit-learn Ridge baseline fitted on training data only. Other methods use
+established tools chosen for the task, in their own environment, with their own
+known-answer and negative checks ([science](docs/science.md)).
 
-Authored teaching fixtures in [examples/](examples/README.md) show correct
-arithmetic for the wrong quantity, code changes that silently change meaning, a
-preserved correction and handoff, and two small numerical inquiries. Each exposes
-its answers and limits. They illustrate practice; they are not benchmarks, and
-nothing here shows that teams outperform an equally resourced single session.
+## Small pods and larger ones
 
-## Make it yours
+**A small pod** is one session, its `POD.md` and perhaps one harness: enough to
+state the question, run a checked computation and leave a clear next step. Many
+questions need nothing more.
 
-Edit `POD.md` freely, choose flat or rotating roles, bring task-specific tools in
-their own environments, and write the checks your question needs. Put project
-guidance in your project's agent instructions rather than editing the installed
-skill. See [customise a pod](docs/user-guide.md#7-customise-a-pod).
+**A larger pod** adds peers on one or both hosts, several harnesses, and the
+optional [research records](docs/records.md): questions and their ancestry,
+findings with their rivals, bounded audits, scoped memories, readings that changed
+a decision, and sealed snapshots of selected work with pending contributions kept
+visible. Add a record when something would otherwise be lost, not to fill the
+viewer.
+
+## Customise, update and recover
+
+- **Make it yours.** Edit `POD.md` freely, label roles as you like, bring
+  task-specific tools in their own environments, and put project guidance in your
+  project's agent instructions rather than the installed skill
+  ([customise](docs/user-guide.md#7-customise-a-pod)).
+- **Resume.** A new session reads `POD.md`, then confirms the current state with
+  `research show --compact` and `dashboard snapshot` and checks actual jobs before
+  acting; never restart data collection from a stale summary
+  ([resume](docs/user-guide.md#8-read-resume-share-and-back-up)).
+- **Update or roll back.** Install a new version side by side, reinstall the
+  plugin and note the change in each pod you continue; the old environment is
+  your rollback ([update](docs/user-guide.md#9-update-and-roll-back)).
+- **Fix a problem.** [Troubleshooting](docs/troubleshooting.md) lists symptoms,
+  checks and safe next steps.
+
+## Boundaries
+
+- The runtime launches no agents, calls no model and needs no API key. Codex and
+  Claude Code use their own login and costs, and may send what they read to their
+  providers.
+- The harness runs task code with your user permissions. Pinning files is not a
+  sandbox; keep a true holdout out of an agent's reach.
+- Receipts, seals and passed checks record what ran and what was declared. They do
+  not certify scientific acceptance, authorship, consent or a peer's understanding.
+- Nothing here shows that a team of sessions outperforms an equally resourced
+  single session.
 
 ## Documentation
 
 - [User guide](docs/user-guide.md): installation, first pod, real inquiries,
-  adaptation, updates
-- [Troubleshooting](docs/troubleshooting.md): symptoms, checks and safe next steps
-- [Documentation map](docs/index.md): every guide and reference by task
-- [Scientific practice](docs/practice.md) · [Harness](docs/harness.md) ·
-  [Records](docs/records.md) · [Observer](docs/observer.md) ·
-  [Architecture](docs/architecture.md)
+  adaptation, customisation, resuming and updates
+- [Team memory](docs/team-memory.md): who worked out what, what depends on it, and
+  how a new session joins work already under way
+- [Troubleshooting](docs/troubleshooting.md) · [Documentation map](docs/index.md)
+- References: [scientific practice](docs/practice.md) · [harness](docs/harness.md) ·
+  [records](docs/records.md) · [observer](docs/observer.md) ·
+  [science](docs/science.md) · [architecture](docs/architecture.md)
 
-## Contributing and licence
+## Contributing, security and licence
 
 Research Pods 0.2.0 is a private beta; repository access is required. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) and [development](docs/development.md) before a
-change, and [SECURITY.md](SECURITY.md) for vulnerabilities. Keep launch links,
-private logs and research data out of issues. The bee artwork is described in
-[docs/assets](docs/assets/README.md).
+change, and [SECURITY.md](SECURITY.md) to report a vulnerability. Keep launch
+links, private logs and research data out of issues. The bee artwork is original
+to this project and described in [docs/assets](docs/assets/README.md).
 
 [Source and issues](https://github.com/lmeirosu/research-pods) · [MIT licence](LICENSE)

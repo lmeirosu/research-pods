@@ -34,6 +34,7 @@ GUIDES = [
         "index",
         "user-guide",
         "troubleshooting",
+        "team-memory",
     )
 ]
 BRAND_ASSETS = [

@@ -3,9 +3,11 @@
   "repository": "lmeirosu/research-pods",
   "private": true,
   "visibility_change_authorized": false,
-  "scope": "A declarative settings record, not proof of enforcement. 'observed' lists settings the maintainer verified on the remote on 2026-11-27; 'desired' lists intended settings that are not applied; 'after_owner_authorizes_public' applies only after an explicit visibility decision.",
+  "scope": "A declarative settings record, not proof of enforcement. 'observed' lists what the maintainer read back from the GitHub REST API on the date shown; an entry with applied false is not enforced. 'desired' lists intended settings that are not applied. 'after_owner_authorizes_public' applies only after an explicit visibility decision; none of it is active while the repository is private. See docs/development.md#public-launch-checklist.",
   "observed": {
-    "observed_on": "2026-11-27",
+    "observed_on": "2026-11-28",
+    "method": "Owner-authenticated GET readback of the repository, Actions, branch protection, rulesets, vulnerability alerts, automated security fixes, private vulnerability reporting and code scanning default setup endpoints; nothing was changed",
+    "visibility": "private",
     "actions_permissions": {
       "enabled": true,
       "allowed_actions": "selected",
@@ -21,18 +23,40 @@
       "can_approve_pull_request_reviews": false
     },
     "dependabot_alerts": true,
-    "automated_security_fixes": true,
+    "automated_security_fixes": {
+      "enabled": true,
+      "paused": false
+    },
     "merges": {
       "squash_only": true,
+      "allow_merge_commit": false,
+      "allow_rebase_merge": false,
+      "allow_auto_merge": false,
       "delete_branch_on_merge": true
     },
     "main_protection": {
       "applied": false,
-      "reason": "Unavailable for this private repository on the owner's current GitHub plan (HTTP 403); not enforced"
+      "reason": "Branch protection API returned HTTP 403 (unavailable for this private repository on the owner's current GitHub plan); not enforced"
     },
     "release_tag_ruleset": {
       "applied": false,
-      "reason": "Not verified on the new remote"
+      "reason": "Rulesets API returned HTTP 403 (unavailable for this private repository on the owner's current GitHub plan); no tag rule is enforced"
+    },
+    "fork_pr_contributor_approval": {
+      "applied": false,
+      "reason": "HTTP 422: fork pull request approval is not allowed for private repositories"
+    },
+    "private_vulnerability_reporting": {
+      "applied": false,
+      "reason": "HTTP 404; GitHub offers private vulnerability reporting for public repositories"
+    },
+    "codeql_default_setup": {
+      "applied": false,
+      "reason": "HTTP 403: code scanning is not enabled for this repository"
+    },
+    "secret_scanning": {
+      "applied": false,
+      "reason": "The repository readback reported security_and_analysis as null; no secret scanning or push protection status was observed. CI runs Gitleaks over the full history instead"
     }
   },
   "desired": {
