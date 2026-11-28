@@ -239,20 +239,20 @@
     {
       "path": "dashboard/src/main.jsx",
       "kind": "file",
-      "bytes": 31975,
-      "sha256": "dc5237beaf5e09c94a1ece97df1a443da517b626efd4ebceb65fd804ec81d2b8"
+      "bytes": 31944,
+      "sha256": "44f32f37a585702fefa1db182f63288d4df66500a159403cdd73fc50af91effb"
     },
     {
       "path": "dashboard/src/map.css",
       "kind": "file",
-      "bytes": 7073,
-      "sha256": "6c4ddab60b07a762b35edc9d4fd0af350266133a66b009d0e41e605c1843a4eb"
+      "bytes": 6689,
+      "sha256": "d735bbd13216c6c5350367616302935b77f834206d74dc1e0403b97426f0c152"
     },
     {
       "path": "dashboard/src/model.js",
       "kind": "file",
-      "bytes": 14452,
-      "sha256": "929d1fa5f3399b0855bedce37053e7e7771734f2a59a597704a1e3885ffdd601"
+      "bytes": 14451,
+      "sha256": "862d27c02675a78da4fe0ec40c9679ebe6deaa22399422e9da6f8c8fcac77b70"
     },
     {
       "path": "dashboard/src/polling.js",
@@ -269,8 +269,8 @@
     {
       "path": "dashboard/tests/browser-check.mjs",
       "kind": "file",
-      "bytes": 44426,
-      "sha256": "0207a1b37ed3cd2df34821aa1ef3ba00c3b62b56309da5060a568308bf0cb981"
+      "bytes": 44838,
+      "sha256": "89153ad4711a24360873064cf5a49207e2e55d8d068fa3ff7b43acd8251f8ddd"
     },
     {
       "path": "dashboard/tests/live-browser-check.mjs",
@@ -1145,14 +1145,14 @@
     {
       "path": "src/research_pods/web/assets/assets/app.css",
       "kind": "file",
-      "bytes": 42782,
-      "sha256": "6a5283f6aede179c7ea1ca12c1097b5dc0f19d624b400977167b301ae617a91a"
+      "bytes": 42402,
+      "sha256": "2e39bb7054a892069cad9265776b03a749e64a20d73f002ab2d7eae5087d5cfc"
     },
     {
       "path": "src/research_pods/web/assets/assets/app.js",
       "kind": "file",
-      "bytes": 474635,
-      "sha256": "3fbb8b9b1728fe344d502dda87fbda7688b1d6cd60b590a5c4b51414e97dc189"
+      "bytes": 474558,
+      "sha256": "cfc5efdb3d7e3e53bb7796a209c59426c37051c71fc2e5cc3bf773704ab63ad1"
     },
     {
       "path": "src/research_pods/web/assets/index.html",

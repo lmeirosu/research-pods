@@ -62,23 +62,22 @@ function AgentNode({data,selected}){
 }
 function ContactEdge(props){
  const [path,x,y]=contactPath(props),{event,age,pulse,fromName,toName}=props.data,reported=communicationBasis(event)==='reported';
- const moving=messageInMotion(event,age),color=reported?'var(--contact-reported)':'var(--contact-observed)',width=props.selected||moving||pulse?5:3.5;
+ const moving=messageInMotion(event,age),color=reported?'var(--contact-reported)':'var(--contact-observed)',emphasis=props.selected||pulse;
  const opacity=1-.4*Math.min(1,Math.max(0,age)/COMMUNICATION_WINDOW_MS),end=pathEnd(path);
  return <><g className={`contact ${reported?'reported':'observed'}${moving?' moving':''}`} data-from={event.from_agent_id} data-to={event.to_agent_id} style={{opacity}}>
-  <path className="contact-casing" d={path} fill="none" strokeWidth={width+5} pointerEvents="none"/>
-  <BaseEdge path={path} interactionWidth={28} style={{stroke:color,strokeWidth:width,strokeDasharray:reported?'11 8':undefined,strokeLinecap:'butt'}}/>
-  {end&&<path className="contact-arrow" d={arrowHead(end,width>4?30:26,width>4?15:13)} fill={color} data-tip-x={end.x} data-tip-y={end.y} pointerEvents="none"/>}
+  <BaseEdge path={path} interactionWidth={24} style={{stroke:color,strokeWidth:emphasis?2.5:1.7,strokeDasharray:reported?'5 6':undefined}}/>
+  {end&&<path className="contact-arrow" d={arrowHead(end,emphasis?14:12,emphasis?8:7)} fill={color} data-tip-x={end.x} data-tip-y={end.y} pointerEvents="none"/>}
  </g>
  {(props.selected||pulse)&&<EdgeLabelRenderer><div className={`edge-label ${reported?'reported':'exchange'}`} style={{transform:`translate(-50%,-50%) translate(${x}px,${y}px)`}}>{fromName} → {toName} · {reported?'Reported handoff':'Local receipt'} · {Math.floor(age/1000)}s ago</div></EdgeLabelRenderer>}
- {moving&&!reduced()&&<Packet key={communicationKey(event)} event={event} color={color} path={path}/>}</>;
+ {moving&&!reduced()&&<Packet key={communicationKey(event)} event={event} color={color} reported={reported} path={path}/>}</>;
 }
-function Packet({event,color,path}){
+function Packet({event,color,reported,path}){
  const motion=useRef(null),[started,setStarted]=useState(false);
  useEffect(()=>{const frame=requestAnimationFrame(()=>{motion.current?.beginElement?.();setStarted(true);});return()=>cancelAnimationFrame(frame);},[]);
  return <g className="message-particle" data-from={event.from_agent_id} data-to={event.to_agent_id} visibility={started?undefined:'hidden'} pointerEvents="none" aria-hidden="true">
-  <circle r="15" fill={color} className="packet-body"/>
-  <path d="M -5,-7 L 4,0 L -5,7" fill="none" className="packet-chevron"/>
-  <animateMotion ref={motion} begin="indefinite" dur={`${PACKET_TRIP_S}s`} repeatCount="indefinite" rotate="auto" path={path}/>
+  <circle r="10" fill={reported?'var(--contact-reported)':'var(--honey)'} opacity=".2"/>
+  <circle r="5" className="packet-dot" fill={reported?'var(--paper)':'var(--honey)'} stroke={color} strokeWidth="2"/>
+  <animateMotion ref={motion} begin="indefinite" dur={`${PACKET_TRIP_S}s`} repeatCount="indefinite" path={path}/>
  </g>;
 }
 const nodeTypes={agent:AgentNode,pod:PodBoundary,hub:WorkHub},edgeTypes={contact:ContactEdge};

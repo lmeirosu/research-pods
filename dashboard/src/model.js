@@ -2,7 +2,7 @@ export const POLL_MS=2000;
 export const REQUEST_TIMEOUT_MS=5000;
 export const COMMUNICATION_WINDOW_MS=90000;
 export const MESSAGE_MOTION_MS=8000;
-export const PACKET_TRIP_S=1.6;
+export const PACKET_TRIP_S=1.1;
 
 export function messageInMotion(event,age){
  return communicationBasis(event)!=='unknown'&&Number.isFinite(age)&&age>=0&&age<MESSAGE_MOTION_MS;
@@ -145,7 +145,7 @@ export function pathEnd(path){
  const [cx,cy,x,y]=n.slice(-4),[sx,sy]=n,tangent=x!==cx||y!==cy;
  return {x,y,angle:tangent?Math.atan2(y-cy,x-cx):Math.atan2(y-sy,x-sx)};
 }
-export function arrowHead({x,y,angle},length=26,half=13){
+export function arrowHead({x,y,angle},length=12,half=7){
  const ux=Math.cos(angle),uy=Math.sin(angle),bx=x-ux*length,by=y-uy*length,nx=-uy*half,ny=ux*half;
  const point=(px,py)=>`${+px.toFixed(2)},${+py.toFixed(2)}`;
  return `M ${point(x,y)} L ${point(bx+nx,by+ny)} L ${point(x-ux*length*.7,y-uy*length*.7)} L ${point(bx-nx,by-ny)} Z`;
