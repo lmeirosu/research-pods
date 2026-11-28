@@ -4,12 +4,12 @@ import {readFile, mkdir} from 'node:fs/promises';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
-import {HUB} from '../src/model.js';
+import {HUB,PACKET_TRIP_S} from '../src/model.js';
 const modulePath=process.env.PLAYWRIGHT_MODULE||'playwright';
 const {chromium}=await import(modulePath);
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),artifacts=process.env.DASHBOARD_QA_DIR||resolve(root,'qa');
 await mkdir(artifacts,{recursive:true});
-let stage='setup',failed=false,stale=false,reads=0,historyReads=0,historyCursor=1,historyFailures=0,communications=[],agentLimit=3,extraCount=0,reversed=false;
+let visualScale={},stage='setup',failed=false,stale=false,reads=0,historyReads=0,historyCursor=1,historyFailures=0,communications=[],agentLimit=3,extraCount=0,reversed=false;
 const native=(id,from,to,age=0)=>({id,at:new Date(Date.now()-age).toISOString(),from_agent_id:from,to_agent_id:to,kind:'message',source:'codex.local_collaboration',evidence_basis:'observed_local_message'});
 const runtime=state=>({state,freshness:'fresh',source:'browser-test-fixture',observed_at:new Date().toISOString()});
 const snapshot=()=>({schema_version:1,revision:stage==='setup'?1:2,history_revision:historyCursor,generated_at:new Date(Date.now()-(stale?60000:0)).toISOString(),pod:{id:'qa-pod',name:'Browser contract test',question:'Can each run retain its own evidence?',framework_version:'test'},status:{state:stage==='setup'?'setup':'active',label:stage==='setup'?'Setting up':'Active · 2 agents'},observer:{state:'connected',source:'test'},
@@ -63,7 +63,7 @@ const sampleTravel=particle=>particle.evaluate(async group=>{
  const sample=fraction=>{
   svg.setCurrentTime(start+duration*fraction);
   const point=new DOMPoint(0,0).matrixTransform(group.getCTM()).matrixTransform(path.getCTM().inverse());
-  const expected=path.getPointAtLength(length*fraction),box=group.getBoundingClientRect();
+  const expected=path.getPointAtLength(length*fraction),box=group.querySelector('.packet-dot').getBoundingClientRect();
   let progress=0,nearest=Infinity;for(let i=0;i<=400;i++){const p=path.getPointAtLength(length*i/400),d=Math.hypot(p.x-point.x,p.y-point.y);if(d<nearest){nearest=d;progress=i/400;}}
   return {x:point.x,y:point.y,progress,error:Math.hypot(point.x-expected.x,point.y-expected.y),px:Math.min(box.width,box.height)};
  };
@@ -196,8 +196,8 @@ try{
  naturallyMoving(onset,'single new contact');assert(onset.at(-1).pulse,'Natural motion must start before the new-event pulse ends '+JSON.stringify(onset));
  const travel=await sampleTravel(particle),forward=await geometry('builder','methods');
  directed(forward,'forward');approaches(travel,forward,'forward');
- assert(travel.duration>=1.2&&travel.first.px>=18,'Packet must be large and slow enough to follow '+JSON.stringify(travel));
- assert(forward.strokePx>=2.5&&forward.arrowPx>=16&&!forward.dashed,'Observed contact must be a thick solid line with a large arrow '+JSON.stringify(forward));
+ visualScale.threeAgent={dotPx:+travel.first.px.toFixed(1),arrowPx:+forward.arrowPx.toFixed(1),strokePx:+forward.strokePx.toFixed(2)};assert(travel.duration===PACKET_TRIP_S&&travel.first.px>=6,'The communication dot keeps its normal size and trip time '+JSON.stringify(travel));
+ assert(forward.strokePx>=1.2&&forward.strokePx<=2.5&&forward.arrowPx>=7&&forward.arrowPx<=14&&!forward.dashed,'Observed contact keeps a normal solid line with a modest readable arrow '+JSON.stringify(forward));
  await page.locator('.canvas-area').screenshot({path:resolve(artifacts,'message-direction.png')});
  await page.waitForFunction(()=>document.querySelectorAll('animateMotion').length===0,undefined,{timeout:10000});
  const reverseAt=Date.now();communications.push(native('reverse-contact','methods','builder'));
@@ -304,7 +304,7 @@ try{
  naturallyMoving(await naturalTravel(['.message-particle[data-from="peer-2"][data-to="peer-1"]']),'new pair after a join');
  const arrival=await geometry('peer-2','peer-1');directed(arrival,'six-agent arrival');
  const arrivalTravel=await sampleTravel(page.locator('.message-particle[data-from="peer-2"][data-to="peer-1"]'));approaches(arrivalTravel,arrival,'six-agent arrival');
- assert(arrivalTravel.first.px>=14&&arrival.arrowPx>=12&&arrival.strokePx>=2,'A new event must stay visible at the fitted six-agent scale '+JSON.stringify({arrivalTravel,arrival}));
+ visualScale.sixAgent={dotPx:+arrivalTravel.first.px.toFixed(1),arrowPx:+arrival.arrowPx.toFixed(1),strokePx:+arrival.strokePx.toFixed(2)};assert(arrivalTravel.first.px>=5&&arrival.arrowPx>=6&&arrival.strokePx>=1,'A new event must stay visible at the fitted six-agent scale '+JSON.stringify({arrivalTravel,arrival}));
  await page.locator('.canvas-area').screenshot({path:resolve(artifacts,'drag-then-join.png')});
  await page.locator('[data-agent=peer-2]').click();assert.match(await page.getByRole('complementary',{name:'Selected record'}).innerText(),/Researcher 3/);
  await page.getByRole('button',{name:'Close',exact:true}).click();
@@ -402,5 +402,5 @@ try{
  assert.equal(await page.locator('.contact-arrow,.message-particle').count(),0);
  await page.screenshot({path:resolve(artifacts,'disconnected.png'),fullPage:true});
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert(reads>=3);
- console.log(JSON.stringify({passed:true,reads,historyReads,hiddenPollingChecked:true,directionalMotionChecked:true,resizeViewChecked:true,backgroundPageScrollChecked:true,errors,externalRequests:external,scope:'Browser contract fixtures, not scientific or real-agent validation'}));
+ console.log(JSON.stringify({passed:true,reads,historyReads,hiddenPollingChecked:true,directionalMotionChecked:true,resizeViewChecked:true,backgroundPageScrollChecked:true,visualScale,errors,externalRequests:external,scope:'Browser contract fixtures, not scientific or real-agent validation'}));
 }catch(error){console.error(error);console.error(JSON.stringify({reads,errors,warnings,contacts:communications.map(e=>({id:e.id,ageMs:Date.now()-Date.parse(e.at)})),edges:await page.locator('.react-flow__edge').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-id')))}));await page.screenshot({path:resolve(artifacts,'failure.png'),fullPage:true}).catch(()=>{});console.error(await page.locator('.graph').innerText().catch(()=>''));throw error;}finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
