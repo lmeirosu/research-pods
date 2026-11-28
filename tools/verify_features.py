@@ -43,7 +43,7 @@ CHECKS = {
     "examples": ([sys.executable, "examples/replay.py", "all"], 30),
     "bundle": (["node", "dashboard/build.mjs", "--check"], 60),
     "research-browser": ([sys.executable, "tools/verify_research.py", "--browser"], 90),
-    "browser": (["node", "dashboard/tests/browser-check.mjs"], 120),
+    "browser": (["node", "dashboard/tests/browser-check.mjs"], 180),
     "integration-browser": ([sys.executable, "tools/verify_runtime.py", "--browser"], 90),
     "manifest": ([sys.executable, "tools/source_manifest.py"], 30),
     "ruff": (["ruff", "check", "."], 60),

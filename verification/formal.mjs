@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 import {startPolling} from '../dashboard/src/polling.js';
-import {runtimeState, podState, recentContacts, messageInMotion} from '../dashboard/src/model.js';
+import {runtimeState, podState, recentContacts, messageInMotion, liveOpacity, LIVE_CONTACT_MS, MESSAGE_MOTION_MS} from '../dashboard/src/model.js';
 
 const EVENTS = ['hide', 'show', 'tick', 'resolve-old', 'resolve-new', 'reject-old', 'stop'];
 const BOUND = 5;
@@ -111,18 +111,19 @@ function evidenceContracts() {
    assert.equal(podState(snapshot, connection, now).state, allowed ? state : 'unknown'); checked++;
   }
  }
- for (const age of [-1, 0, 7999, 8000, 89999, 90000]) for (const available of [false, true]) {
+ for (const age of [-1, 0, 7999, 8000, 11999, 12000, 89999, 90000]) for (const available of [false, true]) {
   for (const basis of ['observed_local_message', 'reported_handoff', 'unknown']) {
    for (const endpoint of ['b', 'a', 'missing']) {
     const event = {id:'one', source:'fixture', from_agent_id:'a', to_agent_id:endpoint,
      at:new Date(now-age).toISOString(), evidence_basis:basis};
     const snapshot = {agents:[{id:'a'}, {id:'b'}], communications:[event, event]};
-    const expected = available && basis !== 'unknown' && endpoint === 'b' && age >= 0 && age < 90000;
+    const expected = available && basis !== 'unknown' && endpoint === 'b' && age >= 0 && age < LIVE_CONTACT_MS;
     const contacts = recentContacts(snapshot, now, available);
     assert.equal(contacts.length, Number(expected));
     if (expected) {
      assert.equal(contacts[0].events.length, 1);
-     assert.equal(messageInMotion(contacts[0].latest, age), age < 8000);
+     assert.equal(messageInMotion(contacts[0].latest, age), age < MESSAGE_MOTION_MS);
+     assert.ok(liveOpacity(age) > 0 && liveOpacity(age) <= 1 && (age >= MESSAGE_MOTION_MS || liveOpacity(age) === 1));
     }
     checked++;
    }
