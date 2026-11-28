@@ -1,0 +1,119 @@
+name: Release to a package index
+
+# Manual only. Publishes the exact wheel and sdist that this run's complete verification
+# built and tested; nothing is rebuilt. tools/release_preflight.py refuses a private
+# repository, a fork, another ref or version, unauthorized publication or failed evidence.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact VERSION being released (the run must use tag v<VERSION>)
+        required: true
+        type: string
+      target:
+        description: Package index
+        required: true
+        type: choice
+        options: [testpypi, pypi]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/verify.yml
+
+  preflight:
+    needs: [verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      wheel: ${{ steps.guard.outputs.wheel }}
+      wheel_sha256: ${{ steps.guard.outputs.wheel_sha256 }}
+      sdist: ${{ steps.guard.outputs.sdist }}
+      sdist_sha256: ${{ steps.guard.outputs.sdist_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-distributions
+          path: ${{ runner.temp }}/tested
+      - id: guard
+        name: Refuse unless every publication condition holds
+        env:
+          TARGET: ${{ inputs.target }}
+          TYPED_VERSION: ${{ inputs.version }}
+        run: >-
+          python3 tools/release_preflight.py --target "$TARGET" --version "$TYPED_VERSION"
+          --artifacts "$RUNNER_TEMP/tested"
+
+  publish-testpypi:
+    if: inputs.target == 'testpypi'
+    needs: [preflight]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/research-pods
+    permissions:
+      id-token: write # Trusted Publishing to this index only; no other job can mint a token
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-distributions
+          path: ${{ runner.temp }}/tested
+      - name: Require the bytes the preflight accepted
+        working-directory: ${{ runner.temp }}/tested/distribution/dist
+        env:
+          WHEEL: ${{ needs.preflight.outputs.wheel }}
+          WHEEL_SHA256: ${{ needs.preflight.outputs.wheel_sha256 }}
+          SDIST: ${{ needs.preflight.outputs.sdist }}
+          SDIST_SHA256: ${{ needs.preflight.outputs.sdist_sha256 }}
+        run: |
+          test "$(ls -A | sort)" = "$(printf '%s\n' "$WHEEL" "$SDIST" | sort)"
+          printf '%s  %s\n' "$WHEEL_SHA256" "$WHEEL" "$SDIST_SHA256" "$SDIST" | sha256sum --check --strict
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: ${{ runner.temp }}/tested/distribution/dist/
+          repository-url: https://test.pypi.org/legacy/
+          print-hash: true
+
+  publish-pypi:
+    if: inputs.target == 'pypi'
+    needs: [preflight]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/research-pods
+    permissions:
+      id-token: write # Trusted Publishing to this index only; no other job can mint a token
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-distributions
+          path: ${{ runner.temp }}/tested
+      - name: Require the bytes the preflight accepted
+        working-directory: ${{ runner.temp }}/tested/distribution/dist
+        env:
+          WHEEL: ${{ needs.preflight.outputs.wheel }}
+          WHEEL_SHA256: ${{ needs.preflight.outputs.wheel_sha256 }}
+          SDIST: ${{ needs.preflight.outputs.sdist }}
+          SDIST_SHA256: ${{ needs.preflight.outputs.sdist_sha256 }}
+        run: |
+          test "$(ls -A | sort)" = "$(printf '%s\n' "$WHEEL" "$SDIST" | sort)"
+          printf '%s  %s\n' "$WHEEL_SHA256" "$WHEEL" "$SDIST_SHA256" "$SDIST" | sha256sum --check --strict
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: ${{ runner.temp }}/tested/distribution/dist/
+          print-hash: true

@@ -6,7 +6,9 @@ which version is supported, how to report a vulnerability, what a report should 
 should not contain, and where the product's security boundaries are.
 
 **Status.** The repository is private. No package is published to PyPI or any other
-index, and no release has been made public. This page describes that private state.
+index, and no release has been made public. The manual
+[package-index release](docs/development.md#package-index-release) workflow refuses
+to publish from a private repository. This page describes that private state.
 A change of visibility requires reviewing and updating it as part of the
 [public-launch checklist](docs/development.md#public-launch-checklist); until that
 is done, do not assume the reporting routes below have changed.

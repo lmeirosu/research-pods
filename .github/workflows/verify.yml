@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -180,8 +181,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r environments/quality/requirements.txt
-      - name: Build, inspect and exercise wheel and sdist-rebuilt wheel outside the checkout
-        run: python tools/verify_features.py --output .verification/distribution --check distribution
+      - run: python -m pip install --require-hashes -r environments/release/requirements.txt
+      - name: Build, exercise and index-check the wheel and sdist outside the checkout
+        run: >-
+          python tools/verify_features.py --output .verification/distribution
+          --check distribution --check package-index
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -226,7 +230,8 @@ jobs:
       - name: Audit pinned Python recipes
         if: ${{ !cancelled() }}
         run: |
-          for recipe in environments/science/requirements.txt environments/quality/requirements.txt; do
+          for recipe in environments/science/requirements.txt environments/quality/requirements.txt \
+            environments/release/requirements.txt; do
             name=$(basename "$(dirname "$recipe")")
             pip-audit --strict --disable-pip --no-deps --requirement "$recipe" \
               --format json --output ".verification/security/pip-audit-$name.json"

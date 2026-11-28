@@ -58,7 +58,7 @@ frozen research code to satisfy the count.
 | Core behavior and adverse tests | `python`, `storage-contracts`, `runtime`, `research-runtime`, workflow replays | Schema/ID contracts, rejection/rollback, runner identity, lifecycle, confinement, failure paths |
 | Optional science | `science`, `inquiry-workflow` | Unit/split/missingness contracts, independent controls, warnings; core runs without these libraries |
 | Browser and bundle | `frontend`, `bundle`, `formal`, `browser`, `integration-browser`, `research-browser` | Viewer interactions, freshness/cancellation, bundle parity and third-party notices |
-| Installed artifacts | `distribution` | Wheel and sdist-rebuilt wheel contents, version and real workflows outside the checkout |
+| Installed artifacts | `distribution`, `package-index` | Wheel and sdist-rebuilt wheel contents, version and real workflows outside the checkout; for the same tested files, index metadata, pinned description links, PyPI rendering and `twine check --strict`, without upload |
 | Agent plugins | `python` (`tests/test_agent_plugins.py`, `tests/test_claude_plugin_hooks.py`); maintainer `tools/plugin_bundle.py native` | Skill link containment, manifest/catalog/version agreement, reviewed non-blocking Claude hooks and wrapper behavior, archive identity and restoration; isolated native validation, hook inventories and install |
 | Finite protocol models | `tla-verifier`, `tla` | Two TLC models with mutation controls; see [verification/tla](../verification/tla/README.md) |
 | Repository contracts | `ruff`, `ruff-format`, `repository`, `workflow-security`, `links`, `manifest` | Python lint/format; Zig-enforced boundaries; workflow audit; links and inventory |
@@ -182,8 +182,9 @@ allowlist), audits `environments/science` and `environments/quality` with
 `pip-audit --no-deps` (direct pins only for the quality tools) and runs
 `npm audit` on `dashboard/package-lock.json`. Reports are kept as artifacts. A
 finding must be reviewed and fixed or explicitly decided, never silently ignored.
-There is no publishing workflow: preparing an artifact does not authorize package
-publication or a visibility change. Historical evidence keeps its own restoration obligations
+Preparing an artifact does not authorize package publication or a visibility
+change; the separate, manual [release workflow](#package-index-release) refuses to
+publish while the repository is private. Historical evidence keeps its own restoration obligations
 outside product CI. Engineering checks do not establish better science, complete
 security or valid interpretations.
 
@@ -212,7 +213,7 @@ The repository is private and no visibility change is authorized
 (`visibility_change_authorized: false` in
 [repository-settings.json](../verification/repository-settings.json)). Use this
 list only after the owner explicitly decides to make it public. Publishing a
-package is a separate decision.
+package is a separate decision; see [package-index release](#package-index-release).
 
 Before changing visibility:
 
@@ -241,3 +242,73 @@ After changing visibility, apply and then read back each setting:
    reporting as the active route, and check that the form appears.
 5. Re-read every setting through the GitHub API and update `observed`, with the
    date. Mark an entry `applied: true` only when the readback shows it enforced.
+
+## Package-index release
+
+Nothing has been published, no publisher is registered, and no release may run
+while the repository is private. A free name on PyPI is not a reservation: a
+pending publisher reserves nothing until its first successful upload, and someone
+else can register the name first.
+
+**What is published.** The package description is [PYPI.md](../PYPI.md), not the
+README: a short summary whose links and image are absolute and pinned to the
+`v<VERSION>` tag, because relative README links break on the index. The
+`package-index` check (in the CI `distribution` job) reads only the wheel and sdist
+that the `distribution` check built and exercised. It requires their recorded
+SHA-256, the expected core metadata and pinned links that name existing files and
+headings, then renders the description with PyPI's renderer and runs
+`twine check --strict`. Its tools are hash-locked in
+`environments/release/requirements.txt`. Locally:
+
+```sh
+python -m pip install --require-hashes -r environments/release/requirements.txt
+python tools/verify_features.py --output NEWDIR --check package-index
+```
+
+**How a release runs.** `.github/workflows/release.yml` starts only by manual
+dispatch, with the exact version and `testpypi` or `pypi`. It calls the complete
+verification workflow, including `release-checks`. `tools/release_preflight.py`
+then refuses another repository, a fork, a private or non-public repository,
+committed settings without `"private": false` and
+`"package_publication_authorized": true`, a ref other than `refs/tags/v<VERSION>`,
+a tag commit outside `main`, a typed version other than `VERSION`, and failed,
+missing, dirty or other-commit evidence. It also refuses extra, renamed or altered
+artifacts. Only the publishing job for the chosen index gets `id-token: write`,
+inside the `testpypi` or `pypi` environment. That job has no checkout and no build:
+it downloads the same tested artifact, checks both files against the preflight's
+SHA-256 and uploads them with the SHA-pinned `pypa/gh-action-pypi-publish`, which
+also creates attestations. Existing files are never skipped or replaced: a rerun
+after a partial upload fails on the file already present and needs a deliberate
+owner decision. A published version can never be uploaded again.
+
+**Owner prerequisites, in order.** Each is a separate, explicit decision; nothing
+here has been applied.
+
+1. Decide on publication after the [public launch](#public-launch-checklist).
+   Commit `"package_publication_authorized": true` and `"private": false` in
+   `repository-settings.json` through a reviewed pull request, together with the
+   version change.
+2. Allow exactly the publisher action listed in
+   `desired.selected_actions.patterns_allowed`, and change that entry and the
+   workflow pin together.
+3. Create the `testpypi` and `pypi` environments as in
+   `desired.release_environments`: custom deployment tags `v*`, the owner as
+   required reviewer, no secrets. Environment protection is unavailable for
+   private repositories on the current plan.
+4. Apply the `v*` tag ruleset, so release tags cannot be moved.
+5. On test.pypi.org and pypi.org, with separate accounts and 2FA, add a pending
+   GitHub publisher for each index:
+
+   | Field | TestPyPI | PyPI |
+   | --- | --- | --- |
+   | PyPI project name | `research-pods` | `research-pods` |
+   | Owner | `lmeirosu` | `lmeirosu` |
+   | Repository name | `research-pods` | `research-pods` |
+   | Workflow name | `release.yml` | `release.yml` |
+   | Environment name | `testpypi` | `pypi` |
+
+6. Tag the reviewed `main` commit `v<VERSION>`, dispatch with `testpypi`, and
+   inspect the TestPyPI page and an install from it. Then dispatch with `pypi`
+   and approve the environment.
+7. Read the settings back and record them in `observed`. Update the install
+   instructions, which still say there is no package-index release.

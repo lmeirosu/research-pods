@@ -3,7 +3,8 @@
   "repository": "lmeirosu/research-pods",
   "private": true,
   "visibility_change_authorized": false,
-  "scope": "A declarative settings record, not proof of enforcement. 'observed' lists what the maintainer read back from the GitHub REST API on the date shown; an entry with applied false is not enforced. 'desired' lists intended settings that are not applied. 'after_owner_authorizes_public' applies only after an explicit visibility decision; none of it is active while the repository is private. See docs/development.md#public-launch-checklist.",
+  "package_publication_authorized": false,
+  "scope": "A declarative settings record, not proof of enforcement. 'observed' lists what the maintainer read back from the GitHub REST API on the date shown; an entry with applied false is not enforced. 'desired' lists intended settings that are not applied. 'after_owner_authorizes_public' applies only after an explicit visibility decision; none of it is active while the repository is private. 'package_publication_authorized' is read by tools/release_preflight.py, which refuses any package-index release unless it is true and 'private' is false in the released commit. See docs/development.md#public-launch-checklist and docs/development.md#package-index-release.",
   "observed": {
     "observed_on": "2026-11-28",
     "method": "Owner-authenticated GET readback of the repository, Actions, branch protection, rulesets, vulnerability alerts, automated security fixes, private vulnerability reporting and code scanning default setup endpoints; nothing was changed",
@@ -100,6 +101,43 @@
           "type": "update"
         }
       ]
+    },
+    "release_environments": {
+      "testpypi": {
+        "deployment_policy": {
+          "custom_tags": [
+            "v*"
+          ],
+          "protected_branches": false
+        },
+        "required_reviewers": [
+          "lmeirosu"
+        ],
+        "prevent_self_review": false,
+        "secrets": []
+      },
+      "pypi": {
+        "deployment_policy": {
+          "custom_tags": [
+            "v*"
+          ],
+          "protected_branches": false
+        },
+        "required_reviewers": [
+          "lmeirosu"
+        ],
+        "prevent_self_review": false,
+        "secrets": []
+      },
+      "note": "Required reviewers and tag policies for environments are unavailable for private repositories on the owner's current plan; apply them after the visibility decision and before registering trusted publishers. Neither environment needs a secret."
+    },
+    "selected_actions": {
+      "github_owned_allowed": true,
+      "verified_allowed": false,
+      "patterns_allowed": [
+        "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
+      ],
+      "note": "The SHA-pinned PyPA publisher (v1.14.3) used only by .github/workflows/release.yml; replace the entry together with the workflow pin."
     }
   },
   "after_owner_authorizes_public": {
