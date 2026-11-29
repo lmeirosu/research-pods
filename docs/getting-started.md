@@ -95,7 +95,7 @@ codex plugin add research-pods@research-pods
 ```
 
 A skills-only Claude delivery of the same plugin,
-[`plugins/research-pods-claude-directory`](../plugins/research-pods-claude-directory/README.md),
+[`plugins/claude-directory`](../plugins/claude-directory/README.md),
 is prepared for Anthropic's plugin directory. It has no hooks, so Claude Code
 lifecycle observation is unavailable there: without hook receipts a registered
 session reads unknown, while `dashboard run` receipts and `dashboard report` still record what was run
