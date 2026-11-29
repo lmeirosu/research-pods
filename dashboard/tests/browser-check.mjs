@@ -37,7 +37,7 @@ const server=createServer(async(req,res)=>{
   }
   const name=req.url==='/'?'index.html':req.url.slice(1),path=resolve(root,'../src/research_pods/web/assets',name);if(!path.startsWith(resolve(root,'../src/research_pods/web/assets')+'/')){res.writeHead(403);res.end();return;}
   const body=await readFile(path);res.writeHead(200,{'content-type':name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html','content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:"});res.end(body);
- }catch(error){res.writeHead(500);res.end(String(error));}
+ }catch(error){console.error('browser-check test server:',error);if(res.headersSent){res.destroy();return;}res.writeHead(500,{'content-type':'text/plain; charset=utf-8','x-content-type-options':'nosniff'});res.end('Internal test server error');}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin=`http://127.0.0.1:${server.address().port}`;

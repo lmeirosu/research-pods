@@ -41,14 +41,40 @@ def jobs(text):
     return dict(zip(names, blocks, strict=True))
 
 
+def triggers(text):
+    """Keys directly under the single top-level block-style ``on:`` section, in order."""
+    lines = text.splitlines()
+    starts = [index for index, line in enumerate(lines) if line == "on:"]
+    if len(starts) != 1:
+        raise ValueError(f"expected one top-level block 'on:' section, found {len(starts)}")
+    keys = []
+    for line in lines[starts[0] + 1 :]:
+        if line.strip() and not line[0].isspace():
+            break
+        key = re.match(r"  ([^\s#][^:]*):", line)
+        if key:
+            keys.append(key.group(1))
+    return keys
+
+
 class ReleaseWorkflowStructure(unittest.TestCase):
     def test_only_a_manual_dispatch_starts_a_release(self):
-        triggers = re.search(r"\non:\n((?:  .*\n|\s*\n)+?)\S", RELEASE).group(1)
-        self.assertEqual(
-            re.findall(r"^  ([a-z_]+):", triggers, re.MULTILINE), ["workflow_dispatch"]
-        )
+        self.assertEqual(triggers(RELEASE), ["workflow_dispatch"])
         self.assertRegex(RELEASE, r"options: \[testpypi, pypi\]")
         self.assertRegex(VERIFY, r"\n  workflow_call:\n")
+
+    def test_trigger_extraction_sees_every_trigger_and_stops_at_the_next_section(self):
+        gap = "\n" * 50_000
+        workflow = (
+            "name: x\non:\n  workflow_dispatch:\n    inputs: {}\n"
+            f"{gap}  # comment\n   \n  push:\n    tags: ['v*']\n\npermissions: {{}}\n"
+            "jobs:\n  pull_request:\n"
+        )
+        self.assertEqual(triggers(workflow), ["workflow_dispatch", "push"])
+        self.assertEqual(triggers("on:\n" + gap), [])
+        for invalid in ("on: [push]\n", "name: x\n", "on:\n  push:\non:\n  push:\n"):
+            with self.subTest(workflow=invalid), self.assertRaises(ValueError):
+                triggers(invalid)
 
     def test_publishing_tokens_exist_only_in_index_specific_environments(self):
         found = jobs(RELEASE)

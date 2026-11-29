@@ -118,8 +118,8 @@ the practice; they are not benchmarks.
 
 ## Get started
 
-You need macOS or Linux, Python 3.10+, Git, access to this private repository and
-Codex and/or Claude Code. There is no package-index release.
+You need macOS or Linux, Python 3.10+, Git and Codex and/or Claude Code. The
+repository is public; no account or access request is needed.
 
 **1. Install the runtime** into its own environment:
 
@@ -136,7 +136,12 @@ python3 -m venv "$PODS_ENV"
 "$PODS" --version
 ```
 
-Expect `research-pods 0.2.1`. A supplied wheel installs the same way.
+Expect `research-pods 0.2.1`. A supplied wheel installs the same way. As of the
+release authorization on 29 November 2026, 0.2.1 was cleared for the guarded
+PyPI release but not yet uploaded. If
+[research-pods 0.2.1 on PyPI](https://pypi.org/project/research-pods/0.2.1/) is
+listed, `"$PODS_ENV/bin/python" -m pip install "research-pods==$PODS_VERSION"`
+can replace the clone and source install.
 
 **2. Add the plugin to your host.** One plugin carries the same `research-pod`
 skill to both hosts:
@@ -288,7 +293,7 @@ viewer.
 
 ## Contributing, security and licence
 
-Research Pods 0.2.1 is a private beta; repository access is required. Read
+Research Pods 0.2.1 is beta software, developed in a public repository. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) and [development](docs/development.md) before a
 change, and [SECURITY.md](SECURITY.md) to report a vulnerability. Keep launch
 links, private logs and research data out of issues. The bee artwork is original

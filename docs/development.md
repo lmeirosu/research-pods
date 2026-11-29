@@ -171,21 +171,19 @@ each artifact's hash.
 
 CI in `.github/workflows/verify.yml` is read-only and uses SHA-pinned GitHub actions
 and checksum-verified Zig, TLC and Gitleaks. The `release-checks` aggregate fails on
-any failed, cancelled, skipped or missing job. It is the intended required status
-check, but branch protection is unavailable for this private repository on its
-current GitHub plan, so GitHub does not enforce it; reviewers must confirm it
-passed. [repository-settings.json](../verification/repository-settings.json)
-separates settings read back from the remote (`observed`, with the date) from
-desired ones and from those reserved for a public launch.
+any failed, cancelled, skipped or missing job. Branch protection on `main`
+requires it, up to date with `main`, for every pull request, including the
+administrator's. [repository-settings.json](../verification/repository-settings.json)
+separates settings read back from the remote (`observed`, with the date) from the
+specification to apply (`desired`); see [repository settings](#repository-settings).
 
 The `security` job scans every commit with Gitleaks (redacted report, no
 allowlist), audits `environments/science` and `environments/quality` with
 `pip-audit --no-deps` (direct pins only for the quality tools) and runs
 `npm audit` on `dashboard/package-lock.json`. Reports are kept as artifacts. A
 finding must be reviewed and fixed or explicitly decided, never silently ignored.
-Preparing an artifact does not authorize package publication or a visibility
-change; the separate, manual [release workflow](#package-index-release) refuses to
-publish while the repository is private. Historical evidence keeps its own restoration obligations
+Building an artifact publishes nothing; only the separate, manual
+[release workflow](#package-index-release) uploads, and only through its guards. Historical evidence keeps its own restoration obligations
 outside product CI. Engineering checks do not establish better science, complete
 security or valid interpretations.
 
@@ -208,74 +206,63 @@ evidence. Rarely, a failure message can include a viewer launch token, which onl
 works against a loopback viewer on the discarded runner. Review an artifact before
 passing it on.
 
-## Public-launch checklist
+## Repository settings
 
-The repository is private and no visibility change is authorized
-(`visibility_change_authorized: false` in
-[repository-settings.json](../verification/repository-settings.json)). Use this
-list only after the owner explicitly decides to make it public. Publishing a
-package is a separate decision; see [package-index release](#package-index-release).
+The repository is public. `desired` in
+[repository-settings.json](../verification/repository-settings.json) is the
+specification and `observed` the dated GitHub API readback. As read back on
+2026-11-29, all of these are enforced:
 
-Before changing visibility:
+- `main` protection: a pull request and an up-to-date `release-checks` status are
+  required, administrators included; zero approvals, because the owner is the only
+  maintainer; linear history, resolved conversations, no force pushes or deletion.
+- The `v*` tag ruleset: a pushed version tag cannot be moved or deleted, with no
+  bypass.
+- The `testpypi` and `pypi` environments, as in [how a release works](#how-a-release-works).
+- Workflow runs from every external contributor's fork wait for approval; Actions
+  allow only GitHub-owned actions and the pinned PyPA publisher, pinned by SHA, with
+  read-only default workflow permissions.
+- Secret scanning with push protection, Dependabot alerts and security updates,
+  private vulnerability reporting, and weekly CodeQL default setup for Python and
+  JavaScript/TypeScript. Its first analyses found six alerts, all in test code:
+  three were dismissed as false positives (a made-up canary string written by
+  privacy tests) and three are fixed in the release pull request, pending the
+  rescan of that change.
 
-1. Confirm that `release-checks` passed on the `main` commit to be exposed, and that
-   the full-history Gitleaks scan in that run found nothing.
-2. Review retained artifacts and workflow logs from before the diagnostic exclusion.
-   Remove sensitive or unreviewed private material before publication; keep reviewed,
-   nonsensitive evidence and record the review's scope and findings. Making the
-   repository public also exposes existing issues, pull requests and their history;
-   review those for private material too.
-3. Check that tracked files contain no handovers, research data, credentials or
-   session material. The `repository` check enforces the product boundary but does
-   not replace this review.
-
-After changing visibility, apply and then read back each setting:
-
-1. Protect `main` as in `desired.main_protection`, requiring the `release-checks`
-   status check.
-2. Add the tag ruleset in `desired.release_tag_ruleset`, so published `v*` tags
-   cannot be moved or deleted.
-3. Apply everything in `after_owner_authorizes_public`: approval for workflow runs
-   from all external contributors' forks, secret scanning with push protection,
-   private vulnerability reporting, and CodeQL default setup for Python and
-   JavaScript/TypeScript.
-4. Update [SECURITY.md](../SECURITY.md) so that it names private vulnerability
-   reporting as the active route, and check that the form appears.
-5. Re-read every setting through the GitHub API and update `observed`, with the
-   date. Mark an entry `applied: true` only when the readback shows it enforced.
+To change or recreate a setting, edit `desired` in a reviewed pull request, apply
+it, read it back through the API and update `observed` with the date. Mark an entry
+`applied: true` only when the readback shows it enforced. Before exposing anything
+new, review artifacts, logs, issues and pull requests for private material; the
+`repository` check enforces the product boundary but does not replace that review.
 
 ## Package-index release
 
-Publishing to PyPI is prepared but not enabled yet. It waits for the owner's
-public launch of the repository and the release gates below.
-`"package_publication_authorized"` stays `false` until then, and
-[`tools/release_preflight.py`](../tools/release_preflight.py) refuses every
-release while the repository is private or that flag is false. Nothing has been
-uploaded to PyPI or TestPyPI.
+Publication of 0.2.1 is authorized: the committed settings record a public
+repository and `"package_publication_authorized": true`. It is staged, TestPyPI
+first, then PyPI after the TestPyPI files are checked. Nothing has been uploaded to
+either index yet, so `pip install research-pods` works only after the PyPI step.
+[`tools/release_preflight.py`](../tools/release_preflight.py) still refuses a fork,
+a private repository, settings without that authorization, a ref other than the
+version tag, and failed or changed evidence.
 
 ### Current status
 
-Recorded in `observed` in
-[repository-settings.json](../verification/repository-settings.json), as read back
-on 2026-11-28:
-
 | Item | State |
 | --- | --- |
-| Release workflow, preflight guard and `package-index` check | In the repository, tested in CI; no real upload or token exchange has run |
-| Actions allowlist | Applied: GitHub-owned actions plus exactly `pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086` |
-| `testpypi` and `pypi` environments | None exist. Creating them with a required reviewer was rejected (HTTP 422): on GitHub Free, Pro and Team plans required reviewers exist only for public repositories. The empty, unprotected environments that attempt left were removed, and the final readback lists no environments |
-| `main` protection and the `v*` tag ruleset | Not applied (HTTP 403 while private) |
-| PyPI and TestPyPI project `research-pods` | Not listed (HTTP 404 from both JSON APIs). That is not a reservation |
-| Pending publishers | None registered or verified by this work. Maintainers cannot read the owner's PyPI account; only the owner can see them |
-| Visibility and publication | Private; publication is not enabled, pending the owner's public launch |
+| Release workflow, preflight guard and `package-index` check | In the repository, tested in CI; no real upload or token exchange has run yet |
+| `testpypi` and `pypi` environments | Read back on 2026-11-29: required reviewer `lmeirosu` (self-review allowed), admin bypass off, deployment only from tags `v*` |
+| `main` protection and the `v*` tag ruleset | Enforced, read back on 2026-11-29 |
+| Pending publishers | The owner reports registering both (PyPI environment `pypi`, TestPyPI environment `testpypi`). Not observable by the maintainer tooling; the first upload to each index confirms them |
+| PyPI and TestPyPI `research-pods` 0.2.1 | No upload yet. On 2026-11-29 neither index served that version (HTTP 404), which reserves nothing |
+| GitHub plugin install | Passed on 2026-11-29 from the public repository on both hosts in disposable profiles: add, install, version and source bytes, listing and removal; see [publishing](publishing.md#install-from-github) |
 
-**Order matters.** PyPI trusts a run because it comes from this repository's
-`release.yml` and names the environment. It does not check which branch or tag
-ran it. A run that references a missing environment creates it without any
-protection. So until both environments exist with a required reviewer and allow
-only `v*` tags, an edited copy of `release.yml` on any branch could publish once
-a publisher exists. Follow the setup order below and never register a publisher
-earlier.
+**Keep the environments protected.** PyPI trusts a run because it comes from this
+repository's `release.yml` and names the environment; it does not check which
+branch or tag ran it. The environments' reviewer and `v*` tag rule are what stop an
+edited workflow on another branch from publishing. A run that references a missing
+environment creates it without any protection, so if either environment is ever
+deleted, remove its publisher until both are recreated as in
+`desired.release_environments` and read back.
 
 ### How a release works
 
@@ -311,29 +298,23 @@ python tools/verify_features.py --output NEWDIR --check package-index
 
 ### Setup order
 
-Each step needs the previous one. Required reviewers are unavailable while the
-repository is private; do not weaken the design to work around that.
+For a new index, account or environment, keep this order; each step needs the
+previous one:
 
-1. **Public launch and release gates (maintainer).** After the owner makes the
-   repository public, complete the [public-launch checklist](#public-launch-checklist),
-   including the `main` protection and the `v*` tag ruleset. Then create
-   `testpypi` and `pypi` as in `desired.release_environments`:
-   - required reviewer `lmeirosu`, with `prevent_self_review: false` so that the
-     only maintainer can approve;
-   - `can_admins_bypass: false`;
-   - deployment restricted to tags `v*`, with no branch rule;
-   - no secrets.
-
-   Add the tag rule with
-   `POST /repos/{owner}/{repo}/environments/{env}/deployment-branch-policies` and
-   `{"name": "v*", "type": "tag"}`. Read both environments back into `observed`.
+1. **Protected environments (maintainer).** Create `testpypi` and `pypi` as in
+   `desired.release_environments`: required reviewer `lmeirosu` with
+   `prevent_self_review: false`, `can_admins_bypass: false`, deployment only from
+   tags `v*` (`POST /repos/{owner}/{repo}/environments/{env}/deployment-branch-policies`
+   with `{"name": "v*", "type": "tag"}`) and no secrets. Read both back into
+   `observed`.
 2. **Pending publishers (account owner).** Only after that readback, follow
    [the account steps](#pypi-account-and-pending-publishers).
-3. **Authorization.** In a reviewed pull request, set `"private": false` and
-   `"package_publication_authorized": true` in `repository-settings.json`,
-   together with the version to release.
+3. **Authorization.** A reviewed pull request keeps `"private": false` and
+   `"package_publication_authorized": true` with the version to release.
 4. **Release.** Tag that reviewed `main` commit, then run TestPyPI first and PyPI
    after it, as in [releasing a version](#releasing-a-version).
+
+For 0.2.1, steps 1 to 3 are done (step 2 as reported by the owner).
 
 ### PyPI account and pending publishers
 
@@ -348,7 +329,7 @@ Each account needs a verified primary email address and
 with the recovery codes kept private. Never send a password, token, recovery code
 or one-time code to a maintainer, an agent or an issue: no step here needs one.
 
-After step 1 of the setup order, add one **pending publisher** on each site,
+After step 1 of the [setup order](#setup-order), add one **pending publisher** on each site,
 under GitHub:
 [pypi.org/manage/account/publishing](https://pypi.org/manage/account/publishing/)
 and [test.pypi.org/manage/account/publishing](https://test.pypi.org/manage/account/publishing/).
@@ -427,14 +408,16 @@ After each upload:
     "pypi:research_pods-$PY_VERSION-py3-none-any.whl"
   ```
 
-- Record the run, the hashes and the readbacks with the release, and update the
-  install instructions, which still say there is no package-index release.
+- Record the run, the hashes and the readbacks with the release. After the PyPI
+  upload is verified, update the install instructions in the README, the user
+  guide and [publishing](publishing.md) to name `pip install research-pods==<VERSION>`
+  as available.
 
 ### When a release fails
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `Release refused: …` in `preflight` | A publication condition does not hold: private repository, settings not authorized, wrong ref, typed version, tag outside `main`, or failed or changed evidence. Fix the cause; never edit the guard |
+| `Release refused: …` in `preflight` | A publication condition does not hold: fork or private repository, settings not authorized, wrong ref, typed version, tag outside `main`, or failed or changed evidence. Fix the cause; never edit the guard |
 | `invalid-publisher` from the index | No matching publisher. Owner, repository, `release.yml` and the environment name must match the table exactly, on the index being targeted |
 | Token exchange names another environment | The publisher's environment differs from the job's (`pypi` or `testpypi`) |
 | Action is not allowed, or must be pinned | The allowlist must contain the exact SHA used in `release.yml`; update both together |

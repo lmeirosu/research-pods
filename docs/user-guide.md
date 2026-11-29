@@ -51,10 +51,13 @@ how to keep that visible with existing commands.
 
 ## 2. Install
 
-You need macOS or Linux, Python 3.10 or newer, Git, and access to the private
-`lmeirosu/research-pods` repository, or a wheel someone has supplied. Node is not
-needed. There is no package-index release, so `pip install research-pods` from
-PyPI will not work.
+You need macOS or Linux, Python 3.10 or newer, and Git or a wheel someone has
+supplied. Node is not needed. The `lmeirosu/research-pods` repository is public.
+As of the release authorization on 29 November 2026, 0.2.1 was cleared for a
+staged package-index release (TestPyPI first, then PyPI) but not yet uploaded.
+Unless [research-pods 0.2.1](https://pypi.org/project/research-pods/0.2.1/) is
+listed on PyPI, `pip install research-pods` will not work; install from the tagged
+source below.
 
 ### Choose a workspace
 
@@ -89,6 +92,8 @@ python3 -m venv "$PODS_ENV"
 Expected: `research-pods 0.2.1`. Git prints a "detached HEAD" note for the tag;
 that is normal. With a supplied wheel instead, install its file path, for example
 `"$PODS_ENV/bin/python" -m pip install "$PODS_WORK/downloads/research_pods-0.2.1-py3-none-any.whl"`.
+If 0.2.1 is listed on PyPI, `"$PODS_ENV/bin/python" -m pip install "research-pods==$PODS_VERSION"`
+installs the same runtime without a build step; keep the checkout for the tutorial.
 The editable examples and templates below come from the checkout or source
 distribution, not the wheel.
 

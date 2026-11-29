@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "repository": "lmeirosu/research-pods",
-  "private": true,
-  "visibility_change_authorized": false,
-  "package_publication_authorized": false,
-  "scope": "A declarative settings record, not proof of enforcement. 'observed' lists what the maintainer read back from the GitHub REST API on the date shown; an entry with applied false is not enforced. 'desired' lists intended settings that are not applied. 'after_owner_authorizes_public' applies only after an explicit visibility decision; none of it is active while the repository is private. 'package_publication_authorized' is read by tools/release_preflight.py, which refuses any package-index release unless it is true and 'private' is false in the released commit. See docs/development.md#public-launch-checklist and docs/development.md#package-index-release.",
+  "private": false,
+  "visibility_change_authorized": true,
+  "package_publication_authorized": true,
+  "scope": "A declarative settings record, not proof of enforcement. 'observed' lists what the maintainer read back from the GitHub REST API on the date shown; an entry is enforced only where its readback says so. 'desired' is the reproducible specification to apply and read back again whenever a setting is recreated. 'package_publication_authorized' is read by tools/release_preflight.py, which refuses any package-index release unless it is true and 'private' is false in the released commit; the protected environments, the v* tag ruleset and the typed-version and evidence checks still gate every upload. See docs/development.md#repository-settings and docs/development.md#package-index-release.",
   "observed": {
-    "observed_on": "2026-11-28",
-    "method": "Owner-authenticated GET readback of the repository, Actions, branch protection, rulesets, vulnerability alerts, automated security fixes, private vulnerability reporting, code scanning default setup and environment endpoints. On 2026-11-28 the maintainer applied the selected-actions allowlist, attempted the two protected release environments, removed the empty unprotected environments that attempt left and read everything back; every other entry was only read",
-    "visibility": "private",
+    "observed_on": "2026-11-29",
+    "method": "After the owner made the repository public, the maintainer applied desired.main_protection, desired.release_tag_ruleset, desired.release_environments and desired.public_security with owner-authenticated PUT, POST and PATCH requests at about 01:30Z, each of which returned success, and then read every entry below back with GET",
+    "visibility": "public",
     "actions_permissions": {
       "enabled": true,
       "allowed_actions": "selected",
@@ -20,8 +20,7 @@
       "patterns_allowed": [
         "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
       ],
-      "applied": true,
-      "reason": "PUT of desired.selected_actions succeeded; the readback lists exactly this pattern plus GitHub-owned actions"
+      "applied": true
     },
     "workflow_permissions": {
       "default_workflow_permissions": "read",
@@ -40,50 +39,155 @@
       "delete_branch_on_merge": true
     },
     "main_protection": {
-      "applied": false,
-      "reason": "Branch protection API returned HTTP 403 (unavailable for this private repository on the owner's current GitHub plan); not enforced"
+      "applied": true,
+      "required_status_checks": {
+        "strict": true,
+        "contexts": [
+          "release-checks"
+        ]
+      },
+      "enforce_admins": true,
+      "required_pull_request_reviews": {
+        "dismiss_stale_reviews": true,
+        "require_code_owner_reviews": false,
+        "required_approving_review_count": 0
+      },
+      "required_linear_history": true,
+      "allow_force_pushes": false,
+      "allow_deletions": false,
+      "required_conversation_resolution": true,
+      "reason": "Matches desired.main_protection. Administrators are included; a pull request is required with zero approvals because the owner is the only maintainer, so the passing release-checks status is the merge gate. Signed commits are not required"
     },
     "release_tag_ruleset": {
-      "applied": false,
-      "reason": "Rulesets API returned HTTP 403 (unavailable for this private repository on the owner's current GitHub plan); no tag rule is enforced"
+      "applied": true,
+      "id": 28316742,
+      "enforcement": "active",
+      "include": [
+        "refs/tags/v*"
+      ],
+      "rules": [
+        "deletion",
+        "update"
+      ],
+      "bypass_actors": [],
+      "current_user_can_bypass": "never",
+      "reason": "Matches desired.release_tag_ruleset: a pushed v* tag cannot be moved or deleted, by anyone. Creating a tag is not restricted"
     },
     "fork_pr_contributor_approval": {
-      "applied": false,
-      "reason": "HTTP 422: fork pull request approval is not allowed for private repositories"
+      "applied": true,
+      "approval_policy": "all_external_contributors"
     },
     "private_vulnerability_reporting": {
-      "applied": false,
-      "reason": "HTTP 404; GitHub offers private vulnerability reporting for public repositories"
-    },
-    "codeql_default_setup": {
-      "applied": false,
-      "reason": "HTTP 403: code scanning is not enabled for this repository"
+      "applied": true,
+      "enabled": true
     },
     "secret_scanning": {
-      "applied": false,
-      "reason": "The repository readback reported security_and_analysis as null; no secret scanning or push protection status was observed. CI runs Gitleaks over the full history instead"
+      "applied": true,
+      "secret_scanning": "enabled",
+      "secret_scanning_push_protection": "enabled",
+      "secret_scanning_non_provider_patterns": "disabled",
+      "secret_scanning_validity_checks": "disabled"
+    },
+    "codeql_default_setup": {
+      "applied": true,
+      "state": "configured",
+      "query_suite": "default",
+      "languages": [
+        "javascript",
+        "javascript-typescript",
+        "python",
+        "typescript"
+      ],
+      "schedule": "weekly",
+      "analysis_completed": true,
+      "alerts": {
+        "analyzed_commit": "bb25ca71bbfb153bfeb0cf48428f85064027ee01",
+        "total": 6,
+        "scope": "All six are in test code: tests/test_release_workflow.py, tests/test_claude_hooks.py and dashboard/tests/browser-check.mjs. None is in the installed runtime, the viewer or the plugins",
+        "dismissed_false_positive": [
+          3,
+          4,
+          5
+        ],
+        "fixed_pending_rescan": [
+          1,
+          2,
+          6
+        ]
+      },
+      "reason": "The first analyses completed at about 01:32Z. Alerts 3, 4 and 5 (py/clear-text-storage-sensitive-data in tests/test_claude_hooks.py) write a fixed made-up canary string as the input or negative control of privacy and tamper tests, and were dismissed by the owner as false positives with that rationale. Alerts 1 and 2 (js/stack-trace-exposure, js/xss-through-exception in the loopback test server) and 6 (py/redos in a test regex) are fixed in the release pull request; they stay open until CodeQL scans that change, so no zero-alert state has been observed"
     },
     "release_environments": {
       "testpypi": {
-        "exists": false,
-        "applied": false,
-        "reason": "Not present. At 15:18:40Z the request for the protected environment returned HTTP 422 ('Please ensure the billing plan supports the required reviewers protection rule') and left an empty environment with no protection rules, no deployment policy and admin bypass allowed. The maintainer deleted it (DELETE exit 0, about 15:22Z); the final GET of the repository environments returned total_count 0. Nothing in desired.release_environments is enforced"
+        "exists": true,
+        "applied": true,
+        "created_at": "2026-11-29T01:30:50Z",
+        "protection_rules": [
+          {
+            "type": "required_reviewers",
+            "reviewers": [
+              "lmeirosu"
+            ],
+            "prevent_self_review": false
+          },
+          {
+            "type": "branch_policy"
+          }
+        ],
+        "can_admins_bypass": false,
+        "deployment_branch_policy": {
+          "protected_branches": false,
+          "custom_branch_policies": true
+        },
+        "deployment_policies": [
+          {
+            "name": "v*",
+            "type": "tag"
+          }
+        ],
+        "reason": "Environment and deployment-policy readbacks match desired.release_environments: one required reviewer, admin bypass off, deployment only from tags matching v*, no branch rule and no wait-timer rule. Environment secrets were not read back"
       },
       "pypi": {
-        "exists": false,
-        "applied": false,
-        "reason": "Not present. At 15:18:40Z the request for the protected environment returned HTTP 422 ('Please ensure the billing plan supports the required reviewers protection rule') and left an empty environment with no protection rules, no deployment policy and admin bypass allowed. The maintainer deleted it (DELETE exit 0, about 15:22Z); the final GET of the repository environments returned total_count 0. Nothing in desired.release_environments is enforced"
+        "exists": true,
+        "applied": true,
+        "created_at": "2026-11-29T01:30:52Z",
+        "protection_rules": [
+          {
+            "type": "required_reviewers",
+            "reviewers": [
+              "lmeirosu"
+            ],
+            "prevent_self_review": false
+          },
+          {
+            "type": "branch_policy"
+          }
+        ],
+        "can_admins_bypass": false,
+        "deployment_branch_policy": {
+          "protected_branches": false,
+          "custom_branch_policies": true
+        },
+        "deployment_policies": [
+          {
+            "name": "v*",
+            "type": "tag"
+          }
+        ],
+        "reason": "Environment and deployment-policy readbacks match desired.release_environments: one required reviewer, admin bypass off, deployment only from tags matching v*, no branch rule and no wait-timer rule. Environment secrets were not read back"
       }
     },
     "package_index_projects": {
-      "checked_on": "2026-11-28",
-      "pypi": "GET https://pypi.org/pypi/research-pods/json returned 404 Not Found",
-      "testpypi": "GET https://test.pypi.org/pypi/research-pods/json returned 404 Not Found",
-      "meaning": "No project is listed under this name on either index on that date. That is not a reservation or a guarantee"
+      "checked_on": "2026-11-29",
+      "pypi": "GET https://pypi.org/pypi/research-pods/0.2.1/json returned 404 Not Found",
+      "testpypi": "GET https://test.pypi.org/pypi/research-pods/0.2.1/json returned 404 Not Found",
+      "uploaded": false,
+      "meaning": "Version 0.2.1 is on neither index before the first upload. A free name or version is not a reservation"
     },
     "trusted_publishers": {
       "applied": false,
-      "reason": "No publisher has been registered or verified by the maintainer tooling, which cannot read the owner's PyPI or TestPyPI account. Whether the owner has added one is not observed here"
+      "owner_reported": true,
+      "reason": "On 2026-11-29 the owner reported registering a pending publisher on PyPI (environment pypi) and on TestPyPI (environment testpypi) for lmeirosu/research-pods and release.yml. Maintainer tooling cannot read the owner's index accounts, so this is not observed; the first successful upload to each index confirms it"
     }
   },
   "desired": {
@@ -163,7 +267,7 @@
         "wait_timer": 0,
         "secrets": []
       },
-      "note": "On GitHub Free, Pro and Team plans required reviewers exist only for public repositories, and the owner's current plan rejected them (HTTP 422), so these cannot be applied while the repository is private. Create both environments with these rules after the owner's public launch, read them back, and register trusted publishers only afterwards. A workflow run that references a missing environment creates it without these rules. prevent_self_review is false because the owner is the only maintainer and must be able to approve their own release. The tag rule is added with POST /repos/{owner}/{repo}/environments/{env}/deployment-branch-policies {\"name\": \"v*\", \"type\": \"tag\"}. Neither environment needs a secret"
+      "note": "Required reviewers on an environment are available to this public repository on the owner's plan. prevent_self_review is false because the owner is the only maintainer and must be able to approve their own release. Add the tag rule with POST /repos/{owner}/{repo}/environments/{env}/deployment-branch-policies {\"name\": \"v*\", \"type\": \"tag\"}. A workflow run that references a missing environment creates it without these rules, so recreate and read back both environments before any release if either is ever deleted. Neither environment needs a secret"
     },
     "selected_actions": {
       "github_owned_allowed": true,
@@ -171,29 +275,29 @@
       "patterns_allowed": [
         "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
       ],
-      "note": "The SHA-pinned PyPA publisher (v1.14.3) used only by .github/workflows/release.yml; replace the entry together with the workflow pin. Applied on 2026-11-28; see observed.selected_actions"
-    }
-  },
-  "after_owner_authorizes_public": {
-    "fork_pr_contributor_approval": {
-      "approval_policy": "all_external_contributors"
+      "note": "The SHA-pinned PyPA publisher (v1.14.3) used only by .github/workflows/release.yml; replace the entry together with the workflow pin"
     },
-    "security_and_analysis": {
-      "secret_scanning": {
-        "status": "enabled"
+    "public_security": {
+      "fork_pr_contributor_approval": {
+        "approval_policy": "all_external_contributors"
       },
-      "secret_scanning_push_protection": {
-        "status": "enabled"
+      "security_and_analysis": {
+        "secret_scanning": {
+          "status": "enabled"
+        },
+        "secret_scanning_push_protection": {
+          "status": "enabled"
+        }
+      },
+      "private_vulnerability_reporting": "enabled",
+      "codeql_default_setup": {
+        "state": "configured",
+        "query_suite": "default",
+        "languages": [
+          "javascript-typescript",
+          "python"
+        ]
       }
-    },
-    "private_vulnerability_reporting": "enabled",
-    "codeql_default_setup": {
-      "state": "configured",
-      "query_suite": "default",
-      "languages": [
-        "javascript-typescript",
-        "python"
-      ]
     }
   }
 }
