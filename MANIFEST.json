@@ -107,14 +107,14 @@
     {
       "path": "README.md",
       "kind": "file",
-      "bytes": 16714,
-      "sha256": "297db800e1a1d2ed6173a7b890df0a51d465aaec20688c18a705cbb566190a6a"
+      "bytes": 17206,
+      "sha256": "d4bab120377af75bb4023ebc4d44db8b7e067913c28449554ab90167d6160944"
     },
     {
       "path": "SECURITY.md",
       "kind": "file",
-      "bytes": 5719,
-      "sha256": "23cf55c873b9e19a965e575c70c36f0f028d2b99b5e9fdf9bdb70d775319772f"
+      "bytes": 5796,
+      "sha256": "dbeb07047d8383d89ffebe68980c0353a0f73c794f9ed0ce8eed44e9840caa1b"
     },
     {
       "path": "VERSION",
@@ -365,20 +365,20 @@
     {
       "path": "docs/development.md",
       "kind": "file",
-      "bytes": 26343,
-      "sha256": "b31d4d7b3e73badee016f16059bfe38f78f6e261d10483f73e29726427fa9438"
+      "bytes": 31092,
+      "sha256": "d8f2ca24f54d463ebd8d479a13dedbd3fa8593ce172783f33d89e6772890ce1f"
     },
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 35798,
-      "sha256": "44a75ab6be0a0936ebbd3894246d9fbf4391333ed751a3ef6e42a201867998b6"
+      "bytes": 36164,
+      "sha256": "cc118e194bf88a8a57122a475fc0fa6daf581850b4ca00ddeddbad284e6d2017"
     },
     {
       "path": "docs/getting-started.md",
       "kind": "file",
-      "bytes": 5931,
-      "sha256": "b4805839645bcd6bc9afddb35257ceced8cd9749b799bb2c4ea9460aca3ded16"
+      "bytes": 6298,
+      "sha256": "6ea556e499c1655537960f448e516b4e1efbe461eca3f2dc1bf30f1e16e6e3d9"
     },
     {
       "path": "docs/harness.md",
@@ -413,8 +413,8 @@
     {
       "path": "docs/publishing.md",
       "kind": "file",
-      "bytes": 18035,
-      "sha256": "62e0f5e7c3b7ed901e825b26208a1cea3b2e035281a49d5c60e40f5e893b3f01"
+      "bytes": 18415,
+      "sha256": "287c8b990430df9121251ec14469b84a1a33a39b61b6231b73f5cc2b70a12b95"
     },
     {
       "path": "docs/records.md",
@@ -425,8 +425,8 @@
     {
       "path": "docs/science.md",
       "kind": "file",
-      "bytes": 10920,
-      "sha256": "459547db2c18800194cdbcd50d995bc7e36c555f3e568b3729b060f3078404dc"
+      "bytes": 10990,
+      "sha256": "ff858f2a1367e7b580625801684a0db351844f2ed7a92ae4634d52d55e364ec3"
     },
     {
       "path": "docs/team-memory.md",
@@ -437,14 +437,14 @@
     {
       "path": "docs/troubleshooting.md",
       "kind": "file",
-      "bytes": 7146,
-      "sha256": "d930076ab08a7e2899e9317cd1f87427eb413062206305d7eaf3e5a2b3843653"
+      "bytes": 7275,
+      "sha256": "e8a865e189670eb44e9cb2374dd6b271d8dbde3d688df6f8fabfa26465fd9ac2"
     },
     {
       "path": "docs/user-guide.md",
       "kind": "file",
-      "bytes": 27998,
-      "sha256": "5a819914892c923ad918a99e9c2a3b0bc8c8a5025c4d040e0e00648550e8f798"
+      "bytes": 28559,
+      "sha256": "3dc04fa7d28ca949fb8c16e3f38f80a8a7b6dd218ebe0723b77630e791e9ad9d"
     },
     {
       "path": "environments/quality/requirements.txt",
@@ -1667,8 +1667,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 46650,
-      "sha256": "0fd194e5c351286ac6238481f105e33deda62fa58adb4100618950877a6a6d19"
+      "bytes": 47016,
+      "sha256": "745a9a2883285b675484a18f84ef7df71b589b29915f901d801fe11cdece21f1"
     },
     {
       "path": "verification/formal.mjs",
@@ -1685,8 +1685,8 @@
     {
       "path": "verification/repository-settings.json",
       "kind": "file",
-      "bytes": 11347,
-      "sha256": "080b3136766f6d8842bdd84adf74c61895a55950bd13bffb576847fa7092aa91"
+      "bytes": 14329,
+      "sha256": "4597025bed36708bb0ba37af84fe5d459945fc69d86616272d8c9d988bf18574"
     },
     {
       "path": "verification/repository.zig",

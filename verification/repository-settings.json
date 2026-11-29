@@ -102,20 +102,22 @@
       "analysis_completed": true,
       "alerts": {
         "analyzed_commit": "bb25ca71bbfb153bfeb0cf48428f85064027ee01",
+        "readback_after_merge": "3aa21c97270f2599486b247fce078567b08b5f51",
         "total": 6,
+        "open": 0,
         "scope": "All six are in test code: tests/test_release_workflow.py, tests/test_claude_hooks.py and dashboard/tests/browser-check.mjs. None is in the installed runtime, the viewer or the plugins",
+        "fixed": [
+          1,
+          2,
+          6
+        ],
         "dismissed_false_positive": [
           3,
           4,
           5
-        ],
-        "fixed_pending_rescan": [
-          1,
-          2,
-          6
         ]
       },
-      "reason": "The first analyses completed at about 01:32Z. Alerts 3, 4 and 5 (py/clear-text-storage-sensitive-data in tests/test_claude_hooks.py) write a fixed made-up canary string as the input or negative control of privacy and tamper tests, and were dismissed by the owner as false positives with that rationale. Alerts 1 and 2 (js/stack-trace-exposure, js/xss-through-exception in the loopback test server) and 6 (py/redos in a test regex) are fixed in the release pull request; they stay open until CodeQL scans that change, so no zero-alert state has been observed"
+      "reason": "The first analyses completed at about 01:32Z on bb25ca7 and found six alerts in test code. Alerts 3, 4 and 5 (py/clear-text-storage-sensitive-data in tests/test_claude_hooks.py) write a fixed made-up canary string as the input or negative control of privacy and tamper tests, and were dismissed by the owner as false positives with that rationale. Alerts 1 and 2 (js/stack-trace-exposure, js/xss-through-exception in the loopback test server) and 6 (py/redos in a test regex) were fixed by the release pull request; the readback on refs/heads/main after it merged shows them fixed at about 01:43Z and no open alert. The six alerts are historical records, not current findings"
     },
     "release_environments": {
       "testpypi": {
@@ -179,15 +181,36 @@
     },
     "package_index_projects": {
       "checked_on": "2026-11-29",
-      "pypi": "GET https://pypi.org/pypi/research-pods/0.2.1/json returned 404 Not Found",
-      "testpypi": "GET https://test.pypi.org/pypi/research-pods/0.2.1/json returned 404 Not Found",
-      "uploaded": false,
-      "meaning": "Version 0.2.1 is on neither index before the first upload. A free name or version is not a reservation"
+      "pypi": "After run 46213225792 (tag v0.2.1, commit 3aa21c97270f2599486b247fce078567b08b5f51; dispatched after the TestPyPI verification and approved separately by the owner), GET https://pypi.org/pypi/research-pods/0.2.1/json served research_pods-0.2.1-py3-none-any.whl (sha256 5cfbe2f458cea008682ae5072f11b08d0cc98ff1425b810d74a07098c210c594) and research_pods-0.2.1.tar.gz (sha256 773a42a1730977bba7519f75404a44fd30a040f1ad31aeab731d9cdd9edfb94d), byte-identical to that run's tested files; their Integrity API provenance names lmeirosu/research-pods, release.yml and environment pypi and verified with production Sigstore trust; a fresh PyPI-only install ran the CLI and one recorded computation. The public project page, observed in a browser, lists maintainer lmeirosu, both README images and provenance for both files",
+      "testpypi": "After run 46212512657 (tag v0.2.1, commit 3aa21c97270f2599486b247fce078567b08b5f51), GET https://test.pypi.org/pypi/research-pods/0.2.1/json served research_pods-0.2.1-py3-none-any.whl (sha256 3f715ed7ca4ef9d0ed57f2b285c2374ace1f1ed9f7e16e65b9d3281c6439a705) and research_pods-0.2.1.tar.gz (sha256 c1eb23b265f350f50aa3231bfd947fec7158841f6dc2c67009962070e5564262), byte-identical to the run's tested files; their Integrity API provenance names lmeirosu/research-pods, release.yml and environment testpypi and verified with production Sigstore trust. The live project page was not observed (an automated request received a browser challenge). The first attestation check failed only because the then-documented --staging procedure looked up provenance on pypi.org; the corrected procedure passed on the same, unchanged files",
+      "uploaded": {
+        "testpypi": true,
+        "pypi": true
+      },
+      "meaning": "A dated readback, not live state. Each index served its own run's build, so TestPyPI and PyPI files are not byte-identical. The owner's index account settings were not inspected"
     },
     "trusted_publishers": {
-      "applied": false,
-      "owner_reported": true,
-      "reason": "On 2026-11-29 the owner reported registering a pending publisher on PyPI (environment pypi) and on TestPyPI (environment testpypi) for lmeirosu/research-pods and release.yml. Maintainer tooling cannot read the owner's index accounts, so this is not observed; the first successful upload to each index confirms it"
+      "applied": true,
+      "testpypi": {
+        "confirmed": true,
+        "reason": "The TestPyPI upload of run 46212512657 exchanged its OIDC token through the publisher for lmeirosu/research-pods, release.yml and environment testpypi; the upload's provenance names that publisher"
+      },
+      "pypi": {
+        "confirmed": true,
+        "reason": "The PyPI upload of run 46213225792 exchanged its OIDC token through the publisher for lmeirosu/research-pods, release.yml and environment pypi; the upload's provenance names that publisher"
+      },
+      "reason": "Both publishers are confirmed by successful uploads. The owner's index account pages were not opened by the maintainer tooling"
+    },
+    "github_release": {
+      "tag": "v0.2.1",
+      "url": "https://github.com/lmeirosu/research-pods/releases/tag/v0.2.1",
+      "assets_sha256": {
+        "research_pods-0.2.1-py3-none-any.whl": "5cfbe2f458cea008682ae5072f11b08d0cc98ff1425b810d74a07098c210c594",
+        "research_pods-0.2.1.tar.gz": "773a42a1730977bba7519f75404a44fd30a040f1ad31aeab731d9cdd9edfb94d",
+        "research-pods-agent-plugins-0.2.1.zip": "9590d2fcb3cc1acd2ed9725e5568fe80f23ea54475fe6e85ee48f2dc35f838cc",
+        "research-pods-codex-directory-0.2.1.zip": "4eddfa577d81ab49ed396d98cbce5190cfe4f75c0635b23df99c1e9cc06c86d0"
+      },
+      "reason": "Created on 2026-11-29; the downloaded assets match these hashes, with SHA256SUMS attached. The plugin archives passed the native host checks before upload. No Anthropic or OpenAI directory submission has been made"
     }
   },
   "desired": {

@@ -224,10 +224,11 @@ specification and `observed` the dated GitHub API readback. As read back on
   read-only default workflow permissions.
 - Secret scanning with push protection, Dependabot alerts and security updates,
   private vulnerability reporting, and weekly CodeQL default setup for Python and
-  JavaScript/TypeScript. Its first analyses found six alerts, all in test code:
-  three were dismissed as false positives (a made-up canary string written by
-  privacy tests) and three are fixed in the release pull request, pending the
-  rescan of that change.
+  JavaScript/TypeScript. Its first analyses found six alerts, all in test code.
+  In the readback after the release pull request merged, alerts 1, 2 and 6 are
+  fixed by that change and alerts 3, 4 and 5 are dismissed as false positives (a
+  made-up canary string written by privacy tests), leaving none open. The six
+  alerts remain as historical records.
 
 To change or recreate a setting, edit `desired` in a reviewed pull request, apply
 it, read it back through the API and update `observed` with the date. Mark an entry
@@ -239,21 +240,27 @@ new, review artifacts, logs, issues and pull requests for private material; the
 
 Publication of 0.2.1 is authorized: the committed settings record a public
 repository and `"package_publication_authorized": true`. It is staged, TestPyPI
-first, then PyPI after the TestPyPI files are checked. Nothing has been uploaded to
-either index yet, so `pip install research-pods` works only after the PyPI step.
+first, then PyPI after the TestPyPI files are checked. On 2026-11-29 both steps
+completed and were verified, so `pip install "research-pods==0.2.1"` works.
 [`tools/release_preflight.py`](../tools/release_preflight.py) still refuses a fork,
 a private repository, settings without that authorization, a ref other than the
 version tag, and failed or changed evidence.
 
 ### Current status
 
+This table is a dated record, updated when a release step is checked; it is not
+live state. Ask the index and the run for the current state.
+
 | Item | State |
 | --- | --- |
-| Release workflow, preflight guard and `package-index` check | In the repository, tested in CI; no real upload or token exchange has run yet |
+| Release workflow, preflight guard and `package-index` check | In the repository, tested in CI. Exercised for real by the TestPyPI and PyPI runs below |
 | `testpypi` and `pypi` environments | Read back on 2026-11-29: required reviewer `lmeirosu` (self-review allowed), admin bypass off, deployment only from tags `v*` |
-| `main` protection and the `v*` tag ruleset | Enforced, read back on 2026-11-29 |
-| Pending publishers | The owner reports registering both (PyPI environment `pypi`, TestPyPI environment `testpypi`). Not observable by the maintainer tooling; the first upload to each index confirms them |
-| PyPI and TestPyPI `research-pods` 0.2.1 | No upload yet. On 2026-11-29 neither index served that version (HTTP 404), which reserves nothing |
+| `main` protection and the `v*` tag ruleset | Enforced, read back on 2026-11-29. `v0.2.1` points at `3aa21c97270f2599486b247fce078567b08b5f51` |
+| Trusted publishers | Both (environments `testpypi` and `pypi`) confirmed by their successful uploads. The owner's index account settings were not inspected |
+| TestPyPI `research-pods` 0.2.1 | Uploaded on 2026-11-29 by [run 46212512657](https://github.com/lmeirosu/research-pods/actions/runs/46212512657) after the owner approved the deployment. Checked the same day: the served wheel and sdist match the run's tested files by SHA-256; a fresh TestPyPI-only install ran `--version`, `--help` and one recorded local computation; both files' attestations verified as below. The first attestation check failed only because the earlier instructions here used `--staging` and so looked up provenance on pypi.org; the corrected procedure passed on the same files, which were not changed or uploaded again. The TestPyPI project page was not observed |
+| PyPI `research-pods` 0.2.1 | Uploaded on 2026-11-29 by [run 46213225792](https://github.com/lmeirosu/research-pods/actions/runs/46213225792), from the same tag and commit, dispatched after the TestPyPI verification and approved separately by the owner. Checked the same way: served files match that run's tested files by SHA-256 (its own build, so not byte-identical to TestPyPI's), fresh PyPI-only install, `--version`, `--help`, one recorded computation and both attestations. The public [project page](https://pypi.org/project/research-pods/0.2.1/) shows maintainer `lmeirosu`, both README images and provenance for both files |
+| GitHub release `v0.2.1` | [Created](https://github.com/lmeirosu/research-pods/releases/tag/v0.2.1) with the marketplace ZIP, the OpenAI directory ZIP, the wheel and sdist PyPI serves and `SHA256SUMS`; the downloaded assets match the verified hashes |
+| Anthropic and OpenAI directories | Not submitted |
 | GitHub plugin install | Passed on 2026-11-29 from the public repository on both hosts in disposable profiles: add, install, version and source bytes, listing and removal; see [publishing](publishing.md#install-from-github) |
 
 **Keep the environments protected.** PyPI trusts a run because it comes from this
@@ -314,7 +321,7 @@ previous one:
 4. **Release.** Tag that reviewed `main` commit, then run TestPyPI first and PyPI
    after it, as in [releasing a version](#releasing-a-version).
 
-For 0.2.1, steps 1 to 3 are done (step 2 as reported by the owner).
+For 0.2.1, all four steps are done (see [current status](#current-status)).
 
 ### PyPI account and pending publishers
 
@@ -387,31 +394,82 @@ dependency confusion. When the TestPyPI result is right, dispatch the same tag
 with `-f target=pypi` and approve the `pypi` deployment. That run builds and
 verifies its own files.
 
-After each upload:
+After each upload, verify what the index you just uploaded to serves, and only that
+index. The block below runs as one subshell with `set -euo pipefail`, so the first
+failed download, hash, publisher or signature check stops it; it prints
+`all files verified` only when every file passed. Run it whole, and set the first
+two variables to `https://pypi.org` and `pypi` after the PyPI upload:
 
-- Compare the hashes the index serves with the `wheel_sha256` and `sdist_sha256`
-  the run's `preflight` printed:
+```sh
+PODS_INDEX=https://test.pypi.org
+PODS_RELEASE_ENVIRONMENT=testpypi
+PODS_DOWNLOAD_DIR="$(mktemp -d)"
+(
+  set -euo pipefail
+  cd "$PODS_DOWNLOAD_DIR"
+  curl -fsS "$PODS_INDEX/pypi/research-pods/$PY_VERSION/json" -o release.json
+  python3 - release.json > files.txt <<'PY'
+import json, sys
+files = json.load(open(sys.argv[1]))["urls"]
+assert sorted(f["packagetype"] for f in files) == ["bdist_wheel", "sdist"], files
+for f in files:
+    print(f["url"], f["filename"], f["digests"]["sha256"])
+PY
+  cat files.txt
+  while read -r url name sha; do
+    curl -fsS "$url" -o "$name"
+    echo "$sha  $name" | shasum -a 256 -c -
+    curl -fsS "$PODS_INDEX/integrity/research-pods/$PY_VERSION/$name/provenance" \
+      -o "$name.provenance.json"
+    python3 - "$name.provenance.json" "$PODS_RELEASE_ENVIRONMENT" <<'PY'
+import json, sys
+bundles = json.load(open(sys.argv[1]))["attestation_bundles"]
+expected = {"kind": "GitHub", "repository": "lmeirosu/research-pods",
+            "workflow": "release.yml", "environment": sys.argv[2]}
+publishers = [b["publisher"] for b in bundles]
+assert publishers and all(p == expected for p in publishers), publishers
+PY
+    uvx --from pypi-attestations==0.0.30 pypi-attestations verify pypi \
+      --repository https://github.com/lmeirosu/research-pods \
+      --provenance-file "$name.provenance.json" "$name" < /dev/null
+  done < files.txt
+  echo "all files verified"
+)
+```
 
-  ```sh
-  curl -fsS "https://pypi.org/pypi/research-pods/$PY_VERSION/json" | python3 -c \
-    'import json,sys; [print(f["digests"]["sha256"], f["filename"]) for f in json.load(sys.stdin)["urls"]]'
-  ```
+Compare the two hashes it lists with the `wheel_sha256` and `sdist_sha256` the
+run's `preflight` printed.
 
-  Use `https://test.pypi.org/pypi/...` for TestPyPI.
-- Check that the project page lists the owner's account (`lmeirosu` on PyPI) and
-  that the publisher on the project's **Publishing** page is now a normal one.
-- Verify the attestations, adding `--staging` for TestPyPI:
+What each step checks:
 
-  ```sh
-  uvx pypi-attestations@0.0.30 verify pypi \
-    --repository https://github.com/lmeirosu/research-pods \
-    "pypi:research_pods-$PY_VERSION-py3-none-any.whl"
-  ```
+- `shasum` ties each downloaded file to the hash the index lists.
+- The Python assertion requires every attestation's publisher, as recorded by the
+  index, to be exactly this repository, `release.yml` and the expected environment.
+- `pypi-attestations verify pypi` first requires the publisher's repository to be
+  the `--repository` given. It then checks each signature with production Sigstore
+  trust against the local file's bytes and a policy built from that publisher: a
+  GitHub Actions certificate from that repository whose workflow file is
+  `release.yml`. The environment is not part of that signature policy; it rests on
+  the index's publisher record checked by the assertion.
 
-- Record the run, the hashes and the readbacks with the release. After the PyPI
-  upload is verified, update the install instructions in the README, the user
-  guide and [publishing](publishing.md) to name `pip install research-pods==<VERSION>`
-  as available.
+Use the same block for both indexes and never add `--staging`. In
+`pypi-attestations` 0.0.30, `--staging` does not mean TestPyPI: it switches to
+Sigstore's staging trust root, while TestPyPI attestations are signed with the
+production one. Without `--provenance-file`, the tool always downloads provenance
+from pypi.org, so before the PyPI upload a TestPyPI file fails with
+`Provenance for file "…" was not found` even though TestPyPI serves it. A pass
+says where and how these exact bytes were built and uploaded; it does not say that
+the code was reviewed or that any result is scientifically sound.
+
+Then:
+
+- In a browser, you can also check that the project page lists the owner's account
+  (`lmeirosu` on PyPI) and that the publisher on the project's **Publishing** page
+  is now a normal one. Automated requests may get a browser challenge there; the
+  block above does not depend on the page.
+- Record the run, the hashes and the readbacks with the release, and update
+  [current status](#current-status). The README and user guide install the runtime
+  from PyPI after the plugin; change their version only together with `VERSION`.
 
 ### When a release fails
 
@@ -422,6 +480,7 @@ After each upload:
 | Token exchange names another environment | The publisher's environment differs from the job's (`pypi` or `testpypi`) |
 | Action is not allowed, or must be pinned | The allowlist must contain the exact SHA used in `release.yml`; update both together |
 | No approval prompt appears | The environment is missing or unprotected; a run that references a missing environment creates one without rules. Stop, apply the reviewer and tag rule, and remove any publisher registered too early until then |
+| `Provenance for file "…" was not found` when verifying a TestPyPI file | The tool looked on pypi.org, its fixed default. Fetch the provenance from TestPyPI's Integrity API and pass `--provenance-file`, as in [releasing a version](#releasing-a-version); `--staging` does not fix it |
 | `File already exists` or `400` on upload | That version, or one of its files, is already on the index. A file name can never be reused, even after deletion, and nothing here skips existing files. After a partial upload, do not rerun: it would build different bytes. Decide deliberately, normally by releasing a new patch version |
 
 References: [PyPI trusted publishers](https://docs.pypi.org/trusted-publishers/) ·

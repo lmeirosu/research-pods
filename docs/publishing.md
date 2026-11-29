@@ -9,11 +9,20 @@ The preparation is in the repository: listing metadata, the icon, these guides,
 the archive builder and its checks, and the PyPI release workflow and its guards.
 The repository is public and its release gates are enforced (read back on
 2026-11-29; see [repository settings](development.md#repository-settings)).
-Publication of 0.2.1 is authorized and staged: TestPyPI, then PyPI, then the
-GitHub release with plugin archives, then the directories. At that authorization
-none of these had happened: there was no 0.2.1 upload, `v0.2.1` tag, GitHub release
-or directory submission. The only earlier release is the 0.2.0 GitHub release. Steps that only
-the owner can take are marked **Owner**.
+Status on 2026-11-29 (a dated record; see
+[current status](development.md#current-status)): 0.2.1 is on TestPyPI and PyPI,
+both verified, and the
+[v0.2.1 GitHub release](https://github.com/lmeirosu/research-pods/releases/tag/v0.2.1)
+carries the plugin archives, the wheel and sdist PyPI serves, and `SHA256SUMS`.
+The plugin installs from the GitHub marketplace. The Anthropic and OpenAI directory
+submissions have not been made. Steps that only the owner can take are marked
+**Owner**.
+
+**Two orders.** A *reader* installs the plugin first and the runtime second, as in
+the [README](../README.md#get-started). The *maintainer* publishes in the opposite
+direction: the runtime must be installable before any listing sends people to the
+plugin, because the plugin drives the separately installed `research-pods`
+command. The order below is the maintainer's.
 
 Nothing is automatic. A public repository lists the plugin nowhere, owning the
 PyPI name publishes no plugin, and a listing in one directory does not create one
@@ -33,19 +42,17 @@ in the other.
 
 1. **Done: public repository with enforced gates.** Branch protection, the `v*`
    tag ruleset, the protected `testpypi` and `pypi` environments and the security
-   settings were applied and read back on 2026-11-29, and the owner reports that
-   both pending publishers are registered.
+   settings were applied and read back on 2026-11-29; both trusted publishers
+   are confirmed by their first uploads.
 2. **Merge the authorization pull request**, then tag `v<VERSION>` on that `main`
-   commit.
+   commit (done for 0.2.1).
 3. **Publish the runtime: TestPyPI, check it, then PyPI**, through the gates in
-   [package-index release](development.md#package-index-release). The plugin
-   drives the separately installed `research-pods` command, so a listing published
-   earlier would send users to a runtime they cannot install.
-4. **Check the GitHub installs** below on clean host profiles (passed for 0.2.1
-   on 2026-11-29), and attach the verified plugin archives to the same GitHub
-   release.
+   [package-index release](development.md#package-index-release) (done and
+   verified for 0.2.1).
+4. **Check the GitHub installs** below on clean host profiles, and attach the
+   verified plugin archives to the same GitHub release (both done for 0.2.1).
 5. **Submit to Anthropic's directory and to OpenAI's directory.** They are
-   independent; either can go first.
+   independent; either can go first. Not yet done for 0.2.1.
 
 ### PyPI summary
 
@@ -61,16 +68,17 @@ publisher fields the owner enters on pypi.org (and test.pypi.org) are:
 | Workflow name | `release.yml` |
 | Environment name | `pypi` (TestPyPI: `testpypi`) |
 
-The owner reports both pending publishers registered with these values; the
-first upload to each index confirms them. Register a publisher for any new index or
+Both were registered with these values and confirmed by the first 0.2.1 upload
+to each index. Register a publisher for any new index or
 environment only after that environment is protected and read back;
 [setup order](development.md#setup-order) explains why.
 
 ## Install from GitHub
 
 Each host keeps its own login; installing the plugin signs nothing in, and the
-runtime needs no API key. Install the runtime first and check that the exact
-executable prints the plugin's version (`research-pods 0.2.1` for this release).
+runtime needs no API key. Readers install the plugin and then the runtime; the
+skill needs that exact executable to print the plugin's version
+(`research-pods 0.2.1` for this release).
 
 These commands follow the `--help` of Claude Code 2.1.332 and Codex 0.163.0.
 On 2026-11-29 the install and removal commands below ran against the public

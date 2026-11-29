@@ -51,13 +51,37 @@ how to keep that visible with existing commands.
 
 ## 2. Install
 
-You need macOS or Linux, Python 3.10 or newer, and Git or a wheel someone has
-supplied. Node is not needed. The `lmeirosu/research-pods` repository is public.
-As of the release authorization on 29 November 2026, 0.2.1 was cleared for a
-staged package-index release (TestPyPI first, then PyPI) but not yet uploaded.
-Unless [research-pods 0.2.1](https://pypi.org/project/research-pods/0.2.1/) is
-listed on PyPI, `pip install research-pods` will not work; install from the tagged
-source below.
+You need macOS or Linux, Python 3.10 or newer, and Claude Code and/or Codex. Node
+is not needed. There are two parts: the **plugin**, which teaches your host the
+`research-pod` skill, and the **runtime**, the `research-pods` command the skill
+runs. Install the plugin first, then the runtime. Git is needed for the repository
+marketplace and the optional tutorial files.
+
+### Add the agent plugin
+
+Add this project's public GitHub marketplace to your host, then install the
+plugin from it. The plugin has not yet been submitted to Anthropic's or OpenAI's
+official plugin directories, so a host's built-in catalog does not list it.
+
+In Claude Code:
+
+```sh
+claude plugin marketplace add lmeirosu/research-pods
+claude plugin install research-pods@research-pods
+```
+
+In OpenAI Codex:
+
+```sh
+codex plugin marketplace add lmeirosu/research-pods
+codex plugin add research-pods@research-pods
+```
+
+Then start a **new** session so the host discovers the skill itself; a chat that
+was already open may not pick up the change. The skill appears as
+`research-pods:research-pod`. A session that merely reads `SKILL.md` as a file has
+not loaded the plugin. Host login is separate and unchanged. Offline archives,
+updates and removal are in [agent plugins](getting-started.md#use-the-agent-plugins).
 
 ### Choose a workspace
 
@@ -73,38 +97,40 @@ PODS_ENV="$PODS_WORK/environments/pods-$PODS_VERSION"
 PODS="$PODS_ENV/bin/research-pods"
 ```
 
-The checkout (`PODS_SRC`), the runtime environment (`PODS_ENV`) and your research
-projects stay in separate directories. The installed runtime works without the
-checkout; this tutorial copies editable task files from it.
+The runtime environment (`PODS_ENV`), the optional tutorial source (`PODS_SRC`)
+and your research projects stay in separate directories. The installed runtime
+never needs the source.
 
 ### Install the runtime
 
-From the repository (`pip` fetches the build tool from your configured index):
+The plugin installs no Python package. Install the runtime from
+[PyPI](https://pypi.org/project/research-pods/0.2.1/) into its own environment:
 
 ```sh
-mkdir -p "$PODS_WORK/src" "$PODS_WORK/environments"
-git clone --branch "v$PODS_VERSION" https://github.com/lmeirosu/research-pods.git "$PODS_SRC"
+mkdir -p "$PODS_WORK/environments"
 python3 -m venv "$PODS_ENV"
-"$PODS_ENV/bin/python" -m pip install "$PODS_SRC"
+"$PODS_ENV/bin/python" -m pip install "research-pods==$PODS_VERSION"
 "$PODS" --version
 ```
 
-Expected: `research-pods 0.2.1`. Git prints a "detached HEAD" note for the tag;
-that is normal. With a supplied wheel instead, install its file path, for example
+Expected: `research-pods 0.2.1`, the plugin's version. `"$PODS"` is the exact
+executable the skill uses; give its absolute path (`echo "$PODS"`) to a session. A
+session installs or upgrades the runtime only when you have authorized it. With a
+supplied wheel instead, install its file path, for example
 `"$PODS_ENV/bin/python" -m pip install "$PODS_WORK/downloads/research_pods-0.2.1-py3-none-any.whl"`.
-If 0.2.1 is listed on PyPI, `"$PODS_ENV/bin/python" -m pip install "research-pods==$PODS_VERSION"`
-installs the same runtime without a build step; keep the checkout for the tutorial.
-The editable examples and templates below come from the checkout or source
-distribution, not the wheel.
 
-### Add the agent plugin
+### Get the tutorial files
 
-Install the `research-pods` plugin in Claude Code and/or Codex as described in
-[agent plugins](getting-started.md#use-the-agent-plugins), then start a **new**
-session so the host discovers the skill itself; a chat that was already open may not
-pick up the change. The skill appears as `research-pods:research-pod`. A session
-that merely reads `SKILL.md` as a file has not loaded the plugin. Host login is
-separate and unchanged.
+The tutorial below and the editable examples copy files from the tagged source,
+which the wheel does not include. Fetch it once:
+
+```sh
+mkdir -p "$PODS_WORK/src"
+git clone --branch "v$PODS_VERSION" https://github.com/lmeirosu/research-pods.git "$PODS_SRC"
+```
+
+Git prints a "detached HEAD" note for the tag; that is normal. Skip this step if
+you go straight to [your own question](#4-start-a-real-inquiry).
 
 ## 3. Your first pod in ten minutes
 

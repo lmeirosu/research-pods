@@ -733,7 +733,7 @@
           "path": ".github/workflows/release.yml"
         }
       ],
-      "limit": "Structural, guard and local artifact checks only. No upload, token exchange, environment approval or rendering on the live index has been exercised. The committed settings authorize publication from the public repository; the protected environments and tag ruleset were read back on 2026-11-29, while the trusted publishers are reported by the owner and not observed. The guard still refuses a fork, a private repository, missing authorization, another ref or version and failed evidence. A name that is free today is not reserved."
+      "limit": "Structural, guard and local artifact checks only; they exercise no upload, token exchange, environment approval or rendering on a live index. Outside these checks, the 0.2.1 TestPyPI run 46212512657 and then PyPI run 46213225792 on 2026-11-29 each exercised a separate owner environment approval, the OIDC token exchange and the upload, which confirmed both trusted publishers; for each index the served hashes, a fresh index-only install with one recorded computation and both files' attestations were then verified. The public PyPI project page was observed; the TestPyPI page was not. The committed settings authorize publication from the public repository; the protected environments and tag ruleset were read back on 2026-11-29. The guard still refuses a fork, a private repository, missing authorization, another ref or version and failed evidence. A name that is free today is not reserved."
     },
     {
       "id": "verification",
