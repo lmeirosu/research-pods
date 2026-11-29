@@ -220,8 +220,8 @@ class CompiledLinter(unittest.TestCase):
             "agent surface: plugins/research-pods/.mcp.json": {
                 "files": [*REQUIRED, "plugins/research-pods/.mcp.json"]
             },
-            "agent surface: plugins/research-pods-claude-directory/hooks/hooks.json": {
-                "files": [*REQUIRED, "plugins/research-pods-claude-directory/hooks/hooks.json"]
+            "agent surface: plugins/claude-directory/hooks/hooks.json": {
+                "files": [*REQUIRED, "plugins/claude-directory/hooks/hooks.json"]
             },
             "agent surface: skills/research-pod/SKILL.md": {
                 "files": [*REQUIRED, "skills/research-pod/SKILL.md"]

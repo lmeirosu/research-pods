@@ -30,9 +30,9 @@ VERSION_COPIES = (
     ("plugins/research-pods/.claude-plugin/plugin.json", ("version",)),
     ("plugins/research-pods/.codex-plugin/plugin.json", ("version",)),
     ("plugins/research-pods/skills/research-pod/references/runtime.md", RUNTIME_VERSION),
-    ("plugins/research-pods-claude-directory/.claude-plugin/plugin.json", ("version",)),
+    ("plugins/claude-directory/.claude-plugin/plugin.json", ("version",)),
     (
-        "plugins/research-pods-claude-directory/skills/research-pod/references/runtime.md",
+        "plugins/claude-directory/skills/research-pod/references/runtime.md",
         RUNTIME_VERSION,
     ),
 )

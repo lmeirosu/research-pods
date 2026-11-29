@@ -131,7 +131,7 @@ Codex skill discovery and removal in isolated Claude and Codex homes. It runs no
 hook and no session. It exits 2
 when either CLI is missing, makes no model call and is not part of CI.
 
-`plugins/research-pods-claude-directory` is the skills-only source for Anthropic's
+`plugins/claude-directory` is the skills-only source for Anthropic's
 directory ([publishing](publishing.md#directory-source-skills-only)). It is in
 neither archive nor catalog. `python tools/claude_directory.py --write`
 regenerates its manifest, copies and profile guidance from `plugins/research-pods`;

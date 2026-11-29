@@ -38,7 +38,7 @@ in the other.
 | PyPI | The runtime (`pip install research-pods`) | Wheel and sdist built and checked by `release.yml` | Owner + release workflow | Release gates only |
 | GitHub: repository marketplace | Plugin added with `claude plugin` / `codex plugin` from `lmeirosu/research-pods` | The public repository | Nobody | None |
 | GitHub: release archives | Plugin archives to download and verify, attached to the `v<VERSION>` release | Marketplace ZIP and directory ZIP from `tools/plugin_bundle.py` | Maintainer | None |
-| Anthropic directory | Listing on claude.ai; reaches Claude Code as a synced plugin | Skills-only `plugins/research-pods-claude-directory` folder at a recorded commit | **Owner** in the developer portal | Automated validation and scan, human review of a new listing |
+| Anthropic directory | Listing on claude.ai; reaches Claude Code as a synced plugin | Skills-only `plugins/claude-directory` folder at a recorded commit | **Owner** in the developer portal | Automated validation and scan, human review of a new listing |
 | OpenAI directory | Listing in the ChatGPT/Codex plugin directory, marked Desktop only | Directory upload ZIP | **Owner** in the OpenAI Platform portal | Automated checks and review |
 
 ## Order
@@ -224,7 +224,7 @@ hook, script or other entry point at all, and the full plugin keeps its hooks.
 
 ### Directory source (skills only)
 
-`plugins/research-pods-claude-directory` is the same `research-pods` plugin with
+`plugins/claude-directory` is the same `research-pods` plugin with
 seven files. `tools/claude_directory.py --write` derives all but the README from
 `plugins/research-pods`, so the full plugin stays the one source of shared text.
 
@@ -262,7 +262,7 @@ as source drift until the reviewed replacements in the tool are updated. Then ru
 Claude's local profile check:
 
 ```sh
-claude plugin validate --profile directory --strict plugins/research-pods-claude-directory
+claude plugin validate --profile directory --strict plugins/claude-directory
 ```
 
 **What neither check shows.** Organization verification, name collisions,
@@ -290,13 +290,13 @@ repository must be public before the listing goes live.
 
 1. Continue the existing draft, or select **Submit new** → **Plugin bundle** if none exists.
 2. **Source:** repository `lmeirosu/research-pods`, plugin path
-   `plugins/research-pods-claude-directory`, ref `main`. Turn **auto-publish
+   `plugins/claude-directory`, ref `main`. Turn **auto-publish
    passing versions** off during validation and review, so a later push to `main`
    is not published unreviewed. Select **Validate**, record the exact commit the
    portal reports with its result, and fix every **Blocking** finding in the
    repository; the portal reads only the repository.
 3. **Listing details** come from `plugin.json` (name, description, `icon`, links)
-   and `plugins/research-pods-claude-directory/README.md`. The icon is taken only
+   and `plugins/claude-directory/README.md`. The icon is taken only
    the first time the plugin is saved.
 4. **Data handling and compliance:** answer each question yourself, from what is
    true for your listing. [Privacy](privacy.md) lists the technical facts: local

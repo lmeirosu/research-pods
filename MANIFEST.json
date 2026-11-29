@@ -95,8 +95,8 @@
     {
       "path": "MANIFEST.in",
       "kind": "file",
-      "bytes": 1538,
-      "sha256": "38ac18e6a5fbe379618a7f95d52072fd5a805656d1dcc3834bc4512cf5b8be55"
+      "bytes": 1524,
+      "sha256": "cef83f19363b5cc2fd243d6696f297c8b81b3901eb321763e277e2f343de9dd6"
     },
     {
       "path": "PYPI.md",
@@ -365,20 +365,20 @@
     {
       "path": "docs/development.md",
       "kind": "file",
-      "bytes": 31718,
-      "sha256": "a2c1cfee1b9e2eb6c2542aa82be86b144ba3155828a12be78835d6dc920372b5"
+      "bytes": 31704,
+      "sha256": "cc3135b20b0a8a5c7d56195a76fe0535951661cd1525537985260a3e9c064c2d"
     },
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 38574,
-      "sha256": "73cb94a6cdba8fa2442afc7d1a935134207cd3ad0b8ca7087e8ece90d4adafc2"
+      "bytes": 38462,
+      "sha256": "9e1791166ec3b1cfb94f1096465993f9409f52f7581c02abbc77e189afcc8069"
     },
     {
       "path": "docs/getting-started.md",
       "kind": "file",
-      "bytes": 6826,
-      "sha256": "9d5785b7648720e4fea4606fee1b739139515dbed4e58a5290bec20637569aad"
+      "bytes": 6798,
+      "sha256": "2ecc97d00c933a214c173510ae0f261358356976939c1f14cb01a687d0d3f7f5"
     },
     {
       "path": "docs/harness.md",
@@ -413,8 +413,8 @@
     {
       "path": "docs/publishing.md",
       "kind": "file",
-      "bytes": 23369,
-      "sha256": "b4fd321778c3ae0d27d9751618b4f7d7d8012d50a9e919981e3b6fa0f3d90d79"
+      "bytes": 23299,
+      "sha256": "edcb92ad39e4714acaed3a196fd18528bb45ae5af2284acb0e2b727089100de0"
     },
     {
       "path": "docs/records.md",
@@ -855,43 +855,43 @@
       "sha256": "9301f7b2c2599c5ceace0d5c1578d3f3f76cc57648cecb4d4b0e60302769086a"
     },
     {
-      "path": "plugins/research-pods-claude-directory/.claude-plugin/plugin.json",
+      "path": "plugins/claude-directory/.claude-plugin/plugin.json",
       "kind": "file",
       "bytes": 846,
       "sha256": "f50d2a7a068750bc72dce5ccbadc15a1edf1e0ad7517e21ce11d6f132849da54"
     },
     {
-      "path": "plugins/research-pods-claude-directory/LICENSE",
+      "path": "plugins/claude-directory/LICENSE",
       "kind": "file",
       "bytes": 1074,
       "sha256": "f9eae615b62c02b7c04bed203a6b6d59efacd79e5b9569c9e4da0266759d638f"
     },
     {
-      "path": "plugins/research-pods-claude-directory/README.md",
+      "path": "plugins/claude-directory/README.md",
       "kind": "file",
       "bytes": 3702,
       "sha256": "6da85b25c9a90f15bdc162368827369fb2734e4b08c627d23542ab3bddbbc0e2"
     },
     {
-      "path": "plugins/research-pods-claude-directory/assets/icon.png",
+      "path": "plugins/claude-directory/assets/icon.png",
       "kind": "file",
       "bytes": 206452,
       "sha256": "717c42bd28d06228f3378ec3f3c36149a31909ae706bbabf0a0bb61bf6025b6f"
     },
     {
-      "path": "plugins/research-pods-claude-directory/skills/research-pod/SKILL.md",
+      "path": "plugins/claude-directory/skills/research-pod/SKILL.md",
       "kind": "file",
       "bytes": 4121,
       "sha256": "683ca59122ca2dba5cc605a41782b5ac61819c6c12c7f15e91ecbcea2c5eff21"
     },
     {
-      "path": "plugins/research-pods-claude-directory/skills/research-pod/references/harness.md",
+      "path": "plugins/claude-directory/skills/research-pod/references/harness.md",
       "kind": "file",
       "bytes": 3953,
       "sha256": "79f49318336efd6312a8cd6a70d18add42ae617dea676d303c67ca62d6128f93"
     },
     {
-      "path": "plugins/research-pods-claude-directory/skills/research-pod/references/runtime.md",
+      "path": "plugins/claude-directory/skills/research-pod/references/runtime.md",
       "kind": "file",
       "bytes": 6476,
       "sha256": "d6fb95c94502ee1f5e492316428e5f466e285eb9f01e668d3bb5c2b65a5daa4f"
@@ -1349,8 +1349,8 @@
     {
       "path": "tests/test_agent_plugins.py",
       "kind": "file",
-      "bytes": 26049,
-      "sha256": "8fa02fcab867cc8739d7bc6d416e4c176a25df4d9d2157be57832ea94b65d95c"
+      "bytes": 26035,
+      "sha256": "94637c1f8d0b4a3a14300b0799ee696b9f0c78d5bcf092ba627054f29880371c"
     },
     {
       "path": "tests/test_audit_adversarial.py",
@@ -1613,8 +1613,8 @@
     {
       "path": "tools/claude_directory.py",
       "kind": "file",
-      "bytes": 18385,
-      "sha256": "54d9499781dc8ea2e779a86cf90b890dbc7804f36555f347981a4acda0d74141"
+      "bytes": 18357,
+      "sha256": "ef0be2397fcf89b314603859bffd067da155ad43e020b02ac2b15aa11b678b80"
     },
     {
       "path": "tools/plugin_bundle.py",
@@ -1661,8 +1661,8 @@
     {
       "path": "tools/repository_facts.py",
       "kind": "file",
-      "bytes": 6927,
-      "sha256": "32bdf6d5a8b04a51d619d17e8870afce034a48751afcbb6fa678e072fb9a4591"
+      "bytes": 6899,
+      "sha256": "4e46226dc1ffb952ab0cd048d5e20e8c49e3020f4fb609e9e1105da415f18dc5"
     },
     {
       "path": "tools/research_scenarios.py",
@@ -1721,8 +1721,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 50110,
-      "sha256": "a2cbb3f83ca6614ae6890d4c7c324dc75d29d7bd472f8389cc11b070796d0f01"
+      "bytes": 49998,
+      "sha256": "3b909a48b62fe40296b410710d2145cfb3317f770668fe8db1bed6d5c601e98a"
     },
     {
       "path": "verification/formal.mjs",
@@ -1745,8 +1745,8 @@
     {
       "path": "verification/repository.zig",
       "kind": "file",
-      "bytes": 18918,
-      "sha256": "dce70156fc4e1f2761f67978ad9456f2f5bfe81524df0dbc93152d8193d7dc82"
+      "bytes": 18820,
+      "sha256": "6fa1f7384ed9110d4ab33af97397d7c072d46d1d59369d8037a3298b71db321b"
     },
     {
       "path": "verification/research-browser.mjs",
@@ -1781,8 +1781,8 @@
     {
       "path": "verification/test_repository_lint.py",
       "kind": "file",
-      "bytes": 15380,
-      "sha256": "a9ee0a30da445bedb4b603028b61ba83fd3f1445c25b9cd91859619d741aedaf"
+      "bytes": 15352,
+      "sha256": "768ad4dc6c10a1e03e71a6ad8883e1840c5b48d6192d6952768b285683e3ee5c"
     },
     {
       "path": "verification/tla/README.md",

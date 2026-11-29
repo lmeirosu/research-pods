@@ -1,6 +1,6 @@
 """Generate and audit the skills-only Claude plugin-directory source of Research Pods.
 
-``plugins/research-pods-claude-directory`` delivers the same ``research-pods``
+``plugins/claude-directory`` delivers the same ``research-pods``
 plugin to Anthropic's directory, whose portal accepts no hooks or scripts from an
 unverified organization. It holds exactly seven regular files: the full plugin's
 Claude manifest without ``hooks``; its licence, icon and harness reference
@@ -29,7 +29,7 @@ from check_links import anchors, links
 from repository_facts import RUNTIME_VERSION, version_value
 from source_manifest import ROOT
 
-DIRECTORY = "plugins/research-pods-claude-directory"
+DIRECTORY = "plugins/claude-directory"
 MANIFEST = ".claude-plugin/plugin.json"
 SKILL = "skills/research-pod"
 FILES = (
