@@ -153,6 +153,69 @@
       "limit": "Packaging, listing-metadata, reference, hook-configuration, wrapper-process, archive-identity and restoration checks; `tools/plugin_bundle.py native` is a separate maintainer step on installed Claude Code and Codex (tested 2.1.332 and 0.163.0) in isolated homes, not CI: it checks Claude's hook inventory and local directory profile, and that Codex lists no hook from this plugin for both the marketplace archive and the directory upload, but runs no hook or session. It does not show portal validation, directory acceptance, live hook payloads, skill use in a live session, other host versions or better research."
     },
     {
+      "id": "claude-directory-profile",
+      "name": "Skills-only Claude directory source",
+      "reach": "Owner submits `plugins/research-pods-claude-directory` (same `research-pods` plugin, seven files) to Anthropic's directory as docs/publishing.md describes; `python tools/claude_directory.py` audits it and `--write` regenerates its derived files from `plugins/research-pods`. Installed from the directory, the skill drives the same runtime; Claude Code lifecycle is not observed, while `dashboard run` receipts and `dashboard report` still record work.",
+      "sources": [
+        "plugins/research-pods-claude-directory/README.md",
+        "plugins/research-pods-claude-directory/.claude-plugin/plugin.json",
+        "plugins/research-pods-claude-directory/skills/research-pod/SKILL.md",
+        "plugins/research-pods-claude-directory/skills/research-pod/references/runtime.md",
+        "plugins/research-pods-claude-directory/skills/research-pod/references/harness.md",
+        "plugins/research-pods-claude-directory/assets/icon.png",
+        "plugins/research-pods-claude-directory/LICENSE",
+        "tools/claude_directory.py",
+        "docs/publishing.md"
+      ],
+      "evidence": [
+        {
+          "check": "directory-plugins",
+          "path": "tools/claude_directory.py",
+          "symbol": "problems"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_directory.py",
+          "symbol": "test_injected_components_files_links_and_drift_are_named"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_directory.py",
+          "symbol": "test_regeneration_reproduces_the_audited_files"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_directory.py",
+          "symbol": "test_rejected_link_targets_are_never_read"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_directory.py",
+          "symbol": "test_regeneration_refuses_linked_targets_before_writing"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_directory.py",
+          "symbol": "test_real_tree_is_seven_regular_files_with_accepted_listing_fields"
+        },
+        {
+          "check": "python",
+          "path": "tests/test_claude_directory.py",
+          "symbol": "test_report_names_its_portal_limits_and_preserved_deliveries"
+        },
+        {
+          "check": "repository",
+          "path": "verification/test_repository_lint.py",
+          "symbol": "test_each_independent_violation_is_named"
+        },
+        {
+          "check": "links",
+          "path": "tools/check_links.py"
+        }
+      ],
+      "limit": "Local source audit and regression checks. Claude's local `--profile directory --strict` validation is a separate maintainer check, not run by CI. Organization verification, name collisions, security scanning, policy review and approval are portal-only; the folder has not been validated in the portal, submitted or approved, and the immutable `v0.2.1` tag does not contain it."
+    },
+    {
       "id": "setup",
       "name": "Pod setup and viewer launch",
       "reach": "Run `research-pods pod init POD --name NAME` (legacy `tools/pod_status.py init`); open the returned local URL.",

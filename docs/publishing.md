@@ -15,8 +15,11 @@ both verified, and the
 [v0.2.1 GitHub release](https://github.com/lmeirosu/research-pods/releases/tag/v0.2.1)
 carries the plugin archives, the wheel and sdist PyPI serves, and `SHA256SUMS`.
 The plugin installs from the GitHub marketplace. The Anthropic and OpenAI directory
-submissions have not been made. Steps that only the owner can take are marked
-**Owner**.
+submissions have not been made. A draft validation of `plugins/research-pods` in
+Anthropic's portal was blocked on 2026-11-29
+([what it found](#what-the-portal-found-for-021)); the skills-only
+[directory source](#directory-source-skills-only) answers it and has not yet been
+validated there. Steps that only the owner can take are marked **Owner**.
 
 **Two orders.** A *reader* installs the plugin first and the runtime second, as in
 the [README](../README.md#get-started). The *maintainer* publishes in the opposite
@@ -35,7 +38,7 @@ in the other.
 | PyPI | The runtime (`pip install research-pods`) | Wheel and sdist built and checked by `release.yml` | Owner + release workflow | Release gates only |
 | GitHub: repository marketplace | Plugin added with `claude plugin` / `codex plugin` from `lmeirosu/research-pods` | The public repository | Nobody | None |
 | GitHub: release archives | Plugin archives to download and verify, attached to the `v<VERSION>` release | Marketplace ZIP and directory ZIP from `tools/plugin_bundle.py` | Maintainer | None |
-| Anthropic directory | Listing on claude.ai; reaches Claude Code as a synced plugin | `plugins/research-pods` folder at a tracked tag | **Owner** in the developer portal | Automated validation and scan, human review of a new listing |
+| Anthropic directory | Listing on claude.ai; reaches Claude Code as a synced plugin | Skills-only `plugins/research-pods-claude-directory` folder at a recorded commit | **Owner** in the developer portal | Automated validation and scan, human review of a new listing |
 | OpenAI directory | Listing in the ChatGPT/Codex plugin directory, marked Desktop only | Directory upload ZIP | **Owner** in the OpenAI Platform portal | Automated checks and review |
 
 ## Order
@@ -198,43 +201,112 @@ page says that marketplace takes no submissions through the portal, and partners
 ask their Anthropic contact about it; the repository's README now points
 third-party submitters to the portal. This guide covers the directory only.
 
+### What the portal found for 0.2.1
+
+On 2026-11-29 the owner validated (did not submit) repository
+`lmeirosu/research-pods`, path `plugins/research-pods`, tag `v0.2.1` (commit
+`3aa21c9`) in the portal. Five of seven checks passed. Two findings were
+**Blocking**: `LOCAL_CODE_HOOK_COMMAND` (`hooks/claude-hooks.json`: command hooks
+are accepted only from verified organizations, and this one is not verified) and
+`LOCAL_CODE_FILE_TYPE` (`hooks/claude-observe.sh`: scripts likewise). The wrapper
+was also marked as one that would be refused (`COMMAND_SCRIPT_NOT_FOLLOWED`), because
+it starts an external runtime from environment values and computed paths. The
+remaining groups needed no action: `UNKNOWN_KEY` for `documentationUrl`,
+`privacyPolicyUrl` and `supportUrl` and `UNKNOWN_KEY_CROSS_TOOL` for `icon` (all
+listing fields that Claude Code ignores and the directory uses), a note that the
+PNG icon was accepted unread, and a note on the seven `/bin/sh` hook commands.
+`claude plugin validate --profile directory --strict` had passed locally: it cannot
+see the account's verification status. That report, not the public pre-submission
+checklist, is the authority for this account.
+
+The fix is a separate delivery, not a disguise: the directory source carries no
+hook, script or other entry point at all, and the full plugin keeps its hooks.
+
+### Directory source (skills only)
+
+`plugins/research-pods-claude-directory` is the same `research-pods` plugin with
+seven files. `tools/claude_directory.py --write` derives all but the README from
+`plugins/research-pods`, so the full plugin stays the one source of shared text.
+
+| File or capability | Full plugin (GitHub marketplace, archives) | Directory source |
+| --- | --- | --- |
+| `.claude-plugin/plugin.json` | With `hooks` | Same fields and values without `hooks` |
+| `.codex-plugin/plugin.json` | Yes | No (OpenAI uses the directory ZIP) |
+| `skills/research-pod/SKILL.md`, `references/runtime.md` | Canonical | Canonical with the reviewed observation differences |
+| `references/harness.md`, `LICENSE`, `assets/icon.png` | Canonical | Byte-identical copies |
+| `README.md` | Full delivery | Directory delivery |
+| Claude Code lifecycle hooks and `/bin/sh` wrapper | Opt-in | None: without hook receipts a registered Claude Code session reads unknown |
+| `dashboard run` receipts, `dashboard report`, every runtime command | Yes | Yes |
+| Other executable components | The opt-in shell wrapper above; no bundled MCP servers or extra components | None, refused by the check |
+
+Both deliveries are named `research-pods` and carry the same skill, so a user
+should enable only one, as the directory README explains. The listing metadata (name,
+description, icon, documentation, support and privacy links) is identical.
+
+**Check (CI and local).** The `directory-plugins` check in CI's `quality` job, which
+`release-checks` requires, runs
+
+```sh
+python tools/claude_directory.py
+```
+
+It audits the actual folder: exactly the seven regular files, no symbolic link,
+executable bit, unreviewed component, extra directory or manifest key; the manifest
+equal to the full one without `hooks`; the copied and derived files equal to what
+the full plugin gives; no dynamic `` !`...` `` context, permission-skipping
+front matter or hook launch instructions; README length and links; a well-formed
+PNG; and `VERSION` in the manifest and runtime reference. It also requires that the
+full marketplace plugin and the OpenAI directory upload still build, and prints
+their SHA-256. A change to the full plugin's text where the profiles differ fails
+as source drift until the reviewed replacements in the tool are updated. Then run
+Claude's local profile check:
+
+```sh
+claude plugin validate --profile directory --strict plugins/research-pods-claude-directory
+```
+
+**What neither check shows.** Organization verification, name collisions,
+security scanning, policy review and approval happen only in the portal. A local
+pass is not a portal result or a certification; validate in the portal before
+submitting.
+
+**Version and source ref.** The directory source declares 0.2.1 and is used with
+the published 0.2.1 runtime; it has never been released or submitted, so 0.2.1 is
+its first version in the directory. The immutable `v0.2.1` tag predates the folder
+and can never contain it, and tags are not moved. Until a later release tag
+includes the folder, the source is branch `main` after the pull request that adds
+it is merged and its checks pass. Later directory updates change `VERSION` and
+every copy as in [release, update and roll back](#release-update-and-roll-back),
+and a tag that contains the folder can then be tracked.
+
+### Validate and submit
+
 **Prerequisites (Owner).** A paid claude.ai plan (on Pro, Max or Ultra you submit
 from your own account; on Team or Enterprise an Owner submits). Your GitHub account
 connected on claude.ai with push access to `lmeirosu/research-pods`. The
 repository must be public before the listing goes live.
 
-**Local pre-check.**
-
-```sh
-claude plugin validate --profile directory --strict plugins/research-pods
-```
-
 **Submit (Owner).** In [claude.ai/directory/manage](https://claude.ai/directory/manage):
 
-1. **Submit new** → **Plugin bundle**.
+1. Continue the existing draft, or select **Submit new** → **Plugin bundle** if none exists.
 2. **Source:** repository `lmeirosu/research-pods`, plugin path
-   `plugins/research-pods`, tag `v<VERSION>` (the reviewed release tag, kept fixed
-   by the `v*` ruleset). Select **Validate** and fix every **Blocking** finding in
-   the repository; the portal reads only the repository.
+   `plugins/research-pods-claude-directory`, ref `main`. Turn **auto-publish
+   passing versions** off during validation and review, so a later push to `main`
+   is not published unreviewed. Select **Validate**, record the exact commit the
+   portal reports with its result, and fix every **Blocking** finding in the
+   repository; the portal reads only the repository.
 3. **Listing details** come from `plugin.json` (name, description, `icon`, links)
-   and `plugins/research-pods/README.md`. The icon is taken only the first time
-   the plugin is saved.
+   and `plugins/research-pods-claude-directory/README.md`. The icon is taken only
+   the first time the plugin is saved.
 4. **Data handling and compliance:** answer each question yourself, from what is
    true for your listing. [Privacy](privacy.md) lists the technical facts: local
    records can hold session, thread and prompt IDs, file paths and text that people
    or sessions write; nothing is sent to the maintainer; the host's model provider
-   processes conversation context under its own terms. Enter a contact email you
-   control and review the acknowledgements and terms before accepting them.
-5. **Review and submit:** choose how new versions arrive and whether to
-   auto-publish, then submit.
-
-**Possible reviewer follow-up.** The hook wrapper reads environment variables
-other than `${CLAUDE_PLUGIN_ROOT}` and runs the `research-pods` program. The
-pre-submission checklist lists scripts like this as ones that may be held for a
-reviewer (*Scripts the validator couldn't follow*). No portal has run on this
-plugin, so whether that happens is unknown. The plugin README discloses what the
-hooks run and record, and says the skill needs the local runtime, which chat and
-Cowork surfaces do not have.
+   processes conversation context under its own terms. This delivery records no
+   Claude Code lifecycle receipts. Enter a contact email you control and review the
+   acknowledgements and terms before accepting them.
+5. **Review and submit:** choose how new versions arrive, keep auto-publish off
+   unless you review each version, then submit.
 
 **After approval:** select **Publish**. People who add the plugin on claude.ai get
 it in Claude Code as `research-pods@synced`.
@@ -286,13 +358,16 @@ viewer during one real run; link it from the public repository if a demo helps.
 ## Release, update and roll back
 
 1. Change `VERSION` and every copy the repository linter checks (both plugin
-   manifests and the skill's runtime reference) in a reviewed pull request.
+   manifests, the directory source's manifest and both runtime references) in a
+   reviewed pull request; `python tools/claude_directory.py --write` regenerates
+   the directory source's derived files.
 2. Tag and publish the runtime as in [package-index release](development.md#package-index-release).
 3. Build, verify and attach the plugin archives to that release (above).
 4. **GitHub marketplace:** nothing to upload. Users update with the commands above;
    Claude Code users get the new copy because `version` changed.
-5. **Anthropic directory:** change the tracked tag to the new `v<VERSION>` in the
-   plugin's **Settings**, let the checks pass and select **Publish update**.
+5. **Anthropic directory:** change the tracked ref to the new `v<VERSION>` tag,
+   which contains the directory source, in the plugin's **Settings**, let the
+   checks pass and select **Publish update**.
 6. **OpenAI directory:** upload the new directory ZIP with **Upload plugin to make
    changes**; every upload is checked and reviewed again.
 
@@ -309,7 +384,9 @@ or `codex plugin marketplace add lmeirosu/research-pods --ref v<VERSION>`.
 - The plugin needs the separately installed runtime and a desktop where the host
   can run local commands; it does nothing useful on chat, cloud or mobile
   surfaces.
-- Claude Code hooks need an explicit launch opt-in; Codex loads no hooks.
+- Claude Code hooks need an explicit launch opt-in; Codex loads no hooks. The
+  Claude directory delivery has no hooks, so Claude Code sessions installed from
+  it are not observed.
 - Software checks do not show better research. Do not claim that pods improve
   research outcomes.
 

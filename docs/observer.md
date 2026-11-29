@@ -34,7 +34,8 @@ canonical UUID (`${CLAUDE_SESSION_ID}` in a skill). `/clear` and
 ## Observe a Claude Code session
 
 Claude Code evidence comes only from hook events of a session that opted in.
-Install the `research-pods` plugin ([agent plugins](getting-started.md#use-the-agent-plugins))
+The skills-only Claude directory delivery has no hooks, so without hook receipts
+its sessions read unknown. Install the full `research-pods` plugin ([agent plugins](getting-started.md#use-the-agent-plugins))
 and start the session with the pod, registered agent and checked runtime in its
 environment, for that launch only; hooks inherit it:
 

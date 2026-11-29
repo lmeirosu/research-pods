@@ -46,6 +46,7 @@ CHECKS = {
     "browser": (["node", "dashboard/tests/browser-check.mjs"], 180),
     "integration-browser": ([sys.executable, "tools/verify_runtime.py", "--browser"], 90),
     "manifest": ([sys.executable, "tools/source_manifest.py"], 30),
+    "directory-plugins": ([sys.executable, "tools/claude_directory.py"], 60),
     "ruff": (["ruff", "check", "."], 60),
     "ruff-format": (["ruff", "format", "--check", "."], 60),
     "repository": ([sys.executable, "tools/verify_repository.py"], 300),
