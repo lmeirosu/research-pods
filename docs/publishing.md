@@ -7,39 +7,43 @@ plugin directory and OpenAI's plugin directory.
 
 The preparation is in the repository: listing metadata, the icon, these guides,
 the archive builder and its checks, and the PyPI release workflow and its guards.
-Version 0.2.1 has not been published or submitted: the repository is private,
-and this preparation has made no PyPI upload, publisher registration, release
-tag or directory submission. The earlier 0.2.0 GitHub release remains separate.
-Account access and publisher registration still need the owner's confirmation.
-Steps that only the owner can take are marked **Owner**.
+The repository is public and its release gates are enforced (read back on
+2026-11-29; see [repository settings](development.md#repository-settings)).
+Publication of 0.2.1 is authorized and staged: TestPyPI, then PyPI, then the
+GitHub release with plugin archives, then the directories. At that authorization
+none of these had happened: there was no 0.2.1 upload, `v0.2.1` tag, GitHub release
+or directory submission. The only earlier release is the 0.2.0 GitHub release. Steps that only
+the owner can take are marked **Owner**.
 
-Nothing is automatic. Making the repository public lists the plugin nowhere,
-owning the PyPI name publishes no plugin, and a listing in one directory does not
-create one in the other.
+Nothing is automatic. A public repository lists the plugin nowhere, owning the
+PyPI name publishes no plugin, and a listing in one directory does not create one
+in the other.
 
 ## Targets at a glance
 
 | Target | What users get | Artifact | Who acts | Review |
 | --- | --- | --- | --- | --- |
 | PyPI | The runtime (`pip install research-pods`) | Wheel and sdist built and checked by `release.yml` | Owner + release workflow | Release gates only |
-| GitHub: repository marketplace | Plugin added with `claude plugin` / `codex plugin` from `lmeirosu/research-pods` | The public repository | Nobody once it is public | None |
+| GitHub: repository marketplace | Plugin added with `claude plugin` / `codex plugin` from `lmeirosu/research-pods` | The public repository | Nobody | None |
 | GitHub: release archives | Plugin archives to download and verify, attached to the `v<VERSION>` release | Marketplace ZIP and directory ZIP from `tools/plugin_bundle.py` | Maintainer | None |
 | Anthropic directory | Listing on claude.ai; reaches Claude Code as a synced plugin | `plugins/research-pods` folder at a tracked tag | **Owner** in the developer portal | Automated validation and scan, human review of a new listing |
 | OpenAI directory | Listing in the ChatGPT/Codex plugin directory, marked Desktop only | Directory upload ZIP | **Owner** in the OpenAI Platform portal | Automated checks and review |
 
 ## Order
 
-1. **Owner: make the repository public**, after the review in the
-   [public-launch checklist](development.md#public-launch-checklist).
-2. **Maintainer: protect the public repository** (branch protection, `v*` tag
-   ruleset, release environments, security settings) as that checklist and
-   [setup order](development.md#setup-order) describe.
-3. **Publish the runtime to PyPI first**, through the gates in
+1. **Done: public repository with enforced gates.** Branch protection, the `v*`
+   tag ruleset, the protected `testpypi` and `pypi` environments and the security
+   settings were applied and read back on 2026-11-29, and the owner reports that
+   both pending publishers are registered.
+2. **Merge the authorization pull request**, then tag `v<VERSION>` on that `main`
+   commit.
+3. **Publish the runtime: TestPyPI, check it, then PyPI**, through the gates in
    [package-index release](development.md#package-index-release). The plugin
    drives the separately installed `research-pods` command, so a listing published
    earlier would send users to a runtime they cannot install.
-4. **Check the GitHub installs** below on clean host profiles, and attach the
-   verified plugin archives to the same GitHub release.
+4. **Check the GitHub installs** below on clean host profiles (passed for 0.2.1
+   on 2026-11-29), and attach the verified plugin archives to the same GitHub
+   release.
 5. **Submit to Anthropic's directory and to OpenAI's directory.** They are
    independent; either can go first.
 
@@ -57,8 +61,10 @@ publisher fields the owner enters on pypi.org (and test.pypi.org) are:
 | Workflow name | `release.yml` |
 | Environment name | `pypi` (TestPyPI: `testpypi`) |
 
-Register a publisher only after the protected environments exist and have been
-read back; [setup order](development.md#setup-order) explains why.
+The owner reports both pending publishers registered with these values; the
+first upload to each index confirms them. Register a publisher for any new index or
+environment only after that environment is protected and read back;
+[setup order](development.md#setup-order) explains why.
 
 ## Install from GitHub
 
@@ -67,10 +73,16 @@ runtime needs no API key. Install the runtime first and check that the exact
 executable prints the plugin's version (`research-pods 0.2.1` for this release).
 
 These commands follow the `--help` of Claude Code 2.1.332 and Codex 0.163.0.
-Installing, listing, updating and removing were exercised with
-`tools/plugin_bundle.py native` from local archives in isolated host homes.
-Adding the marketplace from public GitHub has **not been verified yet**: it needs
-the public repository. Run these on a clean profile after the launch.
+On 2026-11-29 the install and removal commands below ran against the public
+repository (`main` at `bb25ca7`) on both hosts in disposable profiles: adding the
+marketplace, installing, the reported version 0.2.1, the cached files matching the
+repository's bytes, listing and details, uninstalling and removing the
+marketplace all passed. No session was started and no model was called.
+Installing, listing, updating and removing were also exercised with
+`tools/plugin_bundle.py native` from local archives in isolated host homes. The
+update commands have not been run against the public repository. Repeat the
+install check on a clean profile for each new release before attaching archives
+or submitting to a directory.
 
 **Claude Code**
 
@@ -145,7 +157,7 @@ portal validation.
 
 ### Attach the archives to the GitHub release
 
-Archives built before the final public-launch and authorization commit are
+Archives built before the authorization commit is merged and tagged are
 candidates only. Build the released ones from the reviewed `v<VERSION>` tag, which
 is created only as described in
 [releasing a version](development.md#releasing-a-version), after the

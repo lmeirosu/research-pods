@@ -16,13 +16,12 @@ rejected `--version` from an older release. If the path is missing, the
 environment was never created or has moved: [reinstall](user-guide.md#install-the-runtime)
 into a new environment.
 
-**`git clone` says "Repository not found" or asks for a password.**
-Check: `git ls-remote https://github.com/lmeirosu/research-pods.git` with the same
-account. The repository is private, so an unauthenticated request looks like a
-missing repository.
-Next: sign in with an account that has access (for example `gh auth login`, or an
-SSH remote), or ask for a supplied wheel. The plugin marketplace commands need the
-same access.
+**`git clone` says "Repository not found", asks for a password or cannot find the tag.**
+Check: `git ls-remote https://github.com/lmeirosu/research-pods.git "v$PODS_VERSION"`.
+The repository is public, so this needs no login; an error points to the URL, the
+network or a Git credential helper answering for the wrong account.
+Next: check the URL and network access, and that the tag is listed. The plugin
+marketplace commands use the same address.
 
 **`pip install` fails while building.**
 Check: the message mentions `setuptools` or a network error. Building from a

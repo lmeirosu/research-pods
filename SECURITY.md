@@ -5,13 +5,12 @@ tracked command runner and agent plugins for Codex and Claude Code. This page sa
 which version is supported, how to report a vulnerability, what a report should and
 should not contain, and where the product's security boundaries are.
 
-**Status.** The repository is private. No package is published to PyPI or any other
-index, and no release has been made public. The manual
-[package-index release](docs/development.md#package-index-release) workflow refuses
-to publish from a private repository. This page describes that private state.
-A change of visibility requires reviewing and updating it as part of the
-[public-launch checklist](docs/development.md#public-launch-checklist); until that
-is done, do not assume the reporting routes below have changed.
+**Status.** The repository is public. On 29 November 2026 version 0.2.1 was
+authorized for the guarded
+[package-index release](docs/development.md#package-index-release), TestPyPI first
+and PyPI after it, and had not yet been uploaded to any index.
+Releases are dispatched by hand from a protected `v*` tag and need the owner's
+approval in a protected environment.
 
 ## Supported versions
 
@@ -27,18 +26,12 @@ Check your installed version with `research-pods --version`.
 Do not open a public issue, pull request or discussion with exploit details,
 credentials or sensitive data.
 
-- **While the repository is private:** GitHub's private vulnerability reporting is
-  not enabled. GitHub offers it for public repositories, and as of 28 November 2026
-  the setting is unavailable for this one. If you have access, contact the
-  maintainer through a private channel you already share. There is no security
-  mailing address.
-- **If the repository becomes public:** private vulnerability reporting is not
-  enabled automatically. Enabling it is a step in the public-launch checklist; treat
-  it as the active route only when this page says so. Until then, use the
-  **Security → Report a vulnerability** form
-  ([security advisories](https://github.com/lmeirosu/research-pods/security/advisories/new))
-  only if GitHub shows it. If it does not appear, open a short issue asking for a
-  private contact and leave out every detail.
+Use GitHub's private vulnerability reporting, which is enabled for this repository:
+**Security → Report a vulnerability**
+([new security advisory](https://github.com/lmeirosu/research-pods/security/advisories/new)).
+The report is visible only to you and the repository maintainers. If the form does not appear for
+you, open a short issue asking for a private contact and leave out every detail.
+There is no security mailing address.
 
 No response time, fix date or disclosure timeline is guaranteed; reports are handled
 on a best-effort basis.
@@ -109,8 +102,8 @@ logs as workflow artifacts but excludes every `*-private/` directory; see
 
 CI scans the full Git history with Gitleaks, audits the pinned Python recipes and the
 dashboard lockfile for known advisories, and audits the workflow with zizmor.
-Boundary tests and bounded formal models cover named cases. None of this establishes
-complete security, and none of it replaces a manual privacy review before sharing.
-Repository settings that GitHub enforces today, and those planned for a public
-launch, are recorded in
-[repository-settings.json](verification/repository-settings.json).
+On GitHub, secret scanning with push protection, Dependabot alerts and CodeQL default
+setup are enabled. Boundary tests and bounded formal models cover named cases. None of
+this establishes complete security, and none of it replaces a manual privacy review
+before sharing. The repository settings read back from GitHub, with their date, are
+recorded in [repository-settings.json](verification/repository-settings.json).

@@ -35,8 +35,8 @@
     {
       "path": ".github/ISSUE_TEMPLATE/config.yml",
       "kind": "file",
-      "bytes": 340,
-      "sha256": "3c97362e49be16f4615dcc9fec6be9a9dcfd556815bb7ce5c9f72e09fc10444a"
+      "bytes": 304,
+      "sha256": "69a16ab02200074547eb68c29b850a6f1e9a3dec55b084579721650abb2ca166"
     },
     {
       "path": ".github/ISSUE_TEMPLATE/feature_request.md",
@@ -107,14 +107,14 @@
     {
       "path": "README.md",
       "kind": "file",
-      "bytes": 16390,
-      "sha256": "bd50bb8fdfcf4e2e6aafea605a7dfb818b08c07f9afc5a0bb8c71f10bf6a0666"
+      "bytes": 16714,
+      "sha256": "297db800e1a1d2ed6173a7b890df0a51d465aaec20688c18a705cbb566190a6a"
     },
     {
       "path": "SECURITY.md",
       "kind": "file",
-      "bytes": 6204,
-      "sha256": "817f1e7ce1ee85bde01b0a668286cb4c27a3128d5445391c476b0a870dfa7fc1"
+      "bytes": 5719,
+      "sha256": "23cf55c873b9e19a965e575c70c36f0f028d2b99b5e9fdf9bdb70d775319772f"
     },
     {
       "path": "VERSION",
@@ -281,8 +281,8 @@
     {
       "path": "dashboard/tests/browser-check.mjs",
       "kind": "file",
-      "bytes": 56969,
-      "sha256": "7bdd36fc021bcb64def0f328bd285aa86812eb5088f89b6cffd8f42c246a7ac0"
+      "bytes": 57156,
+      "sha256": "717e80ebc0e638f2cd8d23000ac28968c84d61b915b11b9b5a91d7f31cd137f9"
     },
     {
       "path": "dashboard/tests/live-browser-check.mjs",
@@ -365,20 +365,20 @@
     {
       "path": "docs/development.md",
       "kind": "file",
-      "bytes": 26925,
-      "sha256": "b03a75ed76eb012d0e5af398e64886209f9ec18c3647b0a9c90ccb003e1e8f0d"
+      "bytes": 26343,
+      "sha256": "b31d4d7b3e73badee016f16059bfe38f78f6e261d10483f73e29726427fa9438"
     },
     {
       "path": "docs/feature-map.md",
       "kind": "file",
-      "bytes": 35628,
-      "sha256": "e61876adb43b78a82c35963a08ae758ed3ba871d332d1fbcfdd31fcfcb00b884"
+      "bytes": 35798,
+      "sha256": "44a75ab6be0a0936ebbd3894246d9fbf4391333ed751a3ef6e42a201867998b6"
     },
     {
       "path": "docs/getting-started.md",
       "kind": "file",
-      "bytes": 5965,
-      "sha256": "051a731b497d062325558f7f7769fb9e0fc8b1c1ea3833f06ebfc25cf9e9a96b"
+      "bytes": 5931,
+      "sha256": "b4805839645bcd6bc9afddb35257ceced8cd9749b799bb2c4ea9460aca3ded16"
     },
     {
       "path": "docs/harness.md",
@@ -413,8 +413,8 @@
     {
       "path": "docs/publishing.md",
       "kind": "file",
-      "bytes": 17256,
-      "sha256": "782064920b22366e91ef6659c97d9a420ff4a8a8889bda7acc6c06158a571627"
+      "bytes": 18035,
+      "sha256": "62e0f5e7c3b7ed901e825b26208a1cea3b2e035281a49d5c60e40f5e893b3f01"
     },
     {
       "path": "docs/records.md",
@@ -437,14 +437,14 @@
     {
       "path": "docs/troubleshooting.md",
       "kind": "file",
-      "bytes": 7126,
-      "sha256": "626e86a0f57e32634cd54e75f8e17d164744da26e1e70e4eed550ef39535f4d5"
+      "bytes": 7146,
+      "sha256": "d930076ab08a7e2899e9317cd1f87427eb413062206305d7eaf3e5a2b3843653"
     },
     {
       "path": "docs/user-guide.md",
       "kind": "file",
-      "bytes": 27583,
-      "sha256": "b482dfb0cc3231fcb9699526b556267fb58525743de830fc02c1c21e0b6e7dc4"
+      "bytes": 27998,
+      "sha256": "5a819914892c923ad918a99e9c2a3b0bc8c8a5025c4d040e0e00648550e8f798"
     },
     {
       "path": "environments/quality/requirements.txt",
@@ -1481,8 +1481,8 @@
     {
       "path": "tests/test_release_workflow.py",
       "kind": "file",
-      "bytes": 17777,
-      "sha256": "07d4301cd52e6ab6a03a71c766ac4fad697f3d81ccd9fe0831424e48781b5d04"
+      "bytes": 18887,
+      "sha256": "0b8346bd695647e91aeb54c6907303d67b4c514490ede570c8dd0560cc20e011"
     },
     {
       "path": "tests/test_research.py",
@@ -1667,8 +1667,8 @@
     {
       "path": "verification/features.json",
       "kind": "file",
-      "bytes": 46480,
-      "sha256": "0e2bf781888eb42d090e001fc5a1b18e2422ff5ac68fd708d87fa2c34986d901"
+      "bytes": 46650,
+      "sha256": "0fd194e5c351286ac6238481f105e33deda62fa58adb4100618950877a6a6d19"
     },
     {
       "path": "verification/formal.mjs",
@@ -1685,8 +1685,8 @@
     {
       "path": "verification/repository-settings.json",
       "kind": "file",
-      "bytes": 8840,
-      "sha256": "c76c57ba087e344dc58ea22657450d6f000fbcdff6df794f96524bb2db32fb88"
+      "bytes": 11347,
+      "sha256": "080b3136766f6d8842bdd84adf74c61895a55950bd13bffb576847fa7092aa91"
     },
     {
       "path": "verification/repository.zig",

@@ -75,7 +75,7 @@ plugin's version:
 "$PODS" --version
 ```
 
-Add the repository as a marketplace (needs access to the private repository):
+Add the public repository as a marketplace:
 
 ```sh
 claude plugin marketplace add lmeirosu/research-pods
