@@ -94,6 +94,14 @@ codex plugin marketplace add "$PLUGINS_DIR/research-pods-agent-plugins-0.2.1"
 codex plugin add research-pods@research-pods
 ```
 
+A skills-only Claude delivery of the same plugin,
+[`plugins/research-pods-claude-directory`](../plugins/research-pods-claude-directory/README.md),
+is prepared for Anthropic's plugin directory. It has no hooks, so Claude Code
+lifecycle observation is unavailable there: without hook receipts a registered
+session reads unknown, while `dashboard run` receipts and `dashboard report` still record what was run
+and reported. Both deliveries carry the same skill under the same name; enable only
+one, and uninstall the other first.
+
 Start a new session; the skill appears as `research-pods:research-pod`. The skill
 needs the separately installed runtime ([install the runtime](user-guide.md#install-the-runtime)):
 its exact executable must print the plugin's version.

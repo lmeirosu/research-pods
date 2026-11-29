@@ -33,11 +33,11 @@ jobs:
           echo "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  $RUNNER_TEMP/zig.tar.xz" | sha256sum --check
           tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
           echo "ZIG=$RUNNER_TEMP/zig-x86_64-linux-0.17.1/zig" >> "$GITHUB_ENV"
-      - name: Check repository contracts, Python lint/format, workflow security and links
+      - name: Check repository contracts, Python lint/format, workflow security, links and directory plugins
         run: >-
           python tools/verify_features.py --output .verification/quality
           --check ruff --check ruff-format --check repository --check workflow-security
-          --check links --check manifest
+          --check links --check manifest --check directory-plugins
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

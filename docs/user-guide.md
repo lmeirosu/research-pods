@@ -352,6 +352,9 @@ Alternatively, launch `claude` with the three variables and ask the session to
 register `"$CLAUDE_CODE_SESSION_ID"` from its Bash tool. Exporting the variables
 inside a running session does not opt it in. `/clear` or a fork starts a new
 session that must be registered again. Details: [observer](observer.md#observe-a-claude-code-session).
+The skills-only Claude directory delivery has no hooks: without hook receipts its
+sessions read unknown however they are launched, and their work shows only through explicit records such
+as `dashboard run` receipts and `dashboard report`.
 
 ## 5. Adapt without losing meaning
 

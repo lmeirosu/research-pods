@@ -12,6 +12,7 @@ include docs/assets/research-pods-dashboard.mp4 docs/assets/research-pods-dashbo
 recursive-include adrs *.md
 include .claude-plugin/marketplace.json .agents/plugins/marketplace.json
 recursive-include plugins/research-pods *.md *.json *.sh *.png LICENSE
+recursive-include plugins/research-pods-claude-directory *.md *.json *.png LICENSE
 recursive-include templates *.md *.json *.py
 recursive-include examples *.py *.json *.md *.csv *.txt
 recursive-include environments *.txt *.json *.md

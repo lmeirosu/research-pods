@@ -59,7 +59,7 @@ frozen research code to satisfy the count.
 | Optional science | `science`, `inquiry-workflow` | Unit/split/missingness contracts, independent controls, warnings; core runs without these libraries |
 | Browser and bundle | `frontend`, `bundle`, `formal`, `browser`, `integration-browser`, `research-browser` | Viewer interactions, freshness/cancellation, bundle parity and third-party notices |
 | Installed artifacts | `distribution`, `package-index` | Wheel and sdist-rebuilt wheel contents, version and real workflows outside the checkout; for the same tested files, index metadata, pinned description links, PyPI rendering and `twine check --strict`, without upload |
-| Agent plugins | `python` (`tests/test_agent_plugins.py`, `tests/test_claude_plugin_hooks.py`); maintainer `tools/plugin_bundle.py native` | Skill link containment, manifest/catalog/version agreement, reviewed non-blocking Claude hooks and wrapper behavior, archive identity and restoration; isolated native validation, hook inventories and install |
+| Agent plugins | `python` (`tests/test_agent_plugins.py`, `tests/test_claude_plugin_hooks.py`, `tests/test_claude_directory.py`), `directory-plugins`; maintainer `tools/plugin_bundle.py native` | Skill link containment, manifest/catalog/version agreement, reviewed non-blocking Claude hooks and wrapper behavior, archive identity and restoration; the skills-only Claude directory source; isolated native validation, hook inventories and install |
 | Finite protocol models | `tla-verifier`, `tla` | Two TLC models with mutation controls; see [verification/tla](../verification/tla/README.md) |
 | Repository contracts | `ruff`, `ruff-format`, `repository`, `workflow-security`, `links`, `manifest` | Python lint/format; Zig-enforced boundaries; workflow audit; links and inventory |
 | Secrets and dependencies (CI `security` job) | Gitleaks 8.30.1, pip-audit 2.10.1, `npm audit` | No detected secret in the full Git history; no known advisory for the pinned recipes or the dashboard lockfile at scan time |
@@ -131,6 +131,14 @@ Codex skill discovery and removal in isolated Claude and Codex homes. It runs no
 hook and no session. It exits 2
 when either CLI is missing, makes no model call and is not part of CI.
 
+`plugins/research-pods-claude-directory` is the skills-only source for Anthropic's
+directory ([publishing](publishing.md#directory-source-skills-only)). It is in
+neither archive nor catalog. `python tools/claude_directory.py --write`
+regenerates its manifest, copies and profile guidance from `plugins/research-pods`;
+its README is authored. The `directory-plugins` check audits the seven files and
+that both preserved deliveries still build; `tests/test_claude_directory.py` holds
+its adverse fixtures.
+
 ### Protocol models
 
 `verification/tla/verify.py` runs two finite TLC models with the pinned
@@ -144,8 +152,8 @@ to implementation tests.
 
 `VERSION` is the single version source. Packaging reads it, and the repository
 linter requires the same string in `src/research_pods/resources/VERSION`,
-`dashboard/package.json`, `dashboard/package-lock.json`, both plugin manifests and
-the skill's runtime reference; the distribution check requires the normalized
+`dashboard/package.json`, `dashboard/package-lock.json`, both plugin manifests, the
+Claude directory manifest and both runtime references; the distribution check requires the normalized
 Python version (for example `0.2.0-rc.1` as `0.2.0rc1`) in wheel metadata and from
 the installed `research-pods --version`. Change all copies together.
 

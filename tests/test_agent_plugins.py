@@ -229,7 +229,12 @@ class PortableSkill(unittest.TestCase):
     def test_checkout_has_one_skill_source_a_portable_tree_and_identical_licence(self):
         self.assertEqual((ROOT / ".agents/skills/research-pod").resolve(), SKILL.resolve())
         names = [item["path"] for item in bundle.inventory(ROOT)["files"]]
-        self.assertEqual([n for n in names if n.endswith("SKILL.md")], [bundle.SKILL + "/SKILL.md"])
+        derived = "plugins/research-pods-claude-directory/skills/research-pod/SKILL.md"
+        self.assertEqual(
+            sorted(n for n in names if n.endswith("SKILL.md")),
+            sorted([bundle.SKILL + "/SKILL.md", derived]),
+            "a skill outside the full plugin and its audited directory profile",
+        )
         self.assertEqual(
             (ROOT / bundle.PLUGIN / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes()
         )
