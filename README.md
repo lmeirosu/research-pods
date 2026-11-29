@@ -118,51 +118,67 @@ the practice; they are not benchmarks.
 
 ## Get started
 
-You need macOS or Linux, Python 3.10+, Git and Codex and/or Claude Code. The
+You need macOS or Linux, Python 3.10+, Git and Claude Code or OpenAI Codex. The
 repository is public; no account or access request is needed.
 
-**1. Install the runtime** into its own environment:
+**1. Install the plugin in your host.** The `research-pods` plugin brings the
+`research-pod` skill to Claude Code and to Codex. It is installed from this
+project's public GitHub marketplace: add the marketplace once, then install the
+plugin from it. It has not yet been submitted to Anthropic's or OpenAI's official
+plugin directories, so searching a host's built-in catalog will not find it.
 
-```sh
-PODS_WORK="$HOME/research-pods-work"
-PODS_VERSION="0.2.1"
-PODS_SRC="$PODS_WORK/src/research-pods-$PODS_VERSION"
-PODS_ENV="$PODS_WORK/environments/pods-$PODS_VERSION"
-PODS="$PODS_ENV/bin/research-pods"
-mkdir -p "$PODS_WORK/src" "$PODS_WORK/environments"
-git clone --branch "v$PODS_VERSION" https://github.com/lmeirosu/research-pods.git "$PODS_SRC"
-python3 -m venv "$PODS_ENV"
-"$PODS_ENV/bin/python" -m pip install "$PODS_SRC"
-"$PODS" --version
-```
-
-Expect `research-pods 0.2.1`. A supplied wheel installs the same way. As of the
-release authorization on 29 November 2026, 0.2.1 was cleared for the guarded
-PyPI release but not yet uploaded. If
-[research-pods 0.2.1 on PyPI](https://pypi.org/project/research-pods/0.2.1/) is
-listed, `"$PODS_ENV/bin/python" -m pip install "research-pods==$PODS_VERSION"`
-can replace the clone and source install.
-
-**2. Add the plugin to your host.** One plugin carries the same `research-pod`
-skill to both hosts:
+In **Claude Code**:
 
 ```sh
 claude plugin marketplace add lmeirosu/research-pods
 claude plugin install research-pods@research-pods
+```
+
+In **OpenAI Codex**:
+
+```sh
 codex plugin marketplace add lmeirosu/research-pods
 codex plugin add research-pods@research-pods
 ```
 
-Run only the lines for the host you use, then start a **new** session; the skill
-appears as `research-pods:research-pod`. Details, offline archives and removal:
+Then start a **new** session; the skill appears as `research-pods:research-pod`.
+Details, offline archives and removal:
 [agent plugins](docs/getting-started.md#use-the-agent-plugins). Host
 documentation: [Claude Code plugins](https://code.claude.com/docs/en/discover-plugins) ·
 [Codex plugins](https://developers.openai.com/codex/plugins).
 
-**3. Try the ten-minute tutorial.** In the same terminal, follow
-[your first pod](docs/user-guide.md#3-your-first-pod-in-ten-minutes): it creates a
-pod, runs a small checked task, shows every file the runtime writes and opens the
-viewer.
+**2. Install the runtime.** The plugin adds the skill and host integration; it
+installs no Python package. The skill runs the separately installed `research-pods` command,
+[research-pods 0.2.1 on PyPI](https://pypi.org/project/research-pods/0.2.1/).
+Install it into its own environment:
+
+```sh
+PODS_WORK="$HOME/research-pods-work"
+PODS_VERSION="0.2.1"
+PODS_ENV="$PODS_WORK/environments/pods-$PODS_VERSION"
+PODS="$PODS_ENV/bin/research-pods"
+mkdir -p "$PODS_WORK/environments"
+python3 -m venv "$PODS_ENV"
+"$PODS_ENV/bin/python" -m pip install "research-pods==$PODS_VERSION"
+"$PODS" --version
+```
+
+Expect `research-pods 0.2.1`, the plugin's version. `echo "$PODS"` prints the exact
+executable to give a session in step 4. A session installs or upgrades the
+runtime only if you have authorized that.
+
+**3. Try the ten-minute tutorial (optional).** It copies editable task files from
+the tagged source, so in the same terminal fetch those first (Git needed):
+
+```sh
+PODS_SRC="$PODS_WORK/src/research-pods-$PODS_VERSION"
+mkdir -p "$PODS_WORK/src"
+git clone --branch "v$PODS_VERSION" https://github.com/lmeirosu/research-pods.git "$PODS_SRC"
+```
+
+Then follow [your first pod](docs/user-guide.md#3-your-first-pod-in-ten-minutes):
+it creates a pod, runs a small checked task, shows every file the runtime writes
+and opens the viewer.
 
 **4. Start on your own question.** Print the runtime path with `echo "$PODS"`, open
 your research project in Codex or Claude Code, and say what you want in plain

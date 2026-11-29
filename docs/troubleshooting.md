@@ -16,16 +16,17 @@ rejected `--version` from an older release. If the path is missing, the
 environment was never created or has moved: [reinstall](user-guide.md#install-the-runtime)
 into a new environment.
 
-**`git clone` says "Repository not found", asks for a password or cannot find the tag.**
+**`git clone` (tutorial files) or a plugin marketplace add says "Repository not found", asks for a password or cannot find the tag.**
 Check: `git ls-remote https://github.com/lmeirosu/research-pods.git "v$PODS_VERSION"`.
 The repository is public, so this needs no login; an error points to the URL, the
 network or a Git credential helper answering for the wrong account.
 Next: check the URL and network access, and that the tag is listed. The plugin
 marketplace commands use the same address.
 
-**`pip install` fails while building.**
-Check: the message mentions `setuptools` or a network error. Building from a
-checkout fetches the build tool from your package index.
+**`pip install` fails.**
+Check: the message names a network or index error, or, when installing from a
+checkout, `setuptools`. `pip install "research-pods==0.2.1"` downloads the
+prebuilt wheel from PyPI; building from a checkout also fetches the build tool.
 Next: retry with network access, or install a supplied wheel file. Do not install
 into the system Python; use a fresh virtual environment.
 

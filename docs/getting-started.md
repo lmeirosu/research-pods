@@ -68,14 +68,9 @@ short references. It installs no Python package or servers and grants no
 permission. In Claude Code it also adds lifecycle hooks that exit at once unless
 you launch a registered session with the pod opt-in described in
 [observer](observer.md#observe-a-claude-code-session); Codex loads no hooks from
-it. Install the runtime first, then check the exact executable; it must print the
-plugin's version:
-
-```sh
-"$PODS" --version
-```
-
-Add the public repository as a marketplace:
+it. The plugin is installed from this project's public GitHub marketplace; it is
+not yet submitted to Anthropic's or OpenAI's official plugin directories. Add the
+marketplace, then install the plugin, using the lines for your host:
 
 ```sh
 claude plugin marketplace add lmeirosu/research-pods
@@ -85,7 +80,8 @@ codex plugin add research-pods@research-pods
 ```
 
 Or restore a reviewed plugin archive into a new directory you keep, after
-comparing its SHA-256 with the one recorded for that release. A matching checkout
+comparing its SHA-256 with the `SHA256SUMS` attached to the same GitHub release
+(for 0.2.1, the [v0.2.1 release](https://github.com/lmeirosu/research-pods/releases/tag/v0.2.1)). A matching checkout
 can rebuild and compare it with `python tools/plugin_bundle.py verify ARCHIVE`.
 
 ```sh
@@ -98,7 +94,15 @@ codex plugin marketplace add "$PLUGINS_DIR/research-pods-agent-plugins-0.2.1"
 codex plugin add research-pods@research-pods
 ```
 
-Start a new session; the skill appears as `research-pods:research-pod`. Claude
+Start a new session; the skill appears as `research-pods:research-pod`. The skill
+needs the separately installed runtime ([install the runtime](user-guide.md#install-the-runtime)):
+its exact executable must print the plugin's version.
+
+```sh
+"$PODS" --version
+```
+
+Claude
 loads a local marketplace's plugin from that directory, while Codex copies it into
 its plugin cache. The skill links nothing outside its own directory, so a copied
 skill directory also works on its own, without the hooks; Claude Code activity

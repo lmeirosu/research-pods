@@ -6,9 +6,10 @@ which version is supported, how to report a vulnerability, what a report should 
 should not contain, and where the product's security boundaries are.
 
 **Status.** The repository is public. On 29 November 2026 version 0.2.1 was
-authorized for the guarded
+published through the guarded
 [package-index release](docs/development.md#package-index-release), TestPyPI first
-and PyPI after it, and had not yet been uploaded to any index.
+and PyPI after it, and both uploads were verified; the dated
+[release status](docs/development.md#current-status) is the current record.
 Releases are dispatched by hand from a protected `v*` tag and need the owner's
 approval in a protected environment.
 

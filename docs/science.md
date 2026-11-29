@@ -22,8 +22,9 @@ python tools/verify_science.py --output /absolute/workspace/evidence/science-01
 ```
 
 `verify_science.py` refuses to run when an installed version differs from the
-recipe. Installing a wheel with its extra,
-`pip install '/absolute/downloads/research_pods-VERSION-py3-none-any.whl[science]'`,
+recipe. Installing with the extra, from PyPI
+(`pip install 'research-pods[science]==VERSION'`) or from a wheel
+(`pip install '/absolute/downloads/research_pods-VERSION-py3-none-any.whl[science]'`),
 pins only the four direct libraries (NumPy, pandas, SciPy, scikit-learn) to the
 same versions; pip then resolves their dependencies, which are not the tested set. The editable examples in
 [examples/science](../examples/science/README.md) need a source checkout.
